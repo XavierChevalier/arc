@@ -1,0 +1,32 @@
+name: Set up
+description: Toolchain, system libraries and caches shared by every job.
+
+runs:
+  using: composite
+  steps:
+    - name: System libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          cmake ninja-build pkg-config xvfb openbox xdotool \
+          libgtk-3-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+          libx11-xcb-dev libnss3 libasound2t64 libgbm1 libcups2t64 \
+          mesa-vulkan-drivers libvulkan1 fonts-noto-color-emoji
+    - name: Build tools
+      if: runner.os == 'macOS'
+      shell: bash
+      run: brew list ninja >/dev/null 2>&1 || brew install ninja
+    - name: Toolchain
+      shell: bash
+      run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+          vendor/cef
+        key: ${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+        restore-keys: ${{ runner.os }}-
