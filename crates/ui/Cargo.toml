@@ -1,0 +1,18 @@
+[package]
+name = "solstice-ui"
+description = "Declarative UI toolkit: layout, text, input, animation, accessibility, display lists."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+accesskit.workspace = true
+cosmic-text.workspace = true
+taffy.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,92 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+[workspace.dependencies]
+solstice-domain = { path = "crates/domain" }
+solstice-application = { path = "crates/application" }
+solstice-ui = { path = "crates/ui" }
+solstice-views = { path = "crates/views" }
+solstice-render = { path = "crates/render" }
+solstice-engine = { path = "crates/engine" }
+solstice-storage = { path = "crates/storage" }
+solstice-platform = { path = "crates/platform" }
+solstice-testkit = { path = "crates/testkit" }
+
+# Vocabulary
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+url = { version = "2", features = ["serde"] }
+regex = "1"
+
+# Interface
+cosmic-text = "0.19"
+taffy = "0.17"
+accesskit = "0.25"
+accesskit_winit = "0.34"
+winit = "0.30.13"
+wgpu = "30"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+resvg = { version = "0.51", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "ico"] }
+
+# Adapters
+cef = { version = "=151.3.0", default-features = false }
+adblock = "0.13"
+rusqlite = { version = "0.44", features = ["bundled"] }
+keyring = "4"
+arboard = "3"
+rfd = "0.18"
+ureq = "3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Tests
+proptest = "1"
+insta = { version = "1", features = ["yaml"] }
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+todo = "warn"
+# Pedantic lints that cost more than they bring here.
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+similar_names = "allow"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

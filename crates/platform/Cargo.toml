@@ -1,0 +1,22 @@
+[package]
+name = "solstice-platform"
+description = "Operating system adapters: windows, clipboard, dialogs, network fetches."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+accesskit_winit.workspace = true
+arboard.workspace = true
+rfd.workspace = true
+solstice-application.workspace = true
+solstice-domain.workspace = true
+solstice-ui.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ureq.workspace = true
+winit.workspace = true

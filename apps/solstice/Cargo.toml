@@ -1,0 +1,23 @@
+[package]
+name = "solstice"
+description = "Solstice, a calm sidebar-first browser."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pollster.workspace = true
+solstice-application.workspace = true
+solstice-domain.workspace = true
+solstice-engine.workspace = true
+solstice-platform.workspace = true
+solstice-render.workspace = true
+solstice-storage.workspace = true
+solstice-ui.workspace = true
+solstice-views.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
