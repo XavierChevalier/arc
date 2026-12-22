@@ -2,6 +2,7 @@
 
 use super::site_name::{SiteName, fold};
 use crate::markup::one_line;
+use std::cell::LazyCell;
 
 /// Pieces that say what kind of page this is, not which one.
 const BOILERPLATE: [&str; 20] = [
@@ -27,6 +28,9 @@ const BOILERPLATE: [&str; 20] = [
     "sans titre",
 ];
 
+/// How many letters the longest of them has.
+const LONGEST_BOILERPLATE: usize = 20;
+
 /// Shown when a page has neither a title nor an address.
 const NOTHING: &str = "…";
 
@@ -34,8 +38,11 @@ const NOTHING: &str = "…";
 /// notification counters; and formulas found on every page. Never empty.
 ///
 /// `address` is the address of the page, or its host.
+///
+/// Runs for every tab at every frame of the sidebar: most titles have nothing to lose, and it must
+/// be known quickly.
 pub fn tidy_title(title: &str, address: &str) -> String {
-    let site = SiteName::of(address);
+    let site = LazyCell::new(|| SiteName::of(address));
     let mut title = visible(title);
     loop {
         let tidied = pass(&title, &site);
@@ -58,10 +65,10 @@ struct Piece<'a> {
     text: &'a str,
 }
 
-fn pass(title: &str, site: &SiteName) -> String {
+fn pass(title: &str, site: &LazyCell<SiteName, impl FnOnce() -> SiteName>) -> String {
     let mut pieces = split(without_counter(title));
     drop_repetitions(&mut pieces);
-    let signature = signing_piece(&pieces, site);
+    let whole = pieces.clone();
     drop_edges(&mut pieces, |text| site.is_signature(text));
     drop_edges(&mut pieces, is_boilerplate);
 
@@ -72,7 +79,7 @@ fn pass(title: &str, site: &SiteName) -> String {
     };
     if !says_something {
         // "Home | Example" is the page of Example, not one more home.
-        let name = signature.unwrap_or(&site.host);
+        let name = signing_piece(&whole, site).unwrap_or(&site.host);
         if !name.is_empty() {
             return name.to_owned();
         }
@@ -190,6 +197,9 @@ fn is_separator(word: &str) -> bool {
 }
 
 fn drop_repetitions(pieces: &mut Vec<Piece<'_>>) {
+    if pieces.len() < 2 {
+        return;
+    }
     let mut seen = Vec::new();
     pieces.retain(|piece| {
         let words = fold(piece.text);
@@ -210,7 +220,9 @@ fn drop_edges(pieces: &mut Vec<Piece<'_>>, useless: impl Fn(&str) -> bool) {
 }
 
 fn is_boilerplate(text: &str) -> bool {
-    BOILERPLATE.contains(&fold(text).join(" ").as_str())
+    let mut letters = text.chars().filter(|c| c.is_alphanumeric());
+    letters.nth(LONGEST_BOILERPLATE).is_none()
+        && BOILERPLATE.contains(&fold(text).join(" ").as_str())
 }
 
 fn join(pieces: &[Piece<'_>]) -> String {
@@ -227,153 +239,5 @@ fn join(pieces: &[Piece<'_>]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use proptest::prelude::*;
-
-    #[track_caller]
-    fn check(title: &str, address: &str, expected: &str) {
-        assert_eq!(
-            tidy_title(title, address),
-            expected,
-            "{title:?} at {address}"
-        );
-    }
-
-    #[test]
-    fn the_name_of_the_site_is_removed_from_the_end() {
-        for (title, address, expected) in [
-            (
-                "How to sort a map - Stack Overflow",
-                "https://stackoverflow.com/q/1",
-                "How to sort a map",
-            ),
-            (
-                "Aube — Wikipédia",
-                "https://fr.wikipedia.org/wiki/Aube",
-                "Aube",
-            ),
-            (
-                "Budget - Example Docs",
-                "https://docs.example.com/d/1",
-                "Budget",
-            ),
-            (
-                "Rain | Weather | The Daily Dawn",
-                "https://dailydawn.test/",
-                "Rain | Weather",
-            ),
-        ] {
-            check(title, address, expected);
-        }
-    }
-
-    #[test]
-    fn the_name_of_the_site_is_removed_from_the_start() {
-        check(
-            "GitHub - ada/engine: Notes",
-            "https://github.com/ada/engine",
-            "ada/engine: Notes",
-        );
-        check("Example: a new day", "example.com", "a new day");
-        check("Example.com : lampes", "https://www.example.com/", "lampes");
-    }
-
-    #[test]
-    fn the_name_of_the_site_stays_inside_a_title() {
-        for title in [
-            "Why Example failed",
-            "Example and friends",
-            "Examples - part 2",
-        ] {
-            check(title, "https://example.com/", title);
-        }
-    }
-
-    #[test]
-    fn a_notification_counter_is_removed() {
-        check("(3) Inbox", "https://mail.test/", "Inbox");
-        check("(99+) [2] Inbox - Mail", "https://mail.test/", "Inbox");
-        check("(1984) A novel", "https://books.test/", "(1984) A novel");
-        check("(3)Inbox", "https://mail.test/", "(3)Inbox");
-    }
-
-    #[test]
-    fn separators_left_alone_are_removed() {
-        check(
-            " | Today  ·  | Tomorrow -",
-            "https://a.test/",
-            "Today | Tomorrow",
-        );
-        check("• Live", "https://a.test/", "Live");
-        check("Jean-Paul 9:30", "https://a.test/", "Jean-Paul 9:30");
-    }
-
-    #[test]
-    fn a_repetition_is_said_once() {
-        check("Dawn | Dawn - News", "https://a.test/", "Dawn - News");
-    }
-
-    #[test]
-    fn a_home_page_is_called_by_the_name_of_its_site() {
-        for (title, expected) in [
-            ("Example", "Example"),
-            ("Home | Example", "Example"),
-            ("Example - Official site", "Example"),
-            ("Accueil - Example.com", "Example.com"),
-            ("Home", "example.com"),
-            ("Home - Welcome", "example.com"),
-            ("(2)", "example.com"),
-            ("", "example.com"),
-        ] {
-            check(title, "https://www.example.com/", expected);
-        }
-    }
-
-    #[test]
-    fn formulas_next_to_a_real_title_are_removed() {
-        check(
-            "Home - Our opening hours",
-            "https://a.test/",
-            "Our opening hours",
-        );
-    }
-
-    #[test]
-    fn something_is_shown_whatever_is_missing() {
-        check("Notes", "", "Notes");
-        check("Home", "", "Home");
-        check("", "about:blank", "about:blank");
-        check("\u{200b}\n", "", NOTHING);
-    }
-
-    #[test]
-    fn invisible_characters_are_removed() {
-        check("\u{202e}Sun\u{200b}rise\t today", "", "Sunrise today");
-    }
-
-    fn any_title() -> impl Strategy<Value = String> {
-        "(Example|Home|\\(3\\)|\\[9\\+\\]|Dawn|Docs|: |:|-|\\||·| |é){0,14}"
-    }
-
-    proptest! {
-        #[test]
-        fn a_title_is_never_empty(title in any::<String>(), address in any::<String>()) {
-            prop_assert!(!tidy_title(&title, &address).trim().is_empty());
-        }
-
-        #[test]
-        fn tidying_twice_changes_nothing(title in any_title()) {
-            for address in ["https://docs.example.com/dawn", ""] {
-                let once = tidy_title(&title, address);
-                prop_assert_eq!(tidy_title(&once, address), once);
-            }
-        }
-
-        #[test]
-        fn a_title_never_grows(title in any_title()) {
-            let tidied = tidy_title(&title, "https://example.com/");
-            prop_assert!(tidied.len() <= title.len().max("example.com".len()));
-        }
-    }
-}
+#[path = "tidy_tests.rs"]
+mod tests;

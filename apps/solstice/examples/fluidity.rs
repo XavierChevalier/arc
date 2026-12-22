@@ -217,6 +217,10 @@ fn fill(data: &mut Data, tabs: usize) {
         let id = TabId(FIRST_TAB + index as u64);
         let mut tab = Tab::new(id, format!("https://{index}.test/"), NOW);
         tab.title = format!("Page number {index} of a long reading list");
+        // Half of the sites sign their titles, and the sidebar takes the signature out.
+        if index % 2 == 0 {
+            tab.title.push_str(" | Example");
+        }
         let destination = if index % 3 == 0 {
             Destination::Pinned {
                 space,

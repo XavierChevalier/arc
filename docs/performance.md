@@ -53,15 +53,16 @@ between two pictures: the view, its layout and its scene. A screen at 60 Hz leav
 
 | What moves | 10 tabs | 100 tabs | 1,000 tabs |
 | --- | ---: | ---: | ---: |
-| The list of tabs scrolls | 0.6 / 0.6 | 1.1 / 1.2 | 4.2 / 4.2 |
-| The pointer runs over the tabs | 0.6 / 0.7 | 1.0 / 1.0 | 4.1 / 4.2 |
-| The sidebar comes back | 0.6 / 1.0 | 1.0 / 1.8 | 4.1 / 4.8 |
-| A space is swiped | 1.1 / 1.3 | 1.4 / 1.6 | 4.6 / 4.8 |
-| The command bar opens | 0.7 / 1.4 | 1.1 / 2.1 | 4.2 / 8.6 |
-| Words are typed in it | 1.0 / 1.4 | 1.8 / 2.1 | 9.0 / 9.3 |
-| The window is resized | 0.7 / 0.8 | 1.1 / 1.1 | 4.3 / 4.3 |
+| The list of tabs scrolls | 0.6 / 0.6 | 1.0 / 1.1 | 3.2 / 3.3 |
+| The pointer runs over the tabs | 0.6 / 0.7 | 0.9 / 0.9 | 3.2 / 3.3 |
+| The sidebar comes back | 0.6 / 1.1 | 0.9 / 1.8 | 3.1 / 4.1 |
+| A space is swiped | 1.1 / 1.2 | 1.3 / 1.6 | 3.6 / 3.9 |
+| The command bar opens | 0.7 / 1.3 | 1.0 / 2.0 | 3.3 / 6.8 |
+| Words are typed in it | 1.0 / 1.4 | 1.6 / 2.0 | 7.2 / 7.7 |
+| The window is resized | 0.7 / 0.8 | 1.0 / 1.1 | 3.3 / 3.4 |
 
-Only typing in the command bar with 1,000 tabs would miss pictures, and at 120 Hz only.
+Every picture is ready in time at 120 Hz, even with 1,000 tabs. Half of the tabs have a title signed
+by their site: finding out what to take out of a title is most of the work with that many.
 
 ## What this does not say
 
