@@ -75,6 +75,12 @@ impl SecretService {
         *self.running.lock().unwrap() = Some(connection.unwrap());
     }
 
+    pub(crate) fn stop(&self) {
+        if let Some(connection) = self.running.lock().unwrap().take() {
+            connection.close().unwrap();
+        }
+    }
+
     pub(crate) fn lock(&self) {
         look(&self.drawer).is_locked = true;
     }

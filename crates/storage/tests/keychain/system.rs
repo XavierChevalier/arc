@@ -44,3 +44,26 @@ fn a_key_kept_by_an_earlier_version_is_found() {
         assert_eq!(SystemKeychain.load("0f3a"), Ok(Key::from_bytes(&bytes)));
     });
 }
+
+/// The browser may start before the keyring, for instance with the session.
+#[test]
+fn a_keychain_that_comes_late_is_found() {
+    apart("system::a_keychain_that_comes_late_is_found", || {
+        let service = SecretService::default();
+        assert!(SystemKeychain.load("0f3a").is_err());
+        service.start();
+        assert_eq!(SystemKeychain.load("0f3a"), Ok(None));
+    });
+}
+
+#[test]
+fn a_keychain_that_started_again_is_found() {
+    apart("system::a_keychain_that_started_again_is_found", || {
+        let service = SecretService::started();
+        let key = Key::from_bytes(&[7; 32]).unwrap();
+        SystemKeychain.save("0f3a", &key).unwrap();
+        service.stop();
+        service.start();
+        assert_eq!(SystemKeychain.load("0f3a"), Ok(Some(key)));
+    });
+}
