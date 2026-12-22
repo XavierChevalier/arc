@@ -156,7 +156,6 @@ pub(crate) const fn icon_of_own_page(page: &InternalPage) -> &'static str {
         InternalPage::Settings(_) => "settings",
         InternalPage::Library(_) => "library",
         InternalPage::Board(_) => "board",
-        InternalPage::Note(_) => "note",
     }
 }
 

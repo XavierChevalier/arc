@@ -9,7 +9,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use solstice_application::ports::storage::{DocumentKey, Loaded, StorageError};
-use solstice_domain::ids::{BoardId, NoteId};
+use solstice_domain::ids::BoardId;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -185,7 +185,7 @@ pub(super) type Encoded = Result<Vec<u8>, StorageError>;
 fn file_name(key: DocumentKey) -> String {
     let kind = kind(key);
     match key {
-        DocumentKey::Board(BoardId(id)) | DocumentKey::Note(NoteId(id)) => {
+        DocumentKey::Board(BoardId(id)) => {
             format!("{kind}-{id}.{EXTENSION}")
         }
         _ => format!("{kind}.{EXTENSION}"),
@@ -209,7 +209,6 @@ fn parse_file_name(name: &str) -> Option<DocumentKey> {
         let id = id.parse().ok()?;
         match kind {
             "board" => Some(DocumentKey::Board(BoardId(id))),
-            "note" => Some(DocumentKey::Note(NoteId(id))),
             _ => None,
         }
     };
@@ -235,7 +234,6 @@ mod tests {
             Just(DocumentKey::Downloads),
             Just(DocumentKey::Session),
             any::<u64>().prop_map(|id| DocumentKey::Board(BoardId(id))),
-            any::<u64>().prop_map(|id| DocumentKey::Note(NoteId(id))),
         ]
     }
 
@@ -250,8 +248,9 @@ mod tests {
     fn backups_and_foreign_files_are_not_documents() {
         for name in [
             "workspace.json.backup",
-            "note-x.json",
-            "note-1.json.tmp",
+            "board-x.json",
+            "board-1.json.tmp",
+            "teapot-1.json",
             ".DS_Store",
         ] {
             assert_eq!(parse_file_name(name), None, "{name}");

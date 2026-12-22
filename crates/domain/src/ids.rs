@@ -39,7 +39,6 @@ ids! {
     PromptId,
     ToastId,
     BoardId,
-    NoteId,
     CredentialId,
 }
 

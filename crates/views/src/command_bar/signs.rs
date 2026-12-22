@@ -54,7 +54,6 @@ fn of_places(id: &str) -> Option<&'static str> {
         ids::DOWNLOADS => "download",
         ids::ARCHIVE => "archive",
         ids::NEW_BOARD => "board",
-        ids::NEW_NOTE => "note",
         ids::SETTINGS => "settings",
         ids::IMPORT_DATA => "package",
         ids::SET_DEFAULT_BROWSER => "check",

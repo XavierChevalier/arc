@@ -7,7 +7,7 @@ use crate::ports::engine::Secret;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use solstice_domain::credentials::CredentialSummary;
-use solstice_domain::ids::{BoardId, CredentialId, NoteId, ProfileId};
+use solstice_domain::ids::{BoardId, CredentialId, ProfileId};
 use solstice_domain::importing::ImportedVisit;
 use solstice_domain::library::HistoryEntry;
 use solstice_domain::time::Timestamp;
@@ -43,7 +43,6 @@ pub enum DocumentKey {
     /// The windows and what each one shows.
     Session,
     Board(BoardId),
-    Note(NoteId),
 }
 
 /// A document read back from disk.
@@ -80,7 +79,7 @@ pub trait Documents {
     /// backup.
     fn forget_previous(&self, key: DocumentKey);
 
-    /// The documents that exist, in order. Lets boards and notes be listed.
+    /// The documents that exist, in order. Lets boards be listed.
     fn keys(&self) -> Result<Vec<DocumentKey>, StorageError>;
 
     /// Waits until everything queued is on disk; returns the failures since the last call.

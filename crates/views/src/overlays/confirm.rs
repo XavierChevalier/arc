@@ -66,11 +66,6 @@ fn asked(words: Words, question: &Question) -> Asked {
             words.confirm_delete_board_hint(),
             words.confirm_delete_board_action(),
         ),
-        Question::DeleteNote { title } => (
-            words.confirm_delete_note(title),
-            words.confirm_delete_note_hint(),
-            words.confirm_delete_note_action(),
-        ),
         Question::ClearArchive => (
             words.confirm_clear_archive(),
             words.confirm_clear_archive_hint(),

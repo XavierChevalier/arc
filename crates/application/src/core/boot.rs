@@ -10,7 +10,7 @@ use crate::ports::system::{DefaultBrowser, SystemPreferences};
 use crate::ports::vocabulary::{Language, Text, Vocabulary};
 use crate::state::{Environment, Session, State};
 use crate::tracked::{Tracked, TrackedMap};
-use solstice_domain::canvas::{Board, Note};
+use solstice_domain::canvas::Board;
 use solstice_domain::credentials::NeverSave;
 use solstice_domain::ids::IdSequence;
 use solstice_domain::library::Download;
@@ -46,7 +46,6 @@ pub struct Documents {
     pub downloads: Vec<Download>,
     pub session: Session,
     pub boards: Vec<Board>,
-    pub notes: Vec<Note>,
 }
 
 pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
@@ -89,7 +88,6 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
                 .into_iter()
                 .map(|board| (board.id, BoardSession::new(board))),
         ),
-        notes: TrackedMap::new(documents.notes.into_iter().map(|note| (note.id, note))),
         private: None,
         private_exceptions: Vec::new(),
         pages: BTreeMap::new(),
@@ -134,7 +132,6 @@ fn skip_used(ids: &mut IdSequence, documents: &Documents) {
             .map(|download| download.id.0)
             .max(),
         documents.boards.iter().map(|board| board.id.0).max(),
-        documents.notes.iter().map(|note| note.id.0).max(),
     ];
     for raw in used.into_iter().flatten() {
         ids.skip_past(raw);

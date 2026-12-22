@@ -1,5 +1,5 @@
 use crate::geometry::{Point, Rect};
-use crate::ids::{BoardId, NoteId};
+use crate::ids::BoardId;
 use crate::theme::Rgb;
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -50,15 +50,6 @@ pub struct Board {
     pub background: Rgb,
     /// Painted in order: the last shape is on top.
     pub shapes: Vec<Shape>,
-    pub updated_at: Timestamp,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Note {
-    pub id: NoteId,
-    pub title: String,
-    /// Markdown.
-    pub body: String,
     pub updated_at: Timestamp,
 }
 

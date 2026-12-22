@@ -5,7 +5,6 @@ use crate::command::Command;
 use crate::features::boards::BoardCommand;
 use crate::features::command_bar::CommandBarCommand;
 use crate::features::library::LibraryCommand;
-use crate::features::notes::NoteCommand;
 use crate::features::preview::PreviewCommand;
 use crate::features::settings::SettingsCommand;
 use crate::features::sidebar::SidebarCommand;
@@ -124,7 +123,6 @@ fn in_a_tab(here: &Situation<'_>, id: &str) -> Option<Command> {
         ids::HISTORY if here.window.kind != WindowKind::Private => library(LibrarySection::History),
         ids::DOWNLOADS => library(LibrarySection::Downloads),
         ids::NEW_BOARD => BoardCommand::Create.into(),
-        ids::NEW_NOTE => NoteCommand::Create.into(),
         ids::SETTINGS => settings(SettingsSection::General),
         ids::CLEAR_BROWSING_DATA => settings(SettingsSection::Privacy),
         ids::IMPORT_DATA => settings(SettingsSection::Import),

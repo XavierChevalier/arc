@@ -38,13 +38,13 @@ fn labels(browser: &Browser, action: &str) -> Vec<String> {
 #[test]
 fn the_keys_pressed_become_the_shortcut() {
     let mut browser = Browser::new();
-    record(&mut browser, ids::NEW_NOTE, "Ctrl+Alt+J");
+    record(&mut browser, ids::NEW_BOARD, "Ctrl+Alt+J");
     assert_eq!(recording(&browser), None);
-    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Alt+J"]);
+    assert_eq!(labels(&browser, ids::NEW_BOARD), ["Ctrl+Alt+J"]);
     let keymap = &browser.state().keymap;
-    assert_eq!(keymap.action_for(press("Ctrl+Alt+J")), Some(ids::NEW_NOTE));
+    assert_eq!(keymap.action_for(press("Ctrl+Alt+J")), Some(ids::NEW_BOARD));
     let browser = browser.relaunch();
-    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Alt+J"]);
+    assert_eq!(labels(&browser, ids::NEW_BOARD), ["Ctrl+Alt+J"]);
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn a_new_shortcut_takes_the_place_of_the_others() {
 fn keys_that_type_or_edit_are_refused() {
     let mut browser = Browser::new();
     for keys in ["A", "Ctrl+C", "Alt+F4"] {
-        record(&mut browser, ids::NEW_NOTE, keys);
+        record(&mut browser, ids::NEW_BOARD, keys);
         let refused = recording(&browser).expect("still waiting");
         assert_eq!(refused.problem, Some(RecordingProblem::Reserved), "{keys}");
     }
@@ -69,7 +69,7 @@ fn keys_that_type_or_edit_are_refused() {
 #[test]
 fn keys_of_another_action_are_only_taken_on_demand() {
     let mut browser = Browser::new();
-    record(&mut browser, ids::NEW_NOTE, "Ctrl+J");
+    record(&mut browser, ids::NEW_BOARD, "Ctrl+J");
     let refused = recording(&browser).expect("still waiting");
     assert_eq!(
         refused.problem,
@@ -79,7 +79,7 @@ fn keys_of_another_action_are_only_taken_on_demand() {
 
     browser.send(SettingsCommand::TakeShortcut);
     assert_eq!(recording(&browser), None);
-    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+J"]);
+    assert_eq!(labels(&browser, ids::NEW_BOARD), ["Ctrl+J"]);
     assert!(labels(&browser, ids::DOWNLOADS).is_empty());
     assert!(browser.state().keymap.conflicts().is_empty());
 }
@@ -87,7 +87,7 @@ fn keys_of_another_action_are_only_taken_on_demand() {
 #[test]
 fn an_action_only_loses_the_keys_that_were_taken() {
     let mut browser = Browser::new();
-    record(&mut browser, ids::NEW_NOTE, "F5");
+    record(&mut browser, ids::NEW_BOARD, "F5");
     browser.send(SettingsCommand::TakeShortcut);
     assert_eq!(labels(&browser, ids::RELOAD), ["Ctrl+R"]);
 }
@@ -104,10 +104,10 @@ fn keys_the_action_already_has_are_not_a_conflict() {
 #[test]
 fn escape_gives_up() {
     let mut browser = Browser::new();
-    record(&mut browser, ids::NEW_NOTE, "Escape");
+    record(&mut browser, ids::NEW_BOARD, "Escape");
     assert_eq!(recording(&browser), None);
-    assert!(labels(&browser, ids::NEW_NOTE).is_empty());
-    start(&mut browser, ids::NEW_NOTE);
+    assert!(labels(&browser, ids::NEW_BOARD).is_empty());
+    start(&mut browser, ids::NEW_BOARD);
     browser.send(SettingsCommand::CancelRecording);
     assert_eq!(recording(&browser), None);
 }
@@ -149,7 +149,7 @@ fn keys_pressed_when_nothing_is_recorded_change_nothing() {
 #[test]
 fn a_symbol_reached_with_shift_is_written_as_its_key() {
     let mut browser = Browser::new();
-    start(&mut browser, ids::NEW_NOTE);
+    start(&mut browser, ids::NEW_BOARD);
     let press = KeyPress {
         modifiers: Modifiers {
             control: true,
@@ -160,9 +160,9 @@ fn a_symbol_reached_with_shift_is_written_as_its_key() {
         base: Some(Key::Char('1')),
     };
     browser.send(SettingsCommand::KeysPressed(press));
-    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Shift+1"]);
+    assert_eq!(labels(&browser, ids::NEW_BOARD), ["Ctrl+Shift+1"]);
     let action = browser.state().keymap.action_for(press);
-    assert_eq!(action, Some(ids::NEW_NOTE));
+    assert_eq!(action, Some(ids::NEW_BOARD));
 }
 
 #[test]
@@ -177,7 +177,7 @@ fn an_action_can_have_no_shortcut_and_get_its_own_back() {
 #[test]
 fn every_shortcut_can_be_reset_at_once() {
     let mut browser = Browser::new();
-    record(&mut browser, ids::NEW_NOTE, "Ctrl+Alt+J");
+    record(&mut browser, ids::NEW_BOARD, "Ctrl+Alt+J");
     browser.send(SettingsCommand::RemoveShortcut(ids::DOWNLOADS));
     browser.send(SettingsCommand::ResetShortcuts);
     assert!(settings(&browser).shortcut_overrides.is_empty());
@@ -213,12 +213,12 @@ proptest! {
     fn accepted_keys_run_the_action(presses in proptest::collection::vec(any_press(), 1..4)) {
         let mut browser = Browser::new();
         for press in presses {
-            start(&mut browser, ids::NEW_NOTE);
+            start(&mut browser, ids::NEW_BOARD);
             browser.send(SettingsCommand::KeysPressed(press));
             browser.send(SettingsCommand::TakeShortcut);
             if recording(&browser).is_none() {
                 let action = browser.state().keymap.action_for(press);
-                prop_assert_eq!(action, Some(ids::NEW_NOTE));
+                prop_assert_eq!(action, Some(ids::NEW_BOARD));
             }
             browser.send(SettingsCommand::CancelRecording);
             prop_assert!(browser.state().keymap.conflicts().is_empty());
@@ -231,8 +231,8 @@ proptest! {
 fn the_list_is_searched() {
     let mut browser = Browser::new();
     browser.send(SettingsCommand::Open(SettingsSection::Shortcuts));
-    browser.send(SettingsCommand::SearchShortcuts("note".into()));
-    assert_eq!(browser.state().settings_form.shortcut_query, "note");
+    browser.send(SettingsCommand::SearchShortcuts("board".into()));
+    assert_eq!(browser.state().settings_form.shortcut_query, "board");
 }
 
 /// Shift and a key that types a symbol: `!` over `1`, on a US keyboard.
@@ -250,14 +250,14 @@ fn symbol(typed: char, key: char) -> KeyPress {
 #[test]
 fn keys_already_taken_are_shown_as_the_user_reads_them() {
     let mut browser = Browser::new();
-    start(&mut browser, ids::NEW_NOTE);
+    start(&mut browser, ids::NEW_BOARD);
     browser.send(SettingsCommand::KeysPressed(symbol('@', '2')));
-    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Shift+2"]);
+    assert_eq!(labels(&browser, ids::NEW_BOARD), ["Ctrl+Shift+2"]);
     start(&mut browser, ids::RELOAD);
     browser.send(SettingsCommand::KeysPressed(symbol('@', '2')));
     let recording = recording(&browser).unwrap();
     let keys = recording.keys.unwrap().label(Platform::Linux);
     assert_eq!(keys, "Ctrl+Shift+2");
-    let taken = RecordingProblem::TakenBy(ids::NEW_NOTE);
+    let taken = RecordingProblem::TakenBy(ids::NEW_BOARD);
     assert_eq!(recording.problem, Some(taken));
 }

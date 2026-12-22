@@ -117,7 +117,6 @@ words! {
     library_history => "History" | "Historique";
     library_downloads => "Downloads" | "Téléchargements";
     library_boards => "Boards" | "Tableaux";
-    library_notes => "Notes" | "Notes";
     library_tweaks => "Tweaks" | "Retouches";
 
     clear_library_search => "Clear the search" | "Effacer la recherche";

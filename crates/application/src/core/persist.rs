@@ -37,12 +37,6 @@ pub(super) fn changes(state: &mut State) -> Vec<Effect> {
             None => deleted.push(DocumentKey::Board(id)),
         }
     }
-    for id in state.notes.take_changed() {
-        match state.notes.get(id) {
-            Some(note) => documents.push(Document::Note(note.clone())),
-            None => deleted.push(DocumentKey::Note(id)),
-        }
-    }
     documents
         .into_iter()
         .map(|document| Effect::Save(Box::new(document)))

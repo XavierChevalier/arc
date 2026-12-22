@@ -59,7 +59,6 @@ impl Shell {
             Document::Downloads(value) => documents.save(DocumentKey::Downloads, value),
             Document::Session(value) => documents.save(DocumentKey::Session, value),
             Document::Board(value) => documents.save(DocumentKey::Board(value.id), value),
-            Document::Note(value) => documents.save(DocumentKey::Note(value.id), value),
         }
     }
 

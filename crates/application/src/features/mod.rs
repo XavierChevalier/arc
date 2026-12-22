@@ -18,7 +18,6 @@ pub mod folders;
 pub mod import;
 pub mod library;
 pub mod media;
-pub mod notes;
 pub mod passwords;
 pub mod permissions;
 pub mod preview;

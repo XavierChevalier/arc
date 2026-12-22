@@ -14,7 +14,7 @@ It is young: version 0.1, not released, and so far only tried on Linux.
 - **Split views** of two to four pages, previews of links, mini windows, private windows, a
   floating video player.
 - A **command bar** for addresses, searches, open tabs and every action. Shortcuts can be changed.
-- **Boards** to draw on, Markdown **notes**, captures of an area or of a whole page.
+- **Boards** to draw on, captures of an area or of a whole page.
 - **Tweaks**: your own colours, fonts, styles and scripts for a site, or parts of it hidden.
 - Downloads, history, find in page, zoom, printing and PDF, permissions for each site, rules that
   say where links open.

@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use solstice_application::ports::storage::{DocumentKey, Documents, Loaded, StorageError};
-use solstice_domain::ids::{BoardId, NoteId};
+use solstice_domain::ids::BoardId;
 use solstice_storage::{JsonDocuments, Migrations};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -115,20 +115,20 @@ fn a_recovery_is_announced_once_and_lasts() {
 }
 
 #[test]
-fn a_note_brought_back_from_its_backup_is_still_listed_at_the_next_launch() {
+fn a_board_brought_back_from_its_backup_is_still_listed_at_the_next_launch() {
     let directory = tempfile::tempdir().unwrap();
-    let note = DocumentKey::Note(NoteId(1));
+    let board = DocumentKey::Board(BoardId(1));
     {
         let documents = open(&directory);
-        documents.save(note, "one");
+        documents.save(board, "one");
         documents.flush();
-        documents.save(note, "two");
+        documents.save(board, "two");
     }
-    fs::write(directory.path().join("note-1.json"), b"garbage").unwrap();
+    fs::write(directory.path().join("board-1.json"), b"garbage").unwrap();
     for _ in 0..3 {
         let documents = open(&directory);
-        assert_eq!(documents.keys().unwrap(), [note]);
-        let found = documents.load::<String>(note).unwrap();
+        assert_eq!(documents.keys().unwrap(), [board]);
+        let found = documents.load::<String>(board).unwrap();
         assert_eq!(found.unwrap().value, "one");
     }
 }
@@ -137,12 +137,12 @@ fn a_note_brought_back_from_its_backup_is_still_listed_at_the_next_launch() {
 fn a_document_that_only_has_a_backup_is_listed() {
     let directory = tempfile::tempdir().unwrap();
     fs::write(
-        directory.path().join("note-1.json.backup"),
+        directory.path().join("board-1.json.backup"),
         br#"{"version":0,"value":"one"}"#,
     )
     .unwrap();
     let documents = open(&directory);
-    assert_eq!(documents.keys().unwrap(), [DocumentKey::Note(NoteId(1))]);
+    assert_eq!(documents.keys().unwrap(), [DocumentKey::Board(BoardId(1))]);
 }
 
 #[test]
@@ -231,19 +231,19 @@ fn a_document_from_a_newer_version_is_refused_and_kept() {
 }
 
 #[test]
-fn boards_and_notes_are_listed_until_deleted() {
+fn boards_are_listed_until_deleted() {
     let directory = tempfile::tempdir().unwrap();
     let documents = open(&directory);
-    let (board, note) = (DocumentKey::Board(BoardId(3)), DocumentKey::Note(NoteId(1)));
-    documents.save(note, "note");
+    let [first, board] = [1, 3].map(|id| DocumentKey::Board(BoardId(id)));
+    documents.save(first, "sketch");
     documents.save(board, "one");
     documents.save(KEY, "settings");
     documents.flush();
     documents.save(board, "two");
-    assert_eq!(documents.keys().unwrap(), [KEY, board, note]);
+    assert_eq!(documents.keys().unwrap(), [KEY, first, board]);
 
     documents.delete(board);
-    assert_eq!(documents.keys().unwrap(), [KEY, note]);
+    assert_eq!(documents.keys().unwrap(), [KEY, first]);
     assert_eq!(documents.load::<String>(board).unwrap(), None);
 }
 

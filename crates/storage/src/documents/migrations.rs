@@ -57,6 +57,5 @@ pub(super) const fn kind(key: DocumentKey) -> &'static str {
         DocumentKey::Downloads => "downloads",
         DocumentKey::Session => "session",
         DocumentKey::Board(_) => "board",
-        DocumentKey::Note(_) => "note",
     }
 }

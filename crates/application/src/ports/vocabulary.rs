@@ -50,7 +50,6 @@ pub enum Text {
     NewFolder,
     NewLiveFolder,
     NewBoard,
-    NewNote,
     ImportedFolder,
     /// Name of the file of exported bookmarks, without its extension.
     ExportFileName,

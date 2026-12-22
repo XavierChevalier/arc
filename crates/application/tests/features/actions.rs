@@ -240,7 +240,6 @@ fn an_empty_window_offers_nothing_about_tabs_or_pages() {
         ids::DOWNLOADS,
         ids::ARCHIVE,
         ids::NEW_BOARD,
-        ids::NEW_NOTE,
         ids::SETTINGS,
         ids::CLEAR_BROWSING_DATA,
         ids::IMPORT_DATA,

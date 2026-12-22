@@ -70,7 +70,6 @@ fn describe(view: &View<'_>, entry: &ArchivedTab) -> Row {
             title: tab.display_title().to_owned(),
             site: match InternalPage::parse(&tab.url) {
                 Some(InternalPage::Board(_)) => view.words.library_boards().into(),
-                Some(InternalPage::Note(_)) => view.words.library_notes().into(),
                 _ => parts::site_name(&tab.url),
             },
             action: view.words.bring_tab_back(),

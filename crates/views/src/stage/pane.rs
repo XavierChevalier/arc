@@ -3,7 +3,7 @@
 use super::{absent, find_bar, frames, hints, loading, names, pane_controls, preview};
 use crate::prompts::page_text;
 use crate::view::View;
-use crate::{Element, boards, library, notes, prompts, settings, welcome};
+use crate::{Element, boards, library, prompts, settings, welcome};
 use solstice_application::internal_page::InternalPage;
 use solstice_domain::ids::TabId;
 use solstice_domain::layout::Pane;
@@ -90,6 +90,5 @@ fn internal(view: &View<'_>, page: InternalPage) -> Element {
         InternalPage::Settings(section) => settings::view(view, section),
         InternalPage::Library(section) => library::view(view, section),
         InternalPage::Board(board) => boards::view(view, board),
-        InternalPage::Note(note) => notes::view(view, note),
     }
 }

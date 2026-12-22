@@ -13,7 +13,6 @@ const fn picto(section: LibrarySection) -> &'static str {
         LibrarySection::History => "history",
         LibrarySection::Downloads => "download",
         LibrarySection::Boards => "board",
-        LibrarySection::Notes => "note",
         LibrarySection::Tweaks => "brush",
     }
 }
@@ -25,7 +24,6 @@ fn name(view: &View<'_>, section: LibrarySection) -> Cow<'static, str> {
         LibrarySection::History => words.library_history(),
         LibrarySection::Downloads => words.library_downloads(),
         LibrarySection::Boards => words.library_boards(),
-        LibrarySection::Notes => words.library_notes(),
         LibrarySection::Tweaks => words.library_tweaks(),
     }
 }

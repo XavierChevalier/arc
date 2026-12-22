@@ -60,7 +60,7 @@ impl Bar<'_> {
                 ids::NEW_PRIVATE_WINDOW,
                 ids::NEW_MINI_WINDOW,
             ]),
-            self.actions(&[ids::NEW_BOARD, ids::NEW_NOTE]),
+            self.actions(&[ids::NEW_BOARD]),
             self.actions(&[ids::EDIT_ADDRESS]),
             self.actions(&[ids::REOPEN_TAB, ids::CLOSE_TAB, ids::CLOSE_WINDOW]),
             self.actions(&[ids::CAPTURE, ids::CAPTURE_FULL_PAGE]),

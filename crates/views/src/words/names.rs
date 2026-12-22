@@ -15,7 +15,6 @@ impl Words {
             Text::NewFolder => self.new_folder(),
             Text::NewLiveFolder => self.new_live_folder(),
             Text::NewBoard => self.new_board(),
-            Text::NewNote => self.new_note(),
             Text::ImportedFolder => self.imported_folder(),
             Text::ExportFileName => self.export_file_name(),
             Text::WelcomePage => self.welcome_page(),
@@ -42,7 +41,6 @@ words! {
     new_folder => "New folder" | "Nouveau dossier";
     new_live_folder => "Live folder" | "Dossier vivant";
     new_board => "Untitled board" | "Tableau sans titre";
-    new_note => "Untitled note" | "Note sans titre";
     imported_folder => "Imported" | "Importés";
     export_file_name => "Solstice bookmarks" | "Signets Solstice";
     welcome_page => "Welcome" | "Bienvenue";
