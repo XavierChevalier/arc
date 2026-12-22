@@ -1,0 +1,197 @@
+use super::*;
+use proptest::prelude::*;
+use solstice_application::features::settings::{Recording, RecordingProblem};
+use solstice_domain::shortcuts::{Key, KeyPress, Modifiers, Platform, Shortcut, ids};
+
+/// The press of a key on a US keyboard.
+fn press(text: &str) -> KeyPress {
+    let Shortcut { modifiers, key } = Shortcut::parse(text, Platform::Linux).unwrap();
+    KeyPress {
+        modifiers,
+        key,
+        base: Some(key),
+    }
+}
+
+fn record(browser: &mut Browser, action: &'static str, keys: &str) {
+    browser.send(SettingsCommand::RecordShortcut(action));
+    browser.send(SettingsCommand::KeysPressed(press(keys)));
+}
+
+fn recording(browser: &Browser) -> Option<Recording> {
+    browser.state().settings_form.recording
+}
+
+fn labels(browser: &Browser, action: &str) -> Vec<String> {
+    let shortcuts = browser.state().keymap.shortcuts_of(action).iter();
+    shortcuts
+        .map(|shortcut| shortcut.label(Platform::Linux))
+        .collect()
+}
+
+#[test]
+fn the_keys_pressed_become_the_shortcut() {
+    let mut browser = Browser::new();
+    record(&mut browser, ids::NEW_NOTE, "Ctrl+Alt+J");
+    assert_eq!(recording(&browser), None);
+    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Alt+J"]);
+    let keymap = &browser.state().keymap;
+    assert_eq!(keymap.action_for(press("Ctrl+Alt+J")), Some(ids::NEW_NOTE));
+    let browser = browser.relaunch();
+    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Alt+J"]);
+}
+
+#[test]
+fn a_new_shortcut_takes_the_place_of_the_others() {
+    let mut browser = Browser::new();
+    record(&mut browser, ids::RELOAD, "Ctrl+Alt+J");
+    assert_eq!(labels(&browser, ids::RELOAD), ["Ctrl+Alt+J"]);
+}
+
+#[test]
+fn keys_that_type_or_edit_are_refused() {
+    let mut browser = Browser::new();
+    for keys in ["A", "Ctrl+C", "Alt+F4"] {
+        record(&mut browser, ids::NEW_NOTE, keys);
+        let refused = recording(&browser).expect("still waiting");
+        assert_eq!(refused.problem, Some(RecordingProblem::Reserved), "{keys}");
+    }
+    browser.send(SettingsCommand::KeysPressed(press("Ctrl+Alt+J")));
+    assert_eq!(recording(&browser), None);
+}
+
+#[test]
+fn keys_of_another_action_are_only_taken_on_demand() {
+    let mut browser = Browser::new();
+    record(&mut browser, ids::NEW_NOTE, "Ctrl+J");
+    let refused = recording(&browser).expect("still waiting");
+    assert_eq!(
+        refused.problem,
+        Some(RecordingProblem::TakenBy(ids::DOWNLOADS))
+    );
+    assert_eq!(labels(&browser, ids::DOWNLOADS), ["Ctrl+J"]);
+
+    browser.send(SettingsCommand::TakeShortcut);
+    assert_eq!(recording(&browser), None);
+    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+J"]);
+    assert!(labels(&browser, ids::DOWNLOADS).is_empty());
+    assert!(browser.state().keymap.conflicts().is_empty());
+}
+
+#[test]
+fn an_action_only_loses_the_keys_that_were_taken() {
+    let mut browser = Browser::new();
+    record(&mut browser, ids::NEW_NOTE, "F5");
+    browser.send(SettingsCommand::TakeShortcut);
+    assert_eq!(labels(&browser, ids::RELOAD), ["Ctrl+R"]);
+}
+
+#[test]
+fn keys_the_action_already_has_are_not_a_conflict() {
+    let mut browser = Browser::new();
+    let before = settings(&browser).clone();
+    record(&mut browser, ids::DOWNLOADS, "Ctrl+J");
+    assert_eq!(recording(&browser), None);
+    assert_eq!(settings(&browser), &before, "it is the default one");
+}
+
+#[test]
+fn escape_gives_up() {
+    let mut browser = Browser::new();
+    record(&mut browser, ids::NEW_NOTE, "Escape");
+    assert_eq!(recording(&browser), None);
+    assert!(labels(&browser, ids::NEW_NOTE).is_empty());
+    browser.send(SettingsCommand::RecordShortcut(ids::NEW_NOTE));
+    browser.send(SettingsCommand::CancelRecording);
+    assert_eq!(recording(&browser), None);
+}
+
+#[test]
+fn keys_pressed_when_nothing_is_recorded_change_nothing() {
+    let mut browser = Browser::new();
+    let before = settings(&browser).clone();
+    browser.send(SettingsCommand::KeysPressed(press("Ctrl+Alt+J")));
+    browser.send(SettingsCommand::TakeShortcut);
+    assert_eq!(settings(&browser), &before);
+}
+
+#[test]
+fn a_symbol_reached_with_shift_is_written_as_its_key() {
+    let mut browser = Browser::new();
+    browser.send(SettingsCommand::RecordShortcut(ids::NEW_NOTE));
+    let press = KeyPress {
+        modifiers: Modifiers {
+            control: true,
+            shift: true,
+            ..Modifiers::default()
+        },
+        key: Key::Char('!'),
+        base: Some(Key::Char('1')),
+    };
+    browser.send(SettingsCommand::KeysPressed(press));
+    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Shift+1"]);
+    let action = browser.state().keymap.action_for(press);
+    assert_eq!(action, Some(ids::NEW_NOTE));
+}
+
+#[test]
+fn an_action_can_have_no_shortcut_and_get_its_own_back() {
+    let mut browser = Browser::new();
+    browser.send(SettingsCommand::RemoveShortcut(ids::DOWNLOADS));
+    assert!(labels(&browser, ids::DOWNLOADS).is_empty());
+    browser.send(SettingsCommand::ResetShortcut(ids::DOWNLOADS));
+    assert_eq!(labels(&browser, ids::DOWNLOADS), ["Ctrl+J"]);
+}
+
+#[test]
+fn every_shortcut_can_be_reset_at_once() {
+    let mut browser = Browser::new();
+    record(&mut browser, ids::NEW_NOTE, "Ctrl+Alt+J");
+    browser.send(SettingsCommand::RemoveShortcut(ids::DOWNLOADS));
+    browser.send(SettingsCommand::ResetShortcuts);
+    assert!(settings(&browser).shortcut_overrides.is_empty());
+    assert_eq!(labels(&browser, ids::DOWNLOADS), ["Ctrl+J"]);
+}
+
+fn any_press() -> impl Strategy<Value = KeyPress> {
+    let key = prop_oneof![
+        proptest::char::range('!', '~').prop_map(|c| Key::typing(c).unwrap()),
+        (1u8..=12).prop_map(Key::Function),
+        Just(Key::Left),
+        Just(Key::Tab),
+        Just(Key::PageDown),
+    ];
+    let base = proptest::option::of(proptest::char::range('0', '9').prop_map(Key::Char));
+    (any::<[bool; 4]>(), key, base).prop_map(|([control, alt, shift, meta], key, base)| KeyPress {
+        modifiers: Modifiers {
+            control,
+            alt,
+            shift,
+            meta,
+        },
+        key,
+        base,
+    })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+
+    /// Whatever the keyboard, keys that were accepted run the action, and nothing else.
+    #[test]
+    fn accepted_keys_run_the_action(presses in proptest::collection::vec(any_press(), 1..4)) {
+        let mut browser = Browser::new();
+        for press in presses {
+            browser.send(SettingsCommand::RecordShortcut(ids::NEW_NOTE));
+            browser.send(SettingsCommand::KeysPressed(press));
+            browser.send(SettingsCommand::TakeShortcut);
+            if recording(&browser).is_none() {
+                let action = browser.state().keymap.action_for(press);
+                prop_assert_eq!(action, Some(ids::NEW_NOTE));
+            }
+            browser.send(SettingsCommand::CancelRecording);
+            prop_assert!(browser.state().keymap.conflicts().is_empty());
+            prop_assert!(browser.state().keymap.problems().is_empty());
+        }
+    }
+}

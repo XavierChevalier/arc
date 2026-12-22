@@ -59,6 +59,8 @@ pub enum Text {
     CaptureFileName,
     DownloadFinished,
     DownloadFailed,
+    /// Title of the dialog of the system.
+    ChooseDownloadFolder,
 }
 
 pub trait Vocabulary {

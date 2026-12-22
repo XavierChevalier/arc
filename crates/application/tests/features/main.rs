@@ -24,5 +24,6 @@ mod spaces;
 mod splits;
 mod switcher;
 mod tabs;
+mod toasts;
 mod tweaks;
 mod windows;

@@ -23,6 +23,7 @@ impl Words {
             Text::CaptureFileName => self.capture_file_name(),
             Text::DownloadFinished => self.download_finished(),
             Text::DownloadFailed => self.download_failed(),
+            Text::ChooseDownloadFolder => self.choose_download_folder(),
         }
     }
 }
@@ -45,4 +46,5 @@ words! {
     capture_file_name => "Capture" | "Capture";
     download_finished => "Download finished" | "Téléchargement terminé";
     download_failed => "Download failed" | "Échec du téléchargement";
+    choose_download_folder => "Choose where to save files" | "Choisir où enregistrer les fichiers";
 }
