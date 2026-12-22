@@ -16,6 +16,8 @@ arboard = { workspace = true, features = ["wayland-data-control"] }
 image.workspace = true
 # The time zone of the user, read without calling into the C library.
 jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+# To take signals from whoever listened to them before.
+libc = "0.2"
 percent-encoding = "2"
 pollster.workspace = true
 rfd.workspace = true

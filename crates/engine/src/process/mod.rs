@@ -81,8 +81,6 @@ fn settings(options: &EngineOptions) -> Settings {
         no_sandbox: int(options.sandbox == Sandbox::Disabled),
         windowless_rendering_enabled: 1,
         external_message_pump: 1,
-        // The program itself hears when it is asked to end, and saves everything first.
-        disable_signal_handlers: 1,
         // Our own command line is for our user, not a way to weaken Chromium.
         command_line_args_disabled: 1,
         root_cache_path: path(&options.data_directory),
