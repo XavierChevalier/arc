@@ -11,6 +11,7 @@ use crate::sidebar::strip::Strip;
 use crate::view::View;
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::state::WindowKind;
 use solstice_domain::geometry::Rect as Area;
 use solstice_domain::ids::SpaceId;
 use solstice_domain::theme::brand::DAWN;
@@ -70,11 +71,14 @@ pub(super) fn view(
         .skip_tab(!current)
         .hover_group()
         .on_click(SpaceCommand::Switch(id).into())
-        .context_menu(move || menu.open())
         .glide(motion::ROWS)
         .when_focus_visible(|s| s.border(2.0, colors.accent).radius(10.0))
         .when_dragged(|s| s.opacity(0.35))
-        .child(disc);
+        .child(disc)
+        // A private window has a space of its own, which nobody edits.
+        .when(view.window.kind != WindowKind::Private, |sun| {
+            sun.context_menu(move || menu.open())
+        });
     landing(element, index, id, current, colors.accent)
 }
 

@@ -1,6 +1,7 @@
 //! The sidebar.
 
 pub(crate) mod furnished;
+mod menus;
 mod navigation;
 mod rows;
 pub(crate) mod scenes;
