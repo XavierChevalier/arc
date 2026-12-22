@@ -180,7 +180,7 @@ fn possible_actions(state: &State, words: &dyn Vocabulary, window: &Window) -> V
                 definition,
                 label: words.action(state.language(), definition.label_key, definition.number),
                 shortcut: shortcut
-                    .map(|shortcut| shortcut.label(state.environment.platform))
+                    .map(|keys| words.keys(state.language(), *keys, state.environment.platform))
                     .unwrap_or_default(),
             }
         })

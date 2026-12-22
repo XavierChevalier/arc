@@ -123,6 +123,11 @@ fn any_command() -> impl Strategy<Value = CanvasCommand> {
         1 => (8.0_f32..60.0).prop_map(|size| CanvasCommand::SetStyle(Style::FontSize(size))),
         1 => Just(CanvasCommand::Escape),
         1 => Just(CanvasCommand::SelectAll),
+        1 => any::<bool>().prop_map(|backwards| CanvasCommand::SelectNext { backwards }),
+        1 => Just(CanvasCommand::Place),
+        1 => (-80.0_f32..80.0, -80.0_f32..80.0)
+            .prop_map(|(x, y)| CanvasCommand::Stretch(Point::new(x, y))),
+        1 => (0_u64..6).prop_map(CanvasCommand::EditText),
         1 => Just(CanvasCommand::DuplicateSelection),
         1 => Just(CanvasCommand::DeleteSelection),
         1 => Just(CanvasCommand::Reorder(Order::Backward)),

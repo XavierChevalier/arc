@@ -14,7 +14,7 @@ pub(crate) use lifecycle::{open, restore};
 pub(crate) use settling::Before;
 
 use crate::core::Context;
-use crate::effect::{Effect, WindowRequest};
+use crate::effect::{Effect, KeyboardMove, WindowRequest};
 use crate::features::preview;
 use crate::state::WindowKind;
 use solstice_domain::ids::WindowId;
@@ -31,6 +31,7 @@ pub enum WindowCommand {
     ToggleFullscreen,
     /// The pointer is held on an empty part of the window: the system moves it.
     StartMoving,
+    MoveKeyboard(KeyboardMove),
     Focus(WindowId),
     /// Asks first when files are still coming.
     Quit,
@@ -55,6 +56,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: WindowCommand) {
             request(ctx, WindowRequest::SetFullscreen(!fullscreen));
         }
         WindowCommand::StartMoving => request(ctx, WindowRequest::StartMoving),
+        WindowCommand::MoveKeyboard(way) => request(ctx, WindowRequest::MoveKeyboard(way)),
         WindowCommand::Focus(window) => {
             if ctx.state.windows.contains_key(&window) {
                 ctx.window = window;

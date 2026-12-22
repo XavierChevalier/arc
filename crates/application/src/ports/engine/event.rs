@@ -127,6 +127,12 @@ pub enum EngineEvent {
     Closed {
         tab: TabId,
     },
+    /// The Tab key went past the last element of the page, or before the first one: what is
+    /// around the page has the keyboard now.
+    KeyboardReleased {
+        tab: TabId,
+        backwards: bool,
+    },
     ContextMenu {
         tab: TabId,
         target: ContextTarget,

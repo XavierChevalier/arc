@@ -3,6 +3,7 @@
 
 use solstice_domain::library::UnitLanguage;
 use solstice_domain::settings::LanguagePreference;
+use solstice_domain::shortcuts::{Platform, Shortcut};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Language {
@@ -78,6 +79,9 @@ pub trait Vocabulary {
     fn action(&self, language: Language, label_key: &str, number: Option<u8>) -> String;
 
     fn text(&self, language: Language, text: &Text) -> String;
+
+    /// Keys, with the names they have on the keyboards of a language.
+    fn keys(&self, language: Language, shortcut: Shortcut, platform: Platform) -> String;
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@ mod arranging;
 mod closing;
 mod home;
 mod opening;
+mod stepping;
 mod titles;
 
 pub(crate) use arranging::{add, belongs_to, used_before};
@@ -14,6 +15,7 @@ pub(crate) use opening::{
     activate, activate_tab, admit, insert, is_tools, load, open, open_from, open_tab,
     show_internal, space_for, storage_here,
 };
+pub(crate) use stepping::next_place;
 pub(crate) use titles::{name_internal_pages, row_title, tell as tell_title, tell_all};
 
 use crate::core::Context;
@@ -56,6 +58,11 @@ pub enum TabCommand {
         items: Vec<ItemId>,
         to: Destination,
     },
+    /// Moves a row to the next place above or below, into open folders and out of them.
+    Step {
+        item: ItemId,
+        down: bool,
+    },
     MoveToSpace {
         items: Vec<ItemId>,
         space: SpaceId,
@@ -96,6 +103,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: TabCommand) {
         TabCommand::ToggleFavorite(tab) => arranging::toggle_favorite(ctx, tab),
         TabCommand::Rename { item, name } => arranging::rename(ctx, item, &name),
         TabCommand::Move { items, to } => arranging::move_all(ctx, &items, to),
+        TabCommand::Step { item, down } => arranging::step(ctx, item, down),
         TabCommand::MoveToSpace { items, space } => arranging::move_to_space(ctx, &items, space),
         TabCommand::ReturnHome(tab) => home::go_back(ctx, tab),
         TabCommand::SetHome(tab) => home::settle_here(ctx, tab),

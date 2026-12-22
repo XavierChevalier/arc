@@ -40,7 +40,10 @@ impl BoardSession {
             CanvasCommand::DeleteSelection
             | CanvasCommand::DuplicateSelection
             | CanvasCommand::Reorder(_)
-            | CanvasCommand::Nudge(_) => self.change_selection(&command, now),
+            | CanvasCommand::Nudge(_)
+            | CanvasCommand::Stretch(_) => self.change_selection(&command, now),
+            CanvasCommand::SelectNext { backwards } => self.select_next(backwards, view, now),
+            CanvasCommand::Place => self.place(view, now),
             // They need the outside world.
             CanvasCommand::InsertImage | CanvasCommand::DropFiles { .. } | CanvasCommand::Paste => {
             }
@@ -68,6 +71,7 @@ impl BoardSession {
             CanvasCommand::Nudge(by) => {
                 self.apply(Edit::Move { ids, by: *by }, now);
             }
+            CanvasCommand::Stretch(by) => self.stretch(*by, now),
             _ => {}
         }
     }

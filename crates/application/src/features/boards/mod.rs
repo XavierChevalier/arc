@@ -4,6 +4,7 @@
 mod editing;
 mod gestures;
 mod images;
+mod keyboard;
 pub mod lettering;
 mod session;
 mod shelf;
@@ -62,6 +63,14 @@ pub enum CanvasCommand {
     Reorder(Order),
     /// Moves the selection with the arrow keys.
     Nudge(Point),
+    /// Makes the selection wider and higher with the arrow keys.
+    Stretch(Point),
+    /// Chooses the next shape, from bottom to top.
+    SelectNext {
+        backwards: bool,
+    },
+    /// Uses the tool in the middle of the view.
+    Place,
     EditText(ShapeId),
     SetText(String),
     StopEditing,

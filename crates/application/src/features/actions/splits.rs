@@ -2,9 +2,11 @@
 
 use super::situation::Situation;
 use crate::command::Command;
+use crate::effect::KeyboardMove;
 use crate::features::command_bar::CommandBarCommand;
 use crate::features::splits::SplitCommand;
 use crate::features::tabs::{self, TabCommand};
+use crate::features::windows::WindowCommand;
 use solstice_domain::ids::TabId;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::shortcuts::ids;
@@ -13,6 +15,12 @@ use solstice_domain::workspace::{MAX_PANES, Split, SplitSide};
 pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
     if !here.has_sidebar() {
         return None;
+    }
+    let step = |way| Some(WindowCommand::MoveKeyboard(way).into());
+    match id {
+        ids::FOCUS_NEXT_PANE => return step(KeyboardMove::Next),
+        ids::FOCUS_PREVIOUS_PANE => return step(KeyboardMove::Previous),
+        _ => {}
     }
     let tab = here.tab?;
     match id {
@@ -40,12 +48,7 @@ fn split_below(here: &Situation<'_>) -> Option<Command> {
 }
 
 fn in_split(here: &Situation<'_>, split: &Split, tab: TabId, id: &str) -> Option<Command> {
-    let count = split.panes.len();
-    let focused = split.panes.iter().position(|pane| *pane == tab)?;
-    let focus = |index: usize| SplitCommand::FocusPane(split.panes[index % count]);
     Some(match id {
-        ids::FOCUS_NEXT_PANE => focus(focused + 1).into(),
-        ids::FOCUS_PREVIOUS_PANE => focus(focused + count - 1).into(),
         ids::CLOSE_PANE => {
             let is_kept = here.workspace.locate(split.id)?.section.is_kept();
             // Closing a kept tab only unloads it: the pane would still be there.

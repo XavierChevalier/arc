@@ -301,7 +301,7 @@ impl BoardSession {
         }
     }
 
-    fn finish_shape(&mut self, from: Point, to: Point, now: Timestamp) {
+    pub(super) fn finish_shape(&mut self, from: Point, to: Point, now: Timestamp) {
         if let Some(shape) = self.shape_between(from, to) {
             self.selection = self
                 .apply(Edit::Add(vec![shape]), now)

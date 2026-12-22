@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc e31704b17a7aa9497780a8a13bc4a8574afb04a8ef42f244fddef6e5ba7e7818 # shrinks to commands = [Pointer(BoardPointer { phase: Up, position: Point { x: 0.0, y: 0.0 }, constrain: false, double_click: true }), SetText(" "), Pointer(BoardPointer { phase: Up, position: Point { x: 0.0, y: 0.0 }, constrain: false, double_click: true })]
