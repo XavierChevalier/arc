@@ -4,7 +4,7 @@
 use super::checks;
 use super::lifetime::visit;
 use crate::session::{Outcome, Session, ensure, title_of};
-use crate::traces::files_that_name;
+use crate::traces::{LEAVING_SITE, files_that_name};
 use crate::visit::{FORGET_EVERYTHING, FORGET_VISITS};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
 use solstice_domain::ids::{ProfileId, TabId};
@@ -16,6 +16,7 @@ checks![
     what_is_cleared_right_before_the_end_is_cleared,
     what_a_local_file_kept_is_cleared_with_everything,
     what_the_developer_tools_kept_is_cleared_with_everything,
+    a_page_that_closes_has_no_last_word,
 ];
 
 const KEEP: &str = "<script>localStorage.kept = 'here'; document.title = 'was kept'</script>";
@@ -154,4 +155,22 @@ fn what_the_developer_tools_kept_is_cleared_with_everything(session: &mut Sessio
     session.wait("the tools to keep something", |_| keep(true).then_some(()))?;
     clear(session, profile, true);
     session.wait("the tools to forget it", |_| keep(false).then_some(()))
+}
+
+/// What closes and what is cleared are often decided together, as when a profile is deleted. The
+/// files are looked at once Chromium stopped: see [`crate::traces`].
+fn a_page_that_closes_has_no_last_word(session: &mut Session) -> Outcome {
+    let profile = ProfileId(15);
+    session.server.page(
+        "/leaves",
+        "<script>onpagehide = () => localStorage.last = 'word'; document.title = 'was there'</script>",
+    );
+    let url = session.server.address(LEAVING_SITE, "/leaves");
+    let tab = session.open_in(&url, StorageKind::Persistent(profile));
+    session.report(tab, "was ")?;
+    session.request(EngineRequest::Close { tab });
+    clear(session, profile, true);
+    session.event("the page to close", |event| {
+        matches!(event, EngineEvent::Closed { tab: t } if *t == tab).then_some(())
+    })
 }

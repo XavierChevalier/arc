@@ -81,8 +81,11 @@ fn run(checks: &[checks::Check]) -> Result<usize, String> {
         println!("check nothing_leaves_this_machine ... FAILED\n    {strangers:#?}");
     }
     let engine = directory.path().join("engine");
-    let traces = traces::files_that_name(traces::FORGOTTEN_SITE, &engine)
-        .map_err(|error| error.to_string())?;
+    let mut traces = Vec::new();
+    for site in traces::CLEARED_SITES {
+        let files = traces::files_that_name(site, &engine).map_err(|error| error.to_string())?;
+        traces.extend(files.into_iter().map(|file| (site, file)));
+    }
     if traces.is_empty() {
         println!("check nothing_remains_of_what_was_cleared ... ok");
     } else {

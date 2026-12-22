@@ -68,7 +68,7 @@ struct Opening {
 
 enum Task {
     Show(String),
-    Clear(Clearing),
+    Clear(Clearing, Instant),
 }
 
 impl fmt::Debug for CefEngine {
@@ -204,7 +204,12 @@ impl CefEngine {
             if opening.page.life() == Life::Closed {
                 continue;
             }
-            let Some(mut context) = self.storages.get(opening.page.storage, &self.shared) else {
+            let context = if self.is_early(&opening) {
+                None
+            } else {
+                self.storages.get(opening.page.storage, &self.shared)
+            };
+            let Some(mut context) = context else {
                 self.opening.push(opening);
                 continue;
             };
@@ -213,7 +218,7 @@ impl CefEngine {
                 Task::Show(address) => {
                     browser::create(&page, &mut context, &address);
                 }
-                Task::Clear(clearing) => self.carry_out(&clearing, &page, &mut context),
+                Task::Clear(clearing, _) => self.carry_out(&clearing, &page, &mut context),
             }
         }
     }

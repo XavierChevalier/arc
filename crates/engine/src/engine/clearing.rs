@@ -1,7 +1,7 @@
 //! Forgetting what sites kept.
 
 use super::sites::Sites;
-use super::{CefEngine, Task, browser};
+use super::{CefEngine, Opening, Task, browser};
 use crate::devtools::{Command, Session};
 use crate::mapping::address::{belongs_to, host};
 use crate::page::{EMPTY, Life, Page, Role};
@@ -18,6 +18,7 @@ use solstice_domain::web_address::origin_of;
 use std::os::raw::c_int;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 /// Whatever a site can keep. Naming the kinds one by one leaves the list of these sites behind.
 const SITE_DATA: &str = "all";
@@ -31,6 +32,9 @@ const VISITS: [&str; 2] = [
 /// What keeps things without being a site, and is never noted: the files of this machine, all
 /// together, and the developer tools.
 const NOT_SITES: [&str; 2] = ["file:///", "devtools://devtools/"];
+
+/// How long a clearing waits for pages that are closing. One may ask the user first, or be stuck.
+const LAST_WORDS: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Clearing {
@@ -118,7 +122,21 @@ impl CefEngine {
         }
         let page = Page::new(&self.shared, Role::Errand, storage, None);
         self.others.push(Arc::clone(&page));
-        self.begin(page, Task::Clear(clearing));
+        self.begin(page, Task::Clear(clearing, Instant::now()));
+    }
+
+    /// Pages are often closed and what they kept cleared in one go. They may still write until
+    /// they are gone: that would stay, and their names with it.
+    pub(super) fn is_early(&self, opening: &Opening) -> bool {
+        let Task::Clear(_, asked) = &opening.task else {
+            return false;
+        };
+        let leaves = |page: &Arc<Page>| {
+            page.storage == opening.page.storage
+                && page.role != Role::Errand
+                && page.life() == Life::Closing
+        };
+        asked.elapsed() < LAST_WORDS && self.everyone().iter().any(leaves)
     }
 
     pub(super) fn carry_out(

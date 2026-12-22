@@ -6,6 +6,11 @@ use std::path::{Path, PathBuf};
 
 /// Visited, then cleared with everything else.
 pub(crate) const FORGOTTEN_SITE: &str = "forgotten.test";
+/// The same, while its page was closing.
+pub(crate) const LEAVING_SITE: &str = "leaving.test";
+
+/// Nothing may name them once the engine stopped.
+pub(crate) const CLEARED_SITES: [&str; 2] = [FORGOTTEN_SITE, LEAVING_SITE];
 
 /// The files below `directory` that name a site, whatever the way they write letters.
 pub(crate) fn files_that_name(site: &str, directory: &Path) -> io::Result<Vec<PathBuf>> {
