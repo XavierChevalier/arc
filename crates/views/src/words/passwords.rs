@@ -45,7 +45,7 @@ words! {
     vault_saved => "Saved on this computer" | "Enregistrés sur cet ordinateur";
     vault_no_name => "No user name" | "Sans nom d’utilisateur";
     vault_hides_soon => "It hides by itself after 30 seconds." | "Il se masque tout seul au bout de 30 secondes.";
-    vault_not_found(query: &str) => "No password for “{query}”" | "Aucun mot de passe pour « {query} »";
+    vault_not_found(query: &str) => "No password for “{query}”" | "Aucun mot de passe pour « {query} »";
     vault_not_found_note => "Try the name of the site, or yours on that site." | "Essayez le nom du site, ou le vôtre sur ce site.";
     vault_reveal => "Show the password" | "Afficher le mot de passe";
     vault_hide => "Hide the password" | "Masquer le mot de passe";
@@ -104,7 +104,7 @@ words! {
         "Solstice keeps there the key that encrypts your passwords. You can do without it, and protect them with a passphrase of your own."
         | "Solstice y garde la clé qui chiffre vos mots de passe. Vous pouvez vous en passer, et les protéger avec une phrase secrète à vous.";
     vault_no_keychain_full =>
-        "Your passwords are still here, but the key that opens them is in there. Unlock the keyring, then try again."
+        "Your passwords are still here, but the key that opens them is in the keyring. Unlock it, then try again."
         | "Vos mots de passe sont toujours là, mais la clé qui les ouvre s’y trouve. Déverrouillez le trousseau, puis réessayez.";
     vault_try_again => "Try again" | "Réessayer";
     vault_key_lost => "The key to your passwords is gone" | "La clé de vos mots de passe a disparu";
@@ -131,7 +131,7 @@ words! {
     vault_made_close => "Close" | "Fermer";
 
     // "Are you sure?"
-    vault_confirm_delete(site: &str) => "Delete the password for {site}?" | "Supprimer le mot de passe pour {site} ?";
+    vault_confirm_delete(site: &str) => "Delete the password for {site}?" | "Supprimer le mot de passe pour {site} ?";
     vault_confirm_delete_note =>
         "Your account on the site does not change, but Solstice will no longer know how to open it."
         | "Votre compte sur le site ne change pas, mais Solstice ne saura plus l’ouvrir.";

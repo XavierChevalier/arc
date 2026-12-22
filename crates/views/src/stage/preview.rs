@@ -35,7 +35,7 @@ pub(super) fn view(view: &View<'_>, preview: &Preview) -> [Element; 2] {
         .key("around-preview")
         .on_press(PreviewCommand::Close.into());
     let sheet = pane::sheet(view, tab, area.width, true)
-        .key(("pane", tab.0))
+        .key((crate::PANE_KEY, tab.0))
         .full()
         .shadow(Shadow {
             color: view.tokens().colors.shadow,

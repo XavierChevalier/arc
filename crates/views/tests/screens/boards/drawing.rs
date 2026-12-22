@@ -286,3 +286,38 @@ fn a_board_that_goes_away_leaves_nothing_broken() {
     screen.settle();
     assert!(!screen.exists(role(Role::Canvas)));
 }
+
+/// Goes to the sheet with the Tab key, as someone without a pointer.
+fn enter_sheet(screen: &mut Screen) {
+    screen.request_focus("canvas");
+}
+
+#[test]
+fn a_shape_is_made_chosen_and_changed_without_the_pointer() {
+    let mut screen = screen(drawing(blank()));
+    enter_sheet(&mut screen);
+    screen.press_key('r');
+    screen.press_key(Key::Enter);
+    let made = session(screen.state()).board().shapes[0].clone();
+    assert!(matches!(made.kind, ShapeKind::Rectangle { .. }));
+    screen.press_key((Modifiers::CONTROL, Key::ArrowRight));
+    screen.press_key(Key::ArrowDown);
+    let changed = &session(screen.state()).board().shapes[0];
+    assert!(changed.bounds.width > made.bounds.width);
+    assert!(changed.bounds.y > made.bounds.y);
+}
+
+#[test]
+fn the_shape_the_keys_come_to_is_announced() {
+    let mut screen = garden_on_screen();
+    enter_sheet(&mut screen);
+    let mut heard = Vec::new();
+    for _ in 0..3 {
+        screen.press_key('n');
+        let chosen = selected(&screen);
+        assert_eq!(chosen.len(), 1);
+        heard.push(screen.find(role(Role::Status).containing(" of ")).name);
+    }
+    heard.dedup();
+    assert_eq!(heard.len(), 3, "{heard:?}");
+}

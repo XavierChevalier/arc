@@ -109,6 +109,8 @@ fn suggestion(view: &View<'_>, bar: &CommandBar, index: usize, row_of: &Suggesti
         .label(row_of.title.clone())
         .description(description(row_of, kind.as_deref(), keys.as_deref()))
         .selected(is_selected)
+        // The first one is what was typed: the field already says it.
+        .active(is_selected && index > 0)
         .revealed(is_selected)
         .position(index + 1, bar.suggestions.len())
         .skip_tab(true)

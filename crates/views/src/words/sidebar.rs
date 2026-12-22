@@ -20,10 +20,10 @@ words! {
 
     // Address.
     sidebar_address_hint => "Search or go to a site" | "Rechercher ou ouvrir un site";
-    sidebar_address_of(address: &str) => "Address: {address}" | "Adresse : {address}";
+    sidebar_address_of(address: &str) => "Address: {address}" | "Adresse : {address}";
     sidebar_connection_secure => "Secure connection" | "Connexion sécurisée";
     sidebar_connection_insecure => "Not secure: others may read or change this page"
-        | "Non sécurisé : d’autres peuvent lire ou modifier cette page";
+        | "Non sécurisé : d’autres peuvent lire ou modifier cette page";
     sidebar_connection_broken => "The identity of this site cannot be checked"
         | "L’identité de ce site ne peut pas être vérifiée";
     sidebar_connection_local => "File on this computer" | "Fichier de cet ordinateur";
@@ -84,7 +84,7 @@ words! {
     row_remove => "Remove from the sidebar" | "Retirer de la barre latérale";
     row_split_side_by_side => "Side by side" | "Côte à côte";
     row_split_stacked => "One above the other" | "L’un au-dessus de l’autre";
-    row_take_out => "Take out" | "Sortir du groupe";
+    row_take_out => "Take out of the split" | "Sortir de la vue partagée";
     row_selected(count: usize) => "{count} selected" | "{count} sélectionnés";
     row_close_selected => "Close them" | "Les fermer";
     row_clear_selection => "Clear the selection" | "Annuler la sélection";

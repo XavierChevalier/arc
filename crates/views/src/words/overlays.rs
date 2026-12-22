@@ -61,7 +61,7 @@ words! {
     site_internal => "A page of Solstice" | "Une page de Solstice";
     site_internal_hint => "It is part of the browser." | "Elle fait partie du navigateur.";
 
-    site_protection => "Block trackers" | "Bloquer les traqueurs";
+    site_protection => "Block trackers" | "Bloquer les pisteurs";
     site_nothing_blocked => "Nothing blocked on this page" | "Rien de bloqué sur cette page";
     site_blocked_one => "1 request blocked on this page" | "1 requête bloquée sur cette page";
     site_blocked(count: u32) => "{count} requests blocked on this page" | "{count} requêtes bloquées sur cette page";

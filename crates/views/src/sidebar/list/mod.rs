@@ -63,7 +63,7 @@ pub(super) fn view(view: &View<'_>, kit: &Kit, space: &Space, width: f32) -> Ele
             .children(rows)
             .child(blank(&sheet, total))
     };
-    list.key("rows")
+    list.key(crate::ROWS_KEY)
         .role(Role::Tree)
         .label(view.words.sidebar_rows_of(&space.name))
         .arrow_keys(ArrowKeys::VERTICAL)

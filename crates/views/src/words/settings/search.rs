@@ -39,7 +39,7 @@ words! {
     settings_engines => "Search engines" | "Moteurs de recherche";
     settings_engines_hint =>
         "Type a keyword in the command bar, then press Tab, to search there directly."
-        | "Saisissez un mot-clé dans la barre de commande, puis appuyez sur Tab pour chercher directement là.";
+        | "Saisissez un mot-clé dans la barre de commande, puis appuyez sur Tab pour y chercher directement.";
     settings_new_engine => "New engine" | "Nouveau moteur";
     settings_engine_is_default => "Default" | "Par défaut";
     settings_engine_use => "Use by default" | "Utiliser par défaut";

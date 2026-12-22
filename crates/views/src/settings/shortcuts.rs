@@ -76,8 +76,9 @@ fn is_found(view: &View<'_>, action: &ActionDefinition, query: &str) -> bool {
     let typed = typed.to_lowercase();
     let platform = view.state.environment.platform;
     let keys = view.state.keymap.shortcuts_of(action.id).iter();
-    keys.map(|keys| keys.label(platform).to_lowercase().replace(' ', ""))
-        .any(|keys| keys.contains(&typed))
+    let written = |keys: String| keys.to_lowercase().replace(' ', "").contains(&typed);
+    keys.copied()
+        .any(|keys| written(view.words.keys(keys, platform)) || written(keys.label(platform)))
 }
 
 fn row_of(view: &View<'_>, action: &'static ActionDefinition) -> Element {
@@ -122,14 +123,17 @@ fn keys(view: &View<'_>, action: &ActionDefinition) -> Element {
     let words = view.words;
     let platform = view.state.environment.platform;
     let shortcuts = view.state.keymap.shortcuts_of(action.id);
-    let written: Vec<_> = shortcuts.iter().map(|it| it.label(platform)).collect();
+    let written: Vec<_> = {
+        let shortcuts = shortcuts.iter().copied();
+        shortcuts.map(|it| words.keys(it, platform)).collect()
+    };
     let spoken = if written.is_empty() {
         words.settings_no_keys()
     } else {
         written.join(", ").into()
     };
     let caps = shortcuts.iter().map(|shortcut| {
-        let caps = shortcut.keycaps(platform).into_iter();
+        let caps = words.keycaps(*shortcut, platform).into_iter();
         row()
             .gap(3.0)
             .children(caps.map(|cap| shortcut_hint(tokens, cap)))
@@ -198,7 +202,8 @@ fn notice(view: &View<'_>, id: &str) -> Option<Words> {
         return Some(view.words.settings_keys_unreadable());
     }
     let lost = keymap.conflicts().iter().find(|it| it.dropped == id)?;
-    let keys = lost.shortcut.label(view.state.environment.platform);
+    let platform = view.state.environment.platform;
+    let keys = view.words.keys(lost.shortcut, platform);
     let owner = name_of(view, lost.kept);
     Some(view.words.settings_keys_lost(&keys, &owner))
 }
@@ -262,7 +267,7 @@ fn beacon(color: Color) -> Element {
 fn refusal(view: &View<'_>, recording: Recording) -> Option<Element> {
     let tokens = &view.look.on_panel();
     let words = view.words;
-    let keys = recording.keys?.label(view.state.environment.platform);
+    let keys = words.keys(recording.keys?, view.state.environment.platform);
     let (why, take) = match recording.problem? {
         RecordingProblem::Reserved => (words.settings_keys_reserved(&keys), None),
         RecordingProblem::TakenBy(owner) => {

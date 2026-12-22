@@ -79,6 +79,7 @@ fn card(view: &View<'_>, tab: TabId, chosen: bool, position: (usize, usize)) -> 
         .label(title)
         .position(position.0, position.1)
         .selected(chosen)
+        .active(chosen)
         .width(PICTURE[0] + 2.0 * INSET)
         .padding(INSET)
         .gap(7.0)

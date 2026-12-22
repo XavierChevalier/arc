@@ -42,6 +42,21 @@ pub(crate) fn screen_at(utc_offset_minutes: i32, fonts: Fonts, browser: Browser)
     .on_message(Browser::send)
 }
 
+/// What a screen reader says of the keyboard: where it is, or what it goes through.
+pub(crate) fn read_out(screen: &mut Screen) -> String {
+    let described = screen.ui().accessibility_tree();
+    let name_of = |id| {
+        let mut nodes = described.nodes.iter();
+        nodes.find(|(node, _)| *node == id).map(|(_, node)| node)
+    };
+    let focused = name_of(described.focus);
+    let choice = focused.and_then(|node| node.active_descendant());
+    let read = choice.and_then(name_of).or(focused);
+    read.and_then(|node| node.label())
+        .unwrap_or_default()
+        .to_owned()
+}
+
 /// Draws the window at rest. Pages are plain sheets, each with its own tint.
 pub(crate) fn picture(browser: Browser, scale: f32) -> RgbaImage {
     let fonts = Fonts::embedded();

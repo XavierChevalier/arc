@@ -95,7 +95,7 @@ fn panel(view: &View<'_>, strip: Strip, width: f32, floating: bool) -> Element {
     };
     let menu = menus::of_empty_area(&kit);
     column()
-        .key("sidebar")
+        .key(crate::SIDEBAR_KEY)
         .role(Role::Navigation)
         .label(view.words.sidebar_name())
         .gap(GAP)

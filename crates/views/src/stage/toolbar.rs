@@ -31,7 +31,7 @@ pub(super) fn view(view: &View<'_>, area: Area) -> Element {
     let on_mac = view.state.environment.platform == Platform::MacOs;
     let alone_on_top = view.layout.sidebar.is_none();
     let bar = row()
-        .key("toolbar")
+        .key(crate::TOOLBAR_KEY)
         .role(Role::Toolbar)
         .gap(2.0)
         .when(on_mac && alone_on_top, |bar| {
@@ -113,7 +113,7 @@ fn navigation(view: &View<'_>, tab: Option<TabId>) -> [Element; 3] {
 fn explained(view: &View<'_>, control: Element, label: &str, action: &str) -> Element {
     let keys = view.state.keymap.shortcuts_of(action).first();
     let platform = view.state.environment.platform;
-    let keys = keys.map(|keys| keys.label(platform));
+    let keys = keys.map(|keys| view.words.keys(*keys, platform));
     control.when_some(keys, |control, keys| {
         control.tooltip(format!("{label}  {keys}"))
     })

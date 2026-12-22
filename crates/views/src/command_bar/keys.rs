@@ -53,5 +53,6 @@ impl Held {
 /// How a key is written on the system in use, from its name in the settings.
 pub(super) fn cap(view: &View<'_>, keys: &str) -> String {
     let platform = view.state.environment.platform;
-    Shortcut::parse(keys, platform).map_or_else(|_| keys.to_owned(), |keys| keys.label(platform))
+    let shortcut = Shortcut::parse(keys, platform);
+    shortcut.map_or_else(|_| keys.to_owned(), |keys| view.words.keys(keys, platform))
 }

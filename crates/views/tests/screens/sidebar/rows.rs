@@ -367,3 +367,21 @@ fn a_long_list_opens_on_the_tab_on_screen() {
     screen.settle();
     assert!(screen.find(row("Tab 250")).visible);
 }
+
+#[test]
+fn a_row_changes_place_from_the_keyboard_and_keeps_it() {
+    let known = known();
+    let mut screen = screen(known.browser);
+    reach_the_list(&mut screen);
+    let place = |screen: &Screen| {
+        let rows = screen.find_all(role(Role::TreeItem));
+        let mut names = rows.into_iter().map(|row| row.name);
+        names.position(|name| name == "Talk")
+    };
+    let before = place(&screen);
+    screen.press_key((Modifiers::ALT, Key::ArrowUp));
+    assert!(place(&screen) < before, "{:?}", place(&screen));
+    assert!(screen.is_focused(row("Talk")));
+    screen.press_key((Modifiers::ALT, Key::ArrowDown));
+    assert_eq!(place(&screen), before);
+}

@@ -65,7 +65,7 @@ impl Kit {
         let platform = view.state.environment.platform;
         let label = |id: &'static str| {
             let shortcut = view.state.keymap.shortcuts_of(id).first()?;
-            Some((id, shortcut.label(platform)))
+            Some((id, view.words.keys(*shortcut, platform)))
         };
         let is_unavailable = |id: &&str| !actions::is_available(view.state, view.window, id);
         let workspace = view.state.workspace_of(view.window);

@@ -10,6 +10,14 @@ use solstice_ui::controls::Tokens;
 /// The element of the page of a tab has the key `(SURFACE_KEY, tab.0)`: the shell uses it to send
 /// the keyboard there.
 pub const SURFACE_KEY: &str = "page";
+/// The element of a pane has the key `(PANE_KEY, tab.0)`, whatever it shows.
+pub const PANE_KEY: &str = "pane";
+/// In place of the panes, when no tab is open.
+pub const VACANT_KEY: &str = "vacant";
+pub const TOOLBAR_KEY: &str = "toolbar";
+pub const SIDEBAR_KEY: &str = "sidebar";
+/// The list of a space, in the sidebar.
+pub const ROWS_KEY: &str = "sidebar-rows";
 
 /// Everything a view reads.
 #[derive(Clone, Copy)]

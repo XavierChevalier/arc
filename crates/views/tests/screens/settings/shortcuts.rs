@@ -1,7 +1,10 @@
 //! Keys and the actions they run.
 
 use super::*;
+use solstice_application::ports::vocabulary::Language;
+use solstice_domain::settings::LanguagePreference;
 use solstice_domain::shortcuts::{self, KeyPress, Platform, ids};
+use solstice_views::Words;
 
 /// Something moves while the browser listens: such a screen never rests.
 const A_MOMENT: f64 = 500.0;
@@ -151,4 +154,22 @@ fn a_choice_that_could_not_be_used_is_explained() {
     let screen = shown(browser);
     assert!(is_said(&screen, "Your choice could not be used."));
     assert!(is_said(&screen, "Ctrl+T now does"));
+}
+
+#[test]
+fn keys_have_the_name_printed_on_the_keyboards_of_the_language() {
+    let mut browser = settings_page(SettingsSection::Shortcuts);
+    browser.arrange(|state| state.settings.language = LanguagePreference::French);
+    let mut screen = shown(browser);
+    let change = |action: &str| {
+        let words = Words::new(Language::French);
+        button(words.settings_change_keys(action).into_owned())
+    };
+    let row = screen.find(change("Rouvrir l’onglet fermé"));
+    assert_eq!(row.value.as_deref(), Some("Ctrl+Maj+T"));
+    for keys in ["ctrl+maj+t", "ctrl+shift+t"] {
+        fill_search(&mut screen, keys);
+        assert!(screen.exists(change("Rouvrir l’onglet fermé")), "{keys}");
+        assert!(!screen.exists(change("Nouvel onglet")), "{keys}");
+    }
 }

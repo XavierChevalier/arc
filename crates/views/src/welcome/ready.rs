@@ -16,7 +16,7 @@ pub(super) fn view(view: &View<'_>) -> Vec<Element> {
     let platform = view.state.environment.platform;
     let keys = |action: &str| {
         let shortcuts = view.state.keymap.shortcuts_of(action);
-        let keys = shortcuts.first().map(|keys| keys.label(platform));
+        let keys = shortcuts.first().map(|keys| words.keys(*keys, platform));
         keys.map(|keys| shortcut_hint(tokens, keys))
     };
     let tips = [
