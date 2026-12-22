@@ -7,7 +7,7 @@ use solstice_domain::ids::{ProfileId, SpaceId};
 use solstice_domain::workspace::ArchiveAfter;
 use solstice_ui::PointerButton;
 
-/// Two spaces, "Home" and "NewSpace", and two profiles, "Personal" and "Work", which is unused.
+/// Two spaces, `Home` and `NewSpace`, and two profiles, `Personal` and `Work`, which is unused.
 pub(super) fn furnished() -> Browser {
     let mut browser = Browser::new();
     browser.send(ProfileCommand::Create {

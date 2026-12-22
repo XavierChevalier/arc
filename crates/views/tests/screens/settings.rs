@@ -1,5 +1,11 @@
 //! The settings page: the list of its sections, then each of them.
 
+#![expect(
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 mod choices;
 mod links;
 mod pictures;
@@ -10,7 +16,7 @@ mod shortcuts;
 mod spaces;
 mod switches;
 
-use crate::support::{Screen, crop, picture, screen};
+use crate::support::{Screen, screen};
 use solstice_application::Event;
 use solstice_application::event::WindowEvent;
 use solstice_application::features::settings::SettingsCommand;

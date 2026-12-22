@@ -112,10 +112,12 @@ fn escape_gives_up() {
     assert_eq!(recording(&browser), None);
 }
 
+type Leave = fn(&mut Browser);
+
 /// The shell gives every key to the recording: elsewhere, none of them would work any more.
 #[test]
 fn the_browser_stops_listening_when_the_shortcuts_leave_the_screen() {
-    let leave: [(&str, fn(&mut Browser)); 3] = [
+    let ways: [(&str, Leave); 3] = [
         ("another section", |browser| {
             browser.send(SettingsCommand::Open(SettingsSection::General));
         }),
@@ -126,7 +128,7 @@ fn the_browser_stops_listening_when_the_shortcuts_leave_the_screen() {
             browser.send(WindowCommand::NewPrivate);
         }),
     ];
-    for (place, leave) in leave {
+    for (place, leave) in ways {
         let mut browser = Browser::new();
         start(&mut browser, ids::NEW_TAB);
         assert!(recording(&browser).is_some());
