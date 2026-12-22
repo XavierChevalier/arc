@@ -151,3 +151,22 @@ fn the_protections_look_like_their_reference() {
 fn the_last_step_looks_like_its_reference() {
     assert_golden("screens/welcome-ready", &card(step(4), 1.0));
 }
+
+#[test]
+fn the_words_of_the_light_fit_in_their_control() {
+    for prepare in [|_: &mut Browser| (), in_french] {
+        let mut browser = step(1);
+        prepare(&mut browser);
+        let mut screen = screen(browser);
+        screen.settle();
+        let group = role(Role::RadioGroup);
+        let around = screen.find_all(group.clone()).pop().unwrap().bounds;
+        for choice in screen.find_all(role(Role::RadioButton).within(group)) {
+            let is_inside = choice.bounds.x >= around.x && choice.bounds.right() <= around.right();
+            assert!(
+                is_inside || choice.bounds.y < around.y,
+                "{choice:?} in {around:?}"
+            );
+        }
+    }
+}

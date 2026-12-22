@@ -36,7 +36,7 @@ impl DraggedItems {
 
 /// Most rows have no surface of their own: in the hand, they lie on a panel to stay readable over
 /// the others.
-pub(super) fn in_hand(tokens: &Tokens) -> Lift {
+pub(crate) fn in_hand(tokens: &Tokens) -> Lift {
     let shadow = Shadow {
         color: tokens.colors.shadow,
         blur: 18.0,

@@ -1,5 +1,6 @@
 //! A space on the horizon: an icon that rests on the line, or a sun above it.
 
+use super::sight::Sight;
 use super::{HEIGHT, LINE};
 use crate::Element;
 use crate::look::opaque;
@@ -16,6 +17,7 @@ use solstice_domain::geometry::Rect as Area;
 use solstice_domain::ids::SpaceId;
 use solstice_domain::theme::brand::DAWN;
 use solstice_domain::workspace::Space;
+use solstice_ui::Lift;
 use solstice_ui::prelude::*;
 
 /// Diameter of the sun.
@@ -31,14 +33,24 @@ const SPRING: f64 = 700.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct DraggedSpace(SpaceId);
 
+/// Where a space is on the line.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Place {
+    pub index: usize,
+    /// Width of a slot.
+    pub slot: f32,
+    pub sight: Sight,
+}
+
 pub(super) fn view(
     view: &View<'_>,
     kit: &Kit,
     strip: Strip,
-    index: usize,
+    place: Place,
     space: &Space,
-    slot: f32,
 ) -> Element {
+    let Place { index, slot, sight } = place;
+    let share = sight.share(index);
     let colors = kit.tokens.colors;
     let (id, near) = (space.id, strip.nearness(index));
     let current = id == view.window.space;
@@ -54,16 +66,22 @@ pub(super) fn view(
         .fill(colors.selected.alpha(near))
         .shadow(halo(near))
         .opacity(0.55 + 0.45 * near)
+        .transition(strip.motion())
         .when(near < 0.5, |disc| {
             disc.when_group_hovered(|s| s.opacity(0.95).offset(0.0, REST - 2.0))
         })
         .child(glyph(&space.icon, 16.0));
-    let disc = disc.when(!strip.held, |disc| disc.transition(motion::SIDEBAR));
     let menu = menus::of_space(kit, id);
     let element = row()
         .key(("space", id.0))
+        .absolute()
+        .left(sight.slot_of(index) * slot)
         .size(slot, HEIGHT)
-        .shrink(0.0)
+        .opacity(share)
+        .transition_of(
+            [Property::Inset, Property::Width, Property::Opacity],
+            strip.motion(),
+        )
         .role(Role::Tab)
         .label(name(view, space))
         .tooltip(name(view, space))
@@ -71,10 +89,13 @@ pub(super) fn view(
         .skip_tab(!current)
         .hover_group()
         .on_click(SpaceCommand::Switch(id).into())
-        .glide(motion::ROWS)
         .when_focus_visible(|s| s.border(2.0, colors.accent).radius(10.0))
         .when_dragged(|s| s.opacity(0.35))
         .child(disc)
+        // Beyond the end of the line, it is not there for anybody.
+        .when(share <= 0.0, |sun| {
+            sun.disabled(true).decorative().ignore_pointer()
+        })
         // A private window has a space of its own, which nobody edits.
         .when(view.window.kind != WindowKind::Private, |sun| {
             sun.context_menu(move || menu.open())
@@ -108,6 +129,8 @@ fn name(view: &View<'_>, space: &Space) -> String {
 fn landing(element: Element, index: usize, id: SpaceId, current: bool, color: Color) -> Element {
     let element = element
         .draggable(DraggedSpace(id))
+        // A sun needs no ground.
+        .lift(Lift::default())
         .drop_line(move |carried: Carried<'_, DraggedSpace>, scene| {
             let bounds = carried.spot.bounds;
             let before = carried.spot.share().x < 0.5;

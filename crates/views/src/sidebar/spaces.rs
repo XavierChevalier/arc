@@ -12,6 +12,8 @@ use std::borrow::Cow;
 
 /// Between two neighbours, when both are in sight.
 const GAP: f32 = 8.0;
+/// As long as the strip takes to go to the next space.
+const LEAVING: motion::Motion = motion::Motion::Tween { millis: 320.0 };
 
 pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Element {
     let spaces = view.state.workspace_of(view.window).spaces();
@@ -22,23 +24,24 @@ pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Elem
                 .key("content")
                 .full()
                 .gap(4.0)
-                .presence(Presence::fade(), motion::FADE)
+                .enter(Presence::fade(), motion::FADE)
+                // It stays while it slides away.
+                .exit(Presence::fade(), LEAVING)
                 .child(heading::view(view, kit, &as_edited(view, space), width))
                 .child(list::view(view, kit, space, width))
         });
-        let panel = column()
+        column()
             .key(("space", space.id.0))
             .absolute()
             .top(0.0)
             .bottom(0.0)
             .left(0.0)
             .width(width)
-            .offset(strip.distance(index) * (width + GAP), 0.0)
-            .children(content);
-        // Under the fingers, it is already where it has to be.
-        panel.when(!strip.held, |panel| {
-            panel.transition_of([Property::Offset], motion::SIDEBAR)
-        })
+            // However far it is, a space waits just out of sight: going to it takes one step, and
+            // does not cross an empty sidebar.
+            .offset(strip.distance(index).clamp(-1.0, 1.0) * (width + GAP), 0.0)
+            .transition_of([Property::Offset], strip.motion())
+            .children(content)
     });
     column()
         .key("spaces")

@@ -59,7 +59,7 @@ fn buttons(view: &View<'_>) -> Element {
     let colors = view.tokens().colors;
     let close = button(view, "close", words.sidebar_window_close())
         .on_click(WindowCommand::Close.into())
-        .when_hovered(|s| s.fill(colors.danger).color(colors.panel).opacity(1.0));
+        .when_hovered(|s| s.fill(colors.danger).color(colors.panel));
     row()
         .key("window-controls")
         .shrink(0.0)
@@ -86,11 +86,10 @@ fn button(view: &View<'_>, name: &'static str, label: std::borrow::Cow<'static, 
         .label(label.clone())
         .tooltip(label)
         .color(colors.text_muted)
-        .opacity(0.72)
         .transition(motion::TOUCH)
-        .when_group_hovered(|s| s.opacity(1.0))
+        .when_group_hovered(|s| s.color(colors.text))
         .when_hovered(|s| s.fill(colors.hover).color(colors.text))
         .when_pressed(|s| s.scale(0.92))
-        .when_focus_visible(|s| s.border(2.0, colors.accent).opacity(1.0))
+        .when_focus_visible(|s| s.border(2.0, colors.accent))
         .child(icon(name).square(14.0).decorative())
 }

@@ -115,5 +115,5 @@ fn light(view: &View<'_>) -> Element {
     let chosen = choices.iter().position(|(light, _)| *light == held);
     let choices = choices.map(|(light, name)| (name, change(view, |s| s.appearance = light)));
     let tokens = &view.look.on_panel();
-    segmented(tokens, words.settings_light(), choices, chosen.unwrap_or(0)).width(400.0)
+    segmented(tokens, words.settings_light(), choices, chosen.unwrap_or(0)).min_width(400.0)
 }

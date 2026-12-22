@@ -11,3 +11,4 @@ mod rows;
 pub(crate) mod scenes;
 mod spaces;
 pub(crate) mod studio;
+mod swiping;

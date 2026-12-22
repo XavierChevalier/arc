@@ -18,6 +18,7 @@ use solstice_domain::layout::GAP;
 use solstice_domain::workspace::SplitSide;
 use solstice_testkit::browser::{Browser, WINDOW};
 use solstice_ui::prelude::{Key, Role};
+use solstice_ui::scene::{Color, Command as Paint, Fill};
 use solstice_ui::testing::{Query, button, key, role};
 
 const DIVIDER: &str = "Width of the panes";
@@ -217,6 +218,117 @@ fn a_page_that_covers_the_window_is_alone_in_it() {
     assert!(wide.abs() < 0.5 && high.abs() < 0.5, "{:?}", page.rect);
     assert!(!screen.exists(on_stage(role(Role::Toolbar))));
     assert!(!screen.exists(on_stage(role(Role::Splitter))));
+}
+
+/// Where the pages are, one frame after the other, until they rest.
+fn frames(screen: &mut Screen, tabs: &[TabId]) -> Vec<Vec<Rect>> {
+    let mut frames = Vec::new();
+    while frames.len() < 60 {
+        frames.push(tabs.iter().map(|tab| sheet(screen, *tab)).collect());
+        screen.advance(16.0);
+    }
+    frames
+}
+
+/// The sheet of a pane, which cuts its page.
+fn sheet(screen: &Screen, tab: TabId) -> Rect {
+    let bounds = screen.bounds(on_stage(key(("pane", tab.0))));
+    Rect::new(bounds.x, bounds.y, bounds.width, bounds.height)
+}
+
+#[test]
+fn the_card_follows_the_sidebar_that_goes_away() {
+    let (browser, tab) = reading();
+    let mut screen = screen(browser);
+    screen.settle();
+    let before = sheet(&screen, tab);
+    screen.click(button("Hide the sidebar"));
+    let frames = frames(&mut screen, &[tab]);
+    assert!((frames[0][0].x - before.x).abs() < 20.0, "{:?}", frames[0]);
+    for pair in frames.windows(2) {
+        let (now, next) = (pair[0][0], pair[1][0]);
+        assert!(
+            next.x <= now.x + 0.6 && now.x - next.x < 40.0,
+            "{now:?} then {next:?}"
+        );
+        assert!(
+            (next.right() - before.right()).abs() < 1.6,
+            "the right side moves: {next:?}"
+        );
+    }
+    let end = frames.last().unwrap()[0];
+    assert!(end.x < 20.0 && end.width > before.width + 200.0, "{end:?}");
+}
+
+#[test]
+fn a_page_put_beside_another_opens_as_the_first_makes_room() {
+    let mut browser = Browser::new();
+    let maps = super::situations::open(&mut browser, "https://maps.example/", "Map");
+    let story = super::situations::open(&mut browser, STORY, "Three days in Lisbon");
+    let mut screen = screen(browser);
+    screen.settle();
+    let whole = sheet(&screen, story);
+    screen.set(|browser| {
+        browser.send(SplitCommand::With {
+            target: story.into(),
+            tab: maps,
+            side: SplitSide::Right,
+        });
+    });
+    let frames = frames(&mut screen, &[story, maps]);
+    assert!(frames[0][1].width < whole.width / 4.0, "{:?}", frames[0]);
+    for panes in &frames {
+        assert!(
+            (panes[1].x - panes[0].right() - GAP).abs() < 12.0,
+            "{panes:?}"
+        );
+        assert!((panes[1].right() - whole.right()).abs() < 1.6, "{panes:?}");
+    }
+}
+
+#[test]
+fn the_mark_of_a_pane_does_not_fly_over_the_pages() {
+    let (browser, tabs) = two_panes();
+    let split = browser
+        .state()
+        .workspace
+        .split_of(tabs[0])
+        .expect("a split")
+        .id;
+    let mut screen = screen(browser);
+    screen.settle();
+    screen.set(|browser| browser.send(SplitCommand::ToggleAxis(split)));
+    for _ in 0..40 {
+        let middle = screen.bounds(role(Role::Main)).center();
+        let marks = small_and_filled(&screen, accent(&screen));
+        assert!(!marks.is_empty(), "no pane has the attention");
+        for mark in marks {
+            let [x, y] = mark.center();
+            let apart = (x - middle[0]).abs().max((y - middle[1]).abs());
+            assert!(apart > 200.0, "over the pages: {mark:?}");
+        }
+        screen.advance(16.0);
+    }
+}
+
+fn accent(screen: &Screen) -> Color {
+    let browser = screen.state();
+    let accent = browser.state().palette(browser.window()).accent;
+    Color::from_bytes(accent.r, accent.g, accent.b)
+}
+
+fn small_and_filled(screen: &Screen, color: Color) -> Vec<solstice_ui::scene::Rect> {
+    let quads = screen
+        .scene()
+        .commands
+        .iter()
+        .filter_map(|paint| match paint {
+            Paint::Quad(quad) if quad.fill == Fill::Solid(color) => Some(quad.rect),
+            _ => None,
+        });
+    quads
+        .filter(|quad| quad.width.max(quad.height) < 40.0)
+        .collect()
 }
 
 /// A shorter movement is a click with an unsteady hand.

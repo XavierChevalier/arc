@@ -11,7 +11,7 @@ use solstice_domain::ids::TabId;
 use solstice_domain::workspace::{MAX_PANES, SplitSide};
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::scene::Command as Drawing;
-use solstice_ui::testing::{button, role};
+use solstice_ui::testing::{button, key, role};
 
 const RECIPE: &str = "https://recipes.example/pasteis";
 
@@ -137,4 +137,33 @@ fn the_page_can_ask_its_questions_there() {
     let browser = screen.state();
     let area = browser.state().preview_rect(browser.window());
     assert!(question.x > area.x && question.x + question.width < area.x + area.width);
+}
+
+#[test]
+fn the_page_that_is_kept_grows_from_where_it_was() {
+    let (mut browser, under) = reading();
+    browser.send(PreviewCommand::Open { url: RECIPE.into() });
+    let over = browser.window().preview.as_ref().expect("a preview").tab;
+    browser.load(over, RECIPE, "Pastéis de nata");
+    let mut screen = screen(browser);
+    screen.settle();
+    let floating = screen.bounds(role(Role::Dialog));
+    screen.click(button("Keep as a tab"));
+    let pane = screen.bounds(key(("pane", over.0)));
+    assert!(
+        (pane.x - floating.x).abs() < 20.0,
+        "{floating:?} then {pane:?}"
+    );
+    assert!(
+        (pane.width - floating.width).abs() < 40.0,
+        "{floating:?} then {pane:?}"
+    );
+    assert!(
+        !screen.dump_layout().contains("#preview"),
+        "the page is there twice"
+    );
+    screen.settle();
+    let card = screen.state().state().layout(screen.state().window()).card;
+    assert!((screen.bounds(key(("pane", over.0))).width - card.width).abs() < 0.6);
+    assert_ne!(over, under);
 }

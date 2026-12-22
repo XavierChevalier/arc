@@ -145,8 +145,8 @@ words! {
     space_appearance_dark => "Dark" | "Sombre";
     space_profile => "Profile" | "Profil";
     space_profile_note =>
-        "Spaces with the same profile share cookies, passwords and favourites"
-        | "Les espaces d’un même profil partagent cookies, mots de passe et favoris";
+        "Spaces with the same profile share cookies, passwords and favourites."
+        | "Les espaces d’un même profil partagent cookies, mots de passe et favoris.";
     space_create => "Create the space" | "Créer l’espace";
     editor_save => "Save" | "Enregistrer";
     editor_cancel => "Cancel" | "Annuler";

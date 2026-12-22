@@ -22,6 +22,8 @@ pub(super) fn view(view: &View<'_>, pane: &Pane, tab: TabId) -> Element {
     let element = sheet(view, tab, pane.rect.width, find)
         .key(("pane", tab.0))
         .glide(motion::SIDEBAR)
+        // The preview that is kept grows into the pane.
+        .succeed(("preview", tab.0))
         .when(!covers, |pane| pane.shadow(shadow(view)))
         .when_some(split, |pane, split| {
             let title = names::title_of(view, tab);

@@ -10,6 +10,7 @@ use solstice_application::features::media::{MiniPlayer, MiniPlayerCommand};
 use solstice_domain::geometry::Rect as Area;
 use solstice_domain::ids::TabId;
 use solstice_domain::layout::{Corner, MINI_PLAYER_MAX, MINI_PLAYER_MIN};
+use solstice_ui::Lift;
 use solstice_ui::controls::{icon_button, panel};
 use solstice_ui::motion;
 use solstice_ui::prelude::*;
@@ -50,6 +51,7 @@ pub(crate) fn view(view: &View<'_>) -> Option<Element> {
         })
         .cursor(Cursor::Grab)
         .draggable(Player)
+        .lift(Lift::default())
         .when_dragged(|s| s.opacity(0.0))
         .on_let_go(|thrown| {
             let Point { x, y } = thrown.velocity;
