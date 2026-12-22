@@ -1,16 +1,24 @@
 //! Boards: a free canvas for shapes, text and pictures of pages. The gestures of the pointer are
 //! interpreted here so that they can be tested without a window.
 
+mod editing;
+mod gestures;
+mod images;
+pub mod lettering;
+mod session;
+mod shelf;
+mod writing;
+
+pub(crate) use images::{ImageOrigin, add_picture, clean_images, on_reply};
+pub use session::{ArrowEnd, BoardSession, Gesture, Grips, Pen, Writing};
+
 use crate::core::Context;
-use crate::reply::Reply;
-use solstice_domain::canvas::{
-    Board, BoardEditor, Edit, Guide, Handle, Order, ShapeId, Style, Viewport,
-};
+use crate::internal_page::InternalPage;
+use crate::state::{State, Window};
+use solstice_domain::canvas::{Edit, Order, ShapeId, Style};
 use solstice_domain::geometry::{Point, Rect, Size};
 use solstice_domain::ids::BoardId;
-use solstice_domain::theme::{Rgb, brand};
-use solstice_domain::time::Timestamp;
-use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum BoardCommand {
@@ -22,8 +30,10 @@ pub enum BoardCommand {
         name: String,
     },
     Duplicate(BoardId),
-    /// Asks for confirmation.
+    /// Asks for confirmation, unless there is nothing to lose.
     Delete(BoardId),
+    /// Deletes without asking.
+    Erase(BoardId),
     /// Everything below is about a board on screen.
     On(BoardId, CanvasCommand),
 }
@@ -34,7 +44,7 @@ pub enum CanvasCommand {
     /// Applies to the selection, and to the next shapes.
     SetStyle(Style),
     Pointer(BoardPointer),
-    /// Moves the view by this many pixels.
+    /// Drags the board by this many pixels.
     Pan(Point),
     /// `around` stays under the pointer.
     Zoom {
@@ -43,9 +53,9 @@ pub enum CanvasCommand {
     },
     /// Shows the whole content.
     ShowAll,
-    /// The size of the canvas on screen.
-    Resized(Size),
     SelectAll,
+    /// Forgets the selection, or gives up the gesture in progress.
+    Escape,
     DeleteSelection,
     DuplicateSelection,
     Reorder(Order),
@@ -56,8 +66,13 @@ pub enum CanvasCommand {
     StopEditing,
     Undo,
     Redo,
-    /// Asks for an image file.
+    /// Asks for image files.
     InsertImage,
+    /// Files dropped on the canvas, in its pixels.
+    DropFiles {
+        paths: Vec<PathBuf>,
+        position: Point,
+    },
     Apply(Edit),
 }
 
@@ -80,6 +95,7 @@ pub struct BoardPointer {
     pub position: Point,
     /// Shift: adds to the selection, keeps proportions.
     pub constrain: bool,
+    /// On the way up: the second click of two.
     pub double_click: bool,
 }
 
@@ -91,103 +107,59 @@ pub enum PointerPhase {
     Cancel,
 }
 
-/// How the next shape will look.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Pen {
-    pub color: Rgb,
-    pub fill: Option<Rgb>,
-    pub stroke_width: f32,
-    pub font_size: f32,
-}
-
-impl Default for Pen {
-    fn default() -> Self {
-        Self {
-            color: brand::INK,
-            fill: None,
-            stroke_width: 3.0,
-            font_size: 18.0,
-        }
-    }
-}
-
-/// A board and what the user is doing with it.
-#[derive(Clone, Debug)]
-pub struct BoardSession {
-    pub(crate) editor: BoardEditor,
-    pub tool: Tool,
-    pub pen: Pen,
-    pub viewport: Viewport,
-    pub size: Size,
-    pub selection: BTreeSet<ShapeId>,
-    /// The text shape being typed in.
-    pub editing: Option<ShapeId>,
-    pub gesture: Option<Gesture>,
-}
-
-/// What the held pointer does. Positions are on the board.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Gesture {
-    Panning {
-        last: Point,
-    },
-    Selecting {
-        from: Point,
-        area: Rect,
-    },
-    Moving {
-        last: Point,
-        guides: Vec<Guide>,
-    },
-    Resizing {
-        handle: Handle,
-        from: Rect,
-        guides: Vec<Guide>,
-    },
-    Drawing {
-        points: Vec<Point>,
-    },
-    Shaping {
-        from: Point,
-        to: Point,
-    },
-}
-
-impl BoardSession {
-    pub fn new(board: Board) -> Self {
-        Self {
-            editor: BoardEditor::new(board),
-            tool: Tool::default(),
-            pen: Pen::default(),
-            viewport: Viewport::default(),
-            size: Size::default(),
-            selection: BTreeSet::new(),
-            editing: None,
-            gesture: None,
-        }
-    }
-
-    pub fn board(&self) -> &Board {
-        self.editor.board()
-    }
-
-    pub fn can_undo(&self) -> bool {
-        self.editor.can_undo()
-    }
-
-    pub fn can_redo(&self) -> bool {
-        self.editor.can_redo()
-    }
-
-    pub fn updated_at(&self) -> Timestamp {
-        self.board().updated_at
+impl State {
+    /// Where a window shows a board, in the coordinates of the window.
+    pub fn board_rect(&self, window: &Window, board: BoardId) -> Option<Rect> {
+        let shows = |tab| self.internal_page(tab) == Some(InternalPage::Board(board));
+        let index = self.active_panes(window).into_iter().position(shows)?;
+        let layout = self.layout(window);
+        let pane = layout.panes.iter().find(|pane| pane.index == index)?;
+        Some(pane.rect)
     }
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: BoardCommand) {
-    let _ = (ctx, command);
+    match command {
+        BoardCommand::Create => {
+            let board = shelf::create(ctx);
+            shelf::open(ctx, board);
+        }
+        BoardCommand::Open(board) => shelf::open(ctx, board),
+        BoardCommand::Rename { board, name } => shelf::rename(ctx, board, name),
+        BoardCommand::Duplicate(board) => shelf::duplicate(ctx, board),
+        BoardCommand::Delete(board) => shelf::delete(ctx, board),
+        BoardCommand::Erase(board) => shelf::erase(ctx, board),
+        BoardCommand::On(board, CanvasCommand::InsertImage) => images::choose(ctx, board),
+        BoardCommand::On(board, CanvasCommand::DropFiles { paths, position }) => {
+            images::drop(ctx, board, paths, position);
+        }
+        BoardCommand::On(board, command) => draw(ctx, board, command),
+    }
 }
 
-pub(crate) fn on_reply(ctx: &mut Context<'_>, board: BoardId, reply: Reply) {
-    let _ = (ctx, board, reply);
+/// Everything that only changes the board and its session.
+fn draw(ctx: &mut Context<'_>, board: BoardId, command: CanvasCommand) {
+    let now = ctx.now;
+    let size = canvas_size(ctx, board);
+    let Some(session) = ctx.state.boards.get_mut_unsaved(board) else {
+        return;
+    };
+    session.handle(command, size, now);
+    save_if_needed(ctx, board);
+}
+
+fn canvas_size(ctx: &Context<'_>, board: BoardId) -> Size {
+    let rect = ctx
+        .window()
+        .and_then(|window| ctx.state.board_rect(window, board));
+    rect.map_or(Size::default(), |rect| Size::new(rect.width, rect.height))
+}
+
+/// Selecting, zooming or dragging is not worth writing a file: only the result is.
+fn save_if_needed(ctx: &mut Context<'_>, board: BoardId) {
+    let session = ctx.state.boards.get_mut_unsaved(board);
+    if session.is_some_and(BoardSession::take_result) {
+        // Any access through here saves the board.
+        ctx.state.boards.get_mut(board);
+    }
 }

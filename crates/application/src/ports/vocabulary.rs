@@ -57,6 +57,10 @@ pub enum Text {
     LibraryPage,
     /// Start of the name of a saved picture of a page.
     CaptureFileName,
+    /// Title of the dialog that puts pictures on a board.
+    ChoosePictures,
+    /// The kind of files shown in that dialog.
+    PictureFiles,
     DownloadFinished,
     DownloadFailed,
 }

@@ -1,7 +1,8 @@
 use super::edit::next_id;
 use super::history::{History, Patch, Snapshot};
-use super::{Board, Edit, Shape, ShapeId};
+use super::{Board, Edit, Shape, ShapeId, ShapeKind};
 use crate::time::Timestamp;
+use std::collections::BTreeSet;
 
 /// A board being edited, with everything needed to go back.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,6 +59,29 @@ impl BoardEditor {
 
     pub fn end_group(&mut self) {
         self.history.close_group();
+    }
+
+    /// Forgets the open group and all it did: the gesture was interrupted.
+    pub fn abandon_group(&mut self) {
+        self.history.abandon_group(&mut self.board);
+    }
+
+    /// Not part of the history: a name is not drawn on the board.
+    pub fn rename(&mut self, name: impl Into<String>, now: Timestamp) {
+        self.board.name = name.into();
+        self.board.updated_at = now;
+    }
+
+    /// The images of the board, and those that going back or forward would bring back.
+    pub fn assets(&self) -> BTreeSet<&str> {
+        let present = self.board.shapes.iter();
+        present
+            .chain(self.history.shapes())
+            .filter_map(|shape| match &shape.kind {
+                ShapeKind::Image { asset, .. } => Some(asset.as_str()),
+                _ => None,
+            })
+            .collect()
     }
 
     pub fn can_undo(&self) -> bool {

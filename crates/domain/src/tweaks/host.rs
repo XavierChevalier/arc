@@ -39,7 +39,12 @@ fn canonical(host: &str) -> String {
 impl Tweak {
     /// Whether an enabled tweak restyles the pages of `host`.
     pub fn applies_to(&self, host: &str) -> bool {
-        self.enabled && covers(&self.host, host)
+        self.enabled && self.is_for(host)
+    }
+
+    /// Whether `host` is the site of the tweak or one of its sub-domains, enabled or not.
+    pub fn is_for(&self, host: &str) -> bool {
+        covers(&self.host, host)
     }
 }
 

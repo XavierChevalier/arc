@@ -1,7 +1,7 @@
 //! The changes a user can make to a board.
 
 use super::{Shape, ShapeId, ShapeKind};
-use crate::geometry::{Point, Rect};
+use crate::geometry::{Point, Rect, Size};
 use crate::theme::Rgb;
 
 /// Unknown ids are ignored: the shape may have been deleted in the meantime.
@@ -35,6 +35,11 @@ pub enum Edit {
     Write {
         id: ShapeId,
         text: String,
+    },
+    /// Gives a text the room its lines take. Unlike [`Self::Resize`], letters keep their size.
+    Fit {
+        id: ShapeId,
+        size: Size,
     },
     Restyle {
         ids: Vec<ShapeId>,
@@ -76,7 +81,9 @@ impl Edit {
             | Self::Resize { ids, .. }
             | Self::Restyle { ids, .. }
             | Self::Reorder { ids, .. } => ids,
-            Self::Aim { id, .. } | Self::Write { id, .. } => std::slice::from_ref(id),
+            Self::Aim { id, .. } | Self::Write { id, .. } | Self::Fit { id, .. } => {
+                std::slice::from_ref(id)
+            }
         }
     }
 
@@ -109,6 +116,12 @@ impl Edit {
             Self::Write { id, text } => change(shapes, &[id], |shape| {
                 if let ShapeKind::Text { text: old, .. } = &mut shape.kind {
                     old.clone_from(&text);
+                }
+            }),
+            Self::Fit { id, size } => change(shapes, &[id], |shape| {
+                if matches!(shape.kind, ShapeKind::Text { .. }) {
+                    shape.bounds.width = size.width;
+                    shape.bounds.height = size.height;
                 }
             }),
             Self::Restyle { ids, style } => change(shapes, &ids, |shape| shape.restyle(style)),

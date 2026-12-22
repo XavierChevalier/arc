@@ -21,6 +21,8 @@ impl Words {
             Text::SettingsPage => self.settings_page(),
             Text::LibraryPage => self.library_page(),
             Text::CaptureFileName => self.capture_file_name(),
+            Text::ChoosePictures => self.choose_pictures(),
+            Text::PictureFiles => self.picture_files(),
             Text::DownloadFinished => self.download_finished(),
             Text::DownloadFailed => self.download_failed(),
         }
@@ -43,6 +45,8 @@ words! {
     library_page => "Library" | "Bibliothèque";
     /// Followed by the date, in the name of a file.
     capture_file_name => "Capture" | "Capture";
+    choose_pictures => "Add pictures to the board" | "Ajouter des images au tableau";
+    picture_files => "Pictures" | "Images";
     download_finished => "Download finished" | "Téléchargement terminé";
     download_failed => "Download failed" | "Échec du téléchargement";
 }

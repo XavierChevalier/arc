@@ -26,7 +26,7 @@ pub(crate) fn view(view: &View<'_>) -> Element {
         .absolute()
         .inset(0.0)
         .children(panes)
-        .when_some(view.window.tweak_editor.as_ref(), |stage, editor| {
+        .when_some(view.state.tweak_editor(view.window), |stage, editor| {
             stage.child(tweaks::view(view, editor))
         })
 }

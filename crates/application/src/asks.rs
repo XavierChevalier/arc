@@ -2,6 +2,7 @@
 
 pub(crate) use crate::ports::system::AskId;
 
+use crate::features::boards::ImageOrigin;
 use crate::ports::engine::RequestId;
 use solstice_domain::ids::{BoardId, CredentialId, DownloadId, FolderId, TabId, WindowId};
 use std::collections::BTreeMap;
@@ -23,7 +24,11 @@ pub(crate) enum Purpose {
     DownloadDirectory,
     PdfPlace(TabId),
     PicturePlace(WindowId),
-    BoardImage(BoardId),
+    /// An image on its way to a board.
+    BoardImage {
+        board: BoardId,
+        origin: ImageOrigin,
+    },
     ImportFile,
     ExportPlace,
     TweaksFromClipboard,

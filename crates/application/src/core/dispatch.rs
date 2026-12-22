@@ -26,6 +26,9 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
     if !boot.addresses.is_empty() {
         routing::receive(ctx, boot.addresses);
     }
+    if !boot.recovered {
+        boards::clean_images(ctx);
+    }
     tick(ctx);
 }
 
@@ -183,7 +186,7 @@ fn reply(ctx: &mut Context<'_>, ask: AskId, reply: Reply) {
             ctx.window = window;
             capture::on_reply(ctx, reply);
         }
-        Purpose::BoardImage(board) => boards::on_reply(ctx, board, reply),
+        Purpose::BoardImage { board, origin } => boards::on_reply(ctx, board, origin, reply),
         Purpose::ImportFile | Purpose::ExportPlace => import::on_reply(ctx, &purpose, reply),
         Purpose::TweaksFromClipboard => tweaks::on_reply(ctx, reply),
         Purpose::FillPassword { .. } | Purpose::ShowPassword(_) | Purpose::CopyPassword(_) => {

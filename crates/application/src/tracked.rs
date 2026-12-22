@@ -85,6 +85,12 @@ impl<K: Copy + Ord, V> TrackedMap<K, V> {
         Some(entry)
     }
 
+    /// Does not count as a change: for the part of an entry that is not saved, such as what is
+    /// selected on a board.
+    pub(crate) fn get_mut_unsaved(&mut self, key: K) -> Option<&mut V> {
+        self.entries.get_mut(&key)
+    }
+
     pub fn insert(&mut self, key: K, value: V) {
         self.changed.insert(key);
         self.entries.insert(key, value);

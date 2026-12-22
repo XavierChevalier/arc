@@ -11,6 +11,7 @@ pub mod boards;
 pub mod browsing;
 pub mod capture;
 pub mod command_bar;
+mod documents;
 pub mod downloads;
 pub mod find;
 pub mod folders;

@@ -44,6 +44,8 @@ pub struct WindowState<'a> {
     pub split: Option<SplitState<'a>>,
     /// The pane whose page asked to cover the whole window.
     pub fullscreen_pane: Option<usize>,
+    /// The width wanted by a panel beside the card, on the side away from the sidebar.
+    pub side_panel: Option<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -53,6 +55,8 @@ pub struct WindowLayout {
     /// Where a floating sidebar rests, known even while it is hidden so that it can slide in.
     pub floating_sidebar: Rect,
     pub toolbar: Option<Rect>,
+    /// An editor beside the card, about the page.
+    pub side_panel: Option<Rect>,
     pub card: Rect,
     pub card_radius: f32,
     /// The visible panes. Only one when a page covers the window.
@@ -71,6 +75,7 @@ impl WindowLayout {
                 sidebar: None,
                 floating_sidebar,
                 toolbar: None,
+                side_panel: None,
                 card: window,
                 card_radius: 0.0,
                 panes: vec![Pane {
@@ -90,7 +95,8 @@ impl WindowLayout {
             SidebarMode::Floating => (Some(floating_sidebar), frame),
             SidebarMode::Hidden => (None, frame),
         };
-        let (toolbar, card) = under_toolbar(column, state.toolbar);
+        let (toolbar, below) = under_toolbar(column, state.toolbar);
+        let (side_panel, card) = beside_panel(below, side, state.side_panel);
         let (axis, ratios) = state
             .split
             .map_or((SplitAxis::Row, [1.0].as_slice()), |split| {
@@ -101,6 +107,7 @@ impl WindowLayout {
             sidebar,
             floating_sidebar,
             toolbar,
+            side_panel,
             card,
             card_radius: CARD_RADIUS,
             panes,
@@ -161,6 +168,24 @@ fn beside(frame: Rect, side: SidebarSide, taken: f32) -> Rect {
         width: frame.width - taken,
         ..frame
     }
+}
+
+/// Splits the room of the card with a panel. In a small window both get narrower, and the panel
+/// never takes more than half.
+fn beside_panel(column: Rect, sidebar: SidebarSide, wanted: Option<f32>) -> (Option<Rect>, Rect) {
+    let Some(wanted) = wanted else {
+        return (None, column);
+    };
+    let room = (column.width - GAP).max(0.0);
+    let width = wanted.min((room - CARD_MIN_WIDTH).max(room / 2.0));
+    let side = match sidebar {
+        SidebarSide::Left => SidebarSide::Right,
+        SidebarSide::Right => SidebarSide::Left,
+    };
+    (
+        Some(at_side(column, side, width)),
+        beside(column, side, width + GAP),
+    )
 }
 
 fn under_toolbar(column: Rect, shown: bool) -> (Option<Rect>, Rect) {

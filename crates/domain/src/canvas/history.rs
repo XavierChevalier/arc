@@ -122,6 +122,21 @@ impl History {
         }
     }
 
+    pub(super) fn abandon_group(&mut self, board: &mut Board) {
+        for patch in self.group.take().iter().flatten().rev() {
+            patch.after.replaced_by(&patch.before, board);
+        }
+    }
+
+    /// Every shape remembered, as it was at each step.
+    pub(super) fn shapes(&self) -> impl Iterator<Item = &Shape> {
+        let steps = self.done.iter().chain(&self.undone).chain(&self.group);
+        steps
+            .flatten()
+            .flat_map(|patch| [&patch.before, &patch.after])
+            .flat_map(|snapshot| snapshot.shapes.iter().map(|(_, shape)| shape))
+    }
+
     pub(super) fn can_undo(&self) -> bool {
         !self.done.is_empty() || self.group.as_ref().is_some_and(|step| !step.is_empty())
     }
