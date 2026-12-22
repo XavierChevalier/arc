@@ -14,10 +14,14 @@ use solstice_domain::theme::brand;
 pub(super) fn create(ctx: &mut Context<'_>) -> BoardId {
     let id: BoardId = ctx.state.ids.allocate();
     let name = unused_name(ctx, &ctx.text(&Text::NewBoard));
+    // Paper as light as everything around it.
+    let is_dark = ctx
+        .window()
+        .is_some_and(|window| ctx.state.wants_dark_pages(window));
     let board = Board {
         id,
         name,
-        background: brand::FROST,
+        background: if is_dark { brand::INK } else { brand::FROST },
         shapes: Vec::new(),
         updated_at: ctx.now,
     };

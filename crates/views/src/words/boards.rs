@@ -26,6 +26,15 @@ impl Words {
         }
         .into_owned()
     }
+
+    pub fn shapes_on_board(self, count: usize) -> String {
+        match count {
+            0 => self.no_shape(),
+            1 => self.one_shape(),
+            _ => self.many_shapes(count),
+        }
+        .into_owned()
+    }
 }
 
 fn uncapitalized(words: &str) -> String {
@@ -51,7 +60,73 @@ words! {
     note_is_blank_hint => "What you write shows up here, laid out." | "Ce que vous écrivez apparaît ici, mis en forme.";
     copy_note => "Copy the text" | "Copier le texte";
     delete_note => "Delete the note" | "Supprimer la note";
-    open_link(address: &str) => "Open {address}" | "Ouvrir {address}";
+
+    board_name => "Name of the board" | "Nom du tableau";
+    no_shape => "Nothing on it yet" | "Rien dessus pour l’instant";
+    one_shape => "1 shape" | "1 forme";
+    many_shapes(count: usize) => "{count} shapes" | "{count} formes";
+    about_board => "Paper and more" | "Papier et autres réglages";
+    board_paper => "Paper" | "Papier";
+    duplicate_board => "Duplicate the board" | "Dupliquer le tableau";
+    delete_board => "Delete the board" | "Supprimer le tableau";
+    undo => "Undo" | "Annuler la dernière action";
+    redo => "Redo" | "Rétablir";
+    board_zoom => "Zoom" | "Zoom";
+    board_zoom_in => "Zoom in" | "Zoom avant";
+    board_zoom_out => "Zoom out" | "Zoom arrière";
+    show_whole_board => "Show everything" | "Tout afficher";
+
+    board_tools => "Tools" | "Outils";
+    tool_select => "Select" | "Sélection";
+    tool_hand => "Move around" | "Se déplacer";
+    tool_pen => "Pen" | "Stylo";
+    tool_rectangle => "Rectangle" | "Rectangle";
+    tool_ellipse => "Ellipse" | "Ellipse";
+    tool_arrow => "Arrow" | "Flèche";
+    tool_text => "Text" | "Texte";
+    add_pictures => "Add pictures" | "Ajouter des images";
+    board_text => "Text on the board" | "Texte sur le tableau";
+
+    board_style => "Style" | "Style";
+    shape_colour => "Colour" | "Couleur";
+    shape_fill => "Fill" | "Remplissage";
+    no_fill => "No fill" | "Sans remplissage";
+    light_fills => "Light fills" | "Remplissages clairs";
+    solid_fills => "Solid fills" | "Remplissages vifs";
+    line_width => "Line" | "Trait";
+    line_fine => "Fine" | "Fin";
+    line_medium => "Medium" | "Moyen";
+    line_thick => "Thick" | "Épais";
+    line_marker => "Marker" | "Marqueur";
+    letter_size => "Size of the text" | "Taille du texte";
+    letters_small => "Small" | "Petit";
+    letters_medium => "Medium" | "Moyen";
+    letters_large => "Large" | "Grand";
+    letters_huge => "Huge" | "Très grand";
+    shape_order => "Order" | "Ordre";
+    to_front => "Bring to front" | "Mettre au premier plan";
+    forward => "Bring forward" | "Avancer d’un plan";
+    backward => "Send backward" | "Reculer d’un plan";
+    to_back => "Send to back" | "Mettre à l’arrière-plan";
+    duplicate_shapes => "Duplicate" | "Dupliquer";
+    delete_shapes => "Delete" | "Supprimer";
+    open_source(site: &str) => "Open the page on {site}" | "Ouvrir la page sur {site}";
+
+    colour_ink => "Ink" | "Encre";
+    colour_stone => "Stone" | "Pierre";
+    colour_rose => "Rose" | "Rose";
+    colour_ember => "Ember" | "Braise";
+    colour_dawn => "Dawn" | "Aube";
+    colour_leaf => "Leaf" | "Feuille";
+    colour_tide => "Tide" | "Marée";
+    colour_lake => "Lake" | "Lac";
+    colour_dusk => "Dusk" | "Crépuscule";
+    colour_frost => "Frost" | "Givre";
+    light_colour(name: &str) => "{name}, light" | "{name}, clair";
+    paper_white => "White" | "Blanc";
+    paper_sand => "Sand" | "Sable";
+    paper_mint => "Mint" | "Menthe";
+    paper_slate => "Slate" | "Ardoise";
 }
 
 #[cfg(test)]

@@ -10,6 +10,9 @@ use solstice_domain::theme::{Rgb, brand};
 use solstice_domain::time::Timestamp;
 use std::collections::BTreeSet;
 
+/// Less than this, and a line is lost on the paper.
+const VISIBLE: f32 = 1.4;
+
 /// How the next shape will look.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pen {
@@ -118,9 +121,22 @@ pub enum Grips {
     Ends { tail: Point, head: Point },
 }
 
+impl Pen {
+    /// Ink on light paper, frost on dark paper, or any colour that shows.
+    fn suit(&mut self, paper: Rgb) {
+        if self.color.contrast(paper) < VISIBLE {
+            self.color = if paper.contrast(brand::INK) >= paper.contrast(brand::FROST) {
+                brand::INK
+            } else {
+                brand::FROST
+            };
+        }
+    }
+}
+
 impl BoardSession {
     pub fn new(board: Board) -> Self {
-        Self {
+        let mut session = Self {
             editor: BoardEditor::new(board),
             tool: Tool::default(),
             pen: Pen::default(),
@@ -130,7 +146,15 @@ impl BoardSession {
             gesture: None,
             pressed: Point::default(),
             unsaved: false,
-        }
+        };
+        session.suit_paper();
+        session
+    }
+
+    /// To be called when the paper may have changed.
+    pub(super) fn suit_paper(&mut self) {
+        let paper = self.board().background;
+        self.pen.suit(paper);
     }
 
     pub fn board(&self) -> &Board {
