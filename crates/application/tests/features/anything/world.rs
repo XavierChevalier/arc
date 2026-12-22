@@ -2,11 +2,14 @@
 
 use solstice_application::event::WindowEvent;
 use solstice_application::features::downloads::DownloadCommand;
+use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, RequestId};
 use solstice_application::ports::system::{AskId, SystemEvent};
 use solstice_application::state::{LivePage, State, Window, WindowKind};
 use solstice_application::{Command, Documents, Event};
 use solstice_domain::ids::{DownloadId, FolderId, ItemId, ProfileId, SpaceId, SplitId, TabId};
+use solstice_domain::page::Disposition;
 use solstice_domain::shortcuts::{Platform, ids};
 use solstice_domain::workspace::Workspace;
 use solstice_testkit::browser::{Browser, START, boot_with};
@@ -37,18 +40,33 @@ pub(super) struct World {
 }
 
 impl World {
-    pub(super) fn new(platform: Platform) -> Self {
+    pub(super) fn new(platform: Platform, front: WindowKind) -> Self {
         let mut boot = boot_with(Documents::default());
         boot.environment.platform = platform;
         let mut browser = Browser::boot(boot, START);
         for index in 0..3 {
             browser.open_titled(&format!("https://site{index}.example/"), "Site");
         }
-        Self {
+        let mut world = Self {
             browser,
             feeds: Vec::new(),
             questions: 0,
+        };
+        match front {
+            WindowKind::Main => {}
+            WindowKind::Mini => world.open(Disposition::MiniWindow),
+            WindowKind::Private => {
+                world.send(WindowCommand::NewPrivate);
+                world.open(Disposition::NewTab);
+                world.open(Disposition::NewTab);
+            }
         }
+        world
+    }
+
+    fn open(&mut self, disposition: Disposition) {
+        let url = self.address(Pick(0, 0));
+        self.send(TabCommand::Open { url, disposition });
     }
 
     pub(super) fn state(&self) -> &State {

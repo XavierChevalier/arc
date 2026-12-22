@@ -13,6 +13,7 @@ mod world;
 
 use proptest::prelude::*;
 use proptest::sample::select;
+use solstice_application::state::WindowKind;
 use solstice_domain::shortcuts::Platform;
 use solstice_testkit::browser::Browser;
 use std::fmt;
@@ -38,16 +39,19 @@ fn story() -> impl Strategy<Value = Vec<(Deed, Pick)>> {
     proptest::collection::vec((select(deeds), pick), 1..60)
 }
 
-fn platform() -> impl Strategy<Value = Platform> {
-    select(vec![Platform::Linux, Platform::MacOs])
+/// A computer, and the window in front of the ordinary one when the story begins.
+fn scene() -> impl Strategy<Value = (Platform, WindowKind)> {
+    let platforms = vec![Platform::Linux, Platform::MacOs];
+    let front = vec![WindowKind::Main, WindowKind::Private, WindowKind::Mini];
+    (select(platforms), select(front))
 }
 
 proptest! {
     #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
 
     #[test]
-    fn the_browser_keeps_its_promises(story in story(), platform in platform()) {
-        let mut world = World::new(platform);
+    fn the_browser_keeps_its_promises(story in story(), (platform, front) in scene()) {
+        let mut world = World::new(platform, front);
         for (deed, pick) in &story {
             (deed.run)(&mut world, *pick);
             let broken = promises::broken(&mut world);
@@ -56,8 +60,8 @@ proptest! {
     }
 
     #[test]
-    fn what_was_saved_comes_back_after_a_relaunch(story in story(), platform in platform()) {
-        let mut world = World::new(platform);
+    fn what_was_saved_comes_back_after_a_relaunch(story in story(), (platform, front) in scene()) {
+        let mut world = World::new(platform, front);
         for (deed, pick) in &story {
             (deed.run)(&mut world, *pick);
         }

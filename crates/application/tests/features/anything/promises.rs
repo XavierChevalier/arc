@@ -199,8 +199,13 @@ impl Kept {
             workspace.touch(tab, browser.now()).unwrap();
         }
         for window in &mut windows {
-            // A tab may expire once the last window is closed, which ends the session.
-            window.active.retain(|_, tab| workspace.tab(*tab).is_some());
+            // The session ends with the last window, but tabs may still expire or go elsewhere.
+            window.active.retain(|space, tab| {
+                let profile = workspace.space(*space).map(|space| space.profile);
+                workspace.locate(*tab).is_some_and(|location| {
+                    location.space.unwrap_or(*space) == *space && Some(location.profile) == profile
+                })
+            });
         }
         Self { workspace, windows }
     }
