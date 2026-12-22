@@ -53,10 +53,12 @@ impl Shell {
     }
 
     fn paint(&mut self, host: &mut dyn Host, id: WindowId) {
+        let scale = self.core.state().window(id).map(|window| window.scale);
         let Some(view) = self.windows.get_mut(&id).filter(|view| view.is_unpainted) else {
             return;
         };
-        let scene = self.pages.with_menus(&view.scene);
+        let scale = scale.unwrap_or(1.0);
+        let scene = self.pages.composed(&view.scene, &view.surfaces, scale);
         match host.paint(id, &scene, &self.fonts) {
             Painted::Shown => view.is_unpainted = false,
             Painted::Later => view.postpone(host.time()),

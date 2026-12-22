@@ -18,6 +18,7 @@ fn desk(state: &Desk) -> Element<()> {
             .fill_space()
             .glide(motion::SIDEBAR)
             .succeed(("sheet", *id))
+            .child(page_surface(*id).key(("page", *id)).full())
     });
     let direction = if state.stacked {
         Direction::Column
@@ -72,6 +73,24 @@ fn a_pane_opens_as_the_other_makes_room() {
     }
     screen.settle();
     assert!((pane(&screen, 2).width - 400.0).abs() < 0.01);
+}
+
+#[test]
+fn a_page_covers_its_pane_while_it_moves() {
+    let mut screen = screen(with(&[1]));
+    let page = |screen: &Harness<Desk, ()>, id: u64| screen.bounds(key(("page", id)));
+    // Room is made on its right: nothing may show there before the other pane comes.
+    screen.set(|desk| desk.panes.push(2));
+    for _ in 0..20 {
+        let (pane, page) = (pane(&screen, 1), page(&screen, 1));
+        assert!((page.x - pane.x).abs() < 1.5 && page.right() >= pane.right() - 1.0);
+        screen.advance(16.0);
+    }
+    screen.settle();
+    assert_eq!(page(&screen, 1), pane(&screen, 1));
+    // Given the whole place, it is drawn at its last size at once.
+    screen.set(|desk| desk.panes.truncate(1));
+    assert!((page(&screen, 1).width - 800.0).abs() < 1.5);
 }
 
 #[test]

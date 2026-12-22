@@ -3,6 +3,7 @@
 
 mod drawing;
 mod effects;
+mod fitting;
 mod focus;
 mod input;
 mod keys;

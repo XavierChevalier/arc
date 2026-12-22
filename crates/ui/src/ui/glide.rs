@@ -174,26 +174,40 @@ impl<M: Clone + 'static> Ui<M> {
                 self.memory.insert(id, Gliding(track));
             }
         }
-        for node in &mut self.tree.nodes {
+        for index in 0..self.tree.nodes.len() {
+            let node = &self.tree.nodes[index];
             if gliding(node).is_none() {
                 continue;
             }
-            let Some(Gliding(track)) = self.memory.get::<Gliding>(node.id) else {
+            let id = node.id;
+            let Some(Gliding(track)) = self.memory.get::<Gliding>(id) else {
                 continue;
             };
             if track.is_settled(pace.now) {
-                self.memory.remove::<Gliding>(node.id);
+                self.memory.remove::<Gliding>(id);
                 continue;
             }
             self.moving = true;
-            let [x, y, width, height] = track.values(pace.now);
-            // A page is drawn again at each new size: it takes the final one at once.
-            let is_page = matches!(node.content, Content::Surface(_));
-            node.displacement = if is_page {
-                [x, y, 0.0, 0.0]
-            } else {
-                [x, y, width, height]
-            };
+            let displacement = track.values(pace.now);
+            self.tree.displace(index, displacement);
+        }
+    }
+}
+
+impl<M> Tree<M> {
+    /// A page is drawn again at each new size, so it takes the largest one at once: the last one
+    /// when it grows, and when it shrinks the one that still covers its place.
+    fn displace(&mut self, index: Index, [x, y, width, height]: [f32; 4]) {
+        let more = [width.max(0.0), height.max(0.0)];
+        let is_page = |node: &Node<M>| matches!(node.content, Content::Surface(_));
+        let node = &mut self.nodes[index];
+        let [width, height] = if is_page(node) { more } else { [width, height] };
+        node.displacement = [x, y, width, height];
+        for page in node.children.clone() {
+            let page = &mut self.nodes[page];
+            if is_page(page) {
+                page.displacement = [0.0, 0.0, more[0], more[1]];
+            }
         }
     }
 }

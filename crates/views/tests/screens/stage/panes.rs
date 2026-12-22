@@ -10,6 +10,7 @@ use super::situations::{STORY, on_page, on_stage, on_window, reading, split, two
 use crate::support::{Screen, screen};
 use proptest::prelude::*;
 use solstice_application::Command;
+use solstice_application::features::sidebar::SidebarCommand;
 use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_domain::geometry::Rect;
@@ -258,6 +259,30 @@ fn the_card_follows_the_sidebar_that_goes_away() {
     }
     let end = frames.last().unwrap()[0];
     assert!(end.x < 20.0 && end.width > before.width + 200.0, "{end:?}");
+}
+
+#[test]
+fn a_sidebar_called_back_on_the_way_out_turns_from_where_it_is() {
+    let (browser, tab) = reading();
+    let mut screen = screen(browser);
+    screen.settle();
+    let whole = sheet(&screen, tab);
+    let toggle = |screen: &mut Screen| screen.set(|b| b.send(SidebarCommand::Toggle));
+    toggle(&mut screen);
+    screen.advance(80.0);
+    let turning = sheet(&screen, tab);
+    assert!(
+        turning.x < whole.x - 30.0 && turning.x > 30.0,
+        "{turning:?}"
+    );
+    toggle(&mut screen);
+    let turned = sheet(&screen, tab);
+    assert!(
+        (turned.x - turning.x).abs() < 1.0,
+        "{turning:?} then {turned:?}"
+    );
+    screen.settle();
+    assert_eq!(sheet(&screen, tab), whole);
 }
 
 #[test]
