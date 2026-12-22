@@ -148,7 +148,7 @@ fn system(ctx: &mut Context<'_>, fact: SystemEvent) {
         SystemEvent::NotificationClicked(ask) => reply(ctx, ask, Reply::NotificationClicked),
         SystemEvent::AddressesReceived(addresses) => routing::receive(ctx, addresses),
         SystemEvent::PreferencesChanged(preferences) => ctx.state.system = preferences,
-        SystemEvent::DefaultBrowserChecked(answer) => ctx.state.default_browser = answer,
+        SystemEvent::DefaultBrowserChecked(answer) => settings::on_default_browser(ctx, answer),
         SystemEvent::MenuChosen(id) => {
             if let Some(action) = solstice_domain::shortcuts::action(&id) {
                 actions::run(ctx, action.id);

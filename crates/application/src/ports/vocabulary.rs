@@ -68,6 +68,8 @@ pub enum Text {
     PictureFiles,
     DownloadFinished,
     DownloadFailed,
+    /// Title of the dialog of the system.
+    ChooseDownloadFolder,
 }
 
 pub trait Vocabulary {

@@ -69,6 +69,13 @@ impl<M> Element<M> {
         self
     }
 
+    /// Sent each time the pointer moves over the element. Unlike [`Self::on_hover`], an element
+    /// that appears under a still pointer says nothing: the user did not point at it.
+    pub fn on_point(mut self, message: M) -> Self {
+        self.handlers().point = Some(message);
+        self
+    }
+
     /// Follows the pointer while the primary button is held. A gesture that became a drag is not a
     /// click.
     pub fn on_drag(mut self, make: impl Fn(Drag) -> M + 'static) -> Self {

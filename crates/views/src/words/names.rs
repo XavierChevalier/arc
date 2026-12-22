@@ -28,6 +28,7 @@ impl Words {
             Text::PictureFiles => self.picture_files(),
             Text::DownloadFinished => self.download_finished(),
             Text::DownloadFailed => self.download_failed(),
+            Text::ChooseDownloadFolder => self.choose_download_folder(),
         }
     }
 }
@@ -56,4 +57,5 @@ words! {
     picture_files => "Pictures" | "Images";
     download_finished => "Download finished" | "Téléchargement terminé";
     download_failed => "Download failed" | "Échec du téléchargement";
+    choose_download_folder => "Choose where to save files" | "Choisir où enregistrer les fichiers";
 }

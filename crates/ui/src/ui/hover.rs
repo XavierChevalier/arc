@@ -85,6 +85,15 @@ impl<M: Clone + 'static> Ui<M> {
         }
     }
 
+    /// The pointer moved: only then does the element below know it is meant.
+    pub(super) fn tell_pointed(&self, out: &mut Outcome<M>) {
+        let target = self.target();
+        let pointed = target.and_then(|index| self.responder(index, |h| h.point.is_some()));
+        let message = pointed.and_then(|node| node.handlers.as_ref()?.point.clone());
+        out.messages
+            .extend(message.filter(|_| self.interaction.press.is_none()));
+    }
+
     fn hover_path(&self) -> Vec<ElementId> {
         let interaction = &self.interaction;
         if self.carrying.is_some() {

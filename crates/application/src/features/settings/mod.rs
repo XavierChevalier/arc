@@ -1,10 +1,28 @@
 //! Preferences, search engines and shortcuts.
 
+mod engines;
+mod form;
+mod profiles;
+mod rules;
+mod shortcuts;
+mod sites;
+mod values;
+
+pub use form::{EngineForm, ProfileForm, RuleDraft, RuleForm, SettingsForm, SiteForm};
+
+use crate::asks::Purpose;
 use crate::core::Context;
-use crate::internal_page::SettingsSection;
+use crate::effect::SystemRequest;
+use crate::features::library::Clearing;
+use crate::features::tabs;
+use crate::features::toasts::Message;
+use crate::internal_page::{InternalPage, SettingsSection};
+use crate::ports::system::{DefaultBrowser, FileDialog, FileDialogKind};
+use crate::ports::vocabulary::Text;
 use crate::reply::Reply;
-use solstice_domain::settings::{EngineDraft, EngineError, Settings};
-use solstice_domain::shortcuts::KeyPress;
+use solstice_domain::ids::{ProfileId, RuleId};
+use solstice_domain::settings::{EngineDraft, Settings};
+use solstice_domain::shortcuts::{KeyPress, Keymap, Shortcut};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingsCommand {
@@ -25,32 +43,37 @@ pub enum SettingsCommand {
     CancelRecording,
     /// The shell sends keys here while a shortcut is recorded.
     KeysPressed(KeyPress),
+    /// Takes the last keys pressed from the action that has them.
+    TakeShortcut,
     /// The action keeps no shortcut.
     RemoveShortcut(&'static str),
     ResetShortcut(&'static str),
     ResetShortcuts,
-}
-
-/// What the settings page is in the middle of.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SettingsForm {
-    pub engine: Option<EngineForm>,
-    pub recording: Option<Recording>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct EngineForm {
-    /// Id of the engine being changed; `None` for a new one.
-    pub replacing: Option<String>,
-    pub draft: EngineDraft,
-    /// Shown after a first attempt to save.
-    pub problem: Option<EngineError>,
+    /// Keeps the actions whose name or keys match.
+    SearchShortcuts(String),
+    /// Opens the form of a rule for links, empty or filled with an existing one.
+    EditRule(Option<RuleId>),
+    DraftRule(RuleDraft),
+    SaveRule,
+    CancelRule,
+    /// Opens the field with the name of a profile, empty or filled with that of an existing one.
+    EditProfile(Option<ProfileId>),
+    DraftProfile(String),
+    SaveProfile,
+    CancelProfile,
+    /// A site where trackers are let through, as it is typed.
+    DraftException(String),
+    AddException,
+    /// What the button that clears data is about to forget.
+    ChooseClearing(Clearing),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Recording {
     pub action: &'static str,
-    /// Why the last keys were refused.
+    /// The last keys pressed, when they were refused.
+    pub keys: Option<Shortcut>,
+    /// Why they were.
     pub problem: Option<RecordingProblem>,
 }
 
@@ -63,9 +86,95 @@ pub enum RecordingProblem {
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: SettingsCommand) {
-    let _ = (ctx, command);
+    match command {
+        SettingsCommand::Open(section) => {
+            tabs::show_internal(ctx, InternalPage::Settings(section));
+        }
+        SettingsCommand::Replace(wanted) => replace(ctx, *wanted),
+        SettingsCommand::ChooseDownloadDirectory => choose_directory(ctx),
+        SettingsCommand::MakeDefaultBrowser => {
+            ctx.state.settings_form.becoming_default = true;
+            ctx.system(SystemRequest::BecomeDefaultBrowser);
+        }
+        SettingsCommand::EditEngine(id) => engines::edit(ctx, id),
+        SettingsCommand::DraftEngine(draft) => engines::draft(ctx, draft),
+        SettingsCommand::SaveEngine => engines::save(ctx),
+        SettingsCommand::CancelEngine => ctx.state.settings_form.engine = None,
+        SettingsCommand::RemoveEngine(id) => engines::remove(ctx, &id),
+        SettingsCommand::RecordShortcut(action) => shortcuts::record(ctx, action),
+        SettingsCommand::CancelRecording => ctx.state.settings_form.recording = None,
+        SettingsCommand::KeysPressed(press) => shortcuts::pressed(ctx, press),
+        SettingsCommand::TakeShortcut => shortcuts::take(ctx),
+        SettingsCommand::RemoveShortcut(action) => shortcuts::remove(ctx, action),
+        SettingsCommand::ResetShortcut(action) => shortcuts::reset(ctx, action),
+        SettingsCommand::ResetShortcuts => {
+            change(ctx, |settings| settings.shortcut_overrides.clear());
+        }
+        SettingsCommand::SearchShortcuts(query) => {
+            ctx.state.settings_form.shortcut_query = query;
+        }
+        SettingsCommand::EditRule(id) => rules::edit(ctx, id),
+        SettingsCommand::DraftRule(draft) => rules::draft(ctx, draft),
+        SettingsCommand::SaveRule => rules::save(ctx),
+        SettingsCommand::CancelRule => ctx.state.settings_form.rule = None,
+        SettingsCommand::EditProfile(id) => profiles::edit(ctx, id),
+        SettingsCommand::DraftProfile(name) => profiles::draft(ctx, name),
+        SettingsCommand::SaveProfile => profiles::save(ctx),
+        SettingsCommand::CancelProfile => ctx.state.settings_form.profile = None,
+        SettingsCommand::DraftException(text) => sites::draft(ctx, text),
+        SettingsCommand::AddException => sites::add(ctx),
+        SettingsCommand::ChooseClearing(chosen) => {
+            ctx.state.settings_form.clearing = Some(chosen);
+        }
+    }
+}
+
+/// Changes a copy of the settings, then makes them the current ones.
+fn change(ctx: &mut Context<'_>, change: impl FnOnce(&mut Settings)) {
+    let mut wanted = (*ctx.state.settings).clone();
+    change(&mut wanted);
+    replace(ctx, wanted);
+}
+
+fn replace(ctx: &mut Context<'_>, wanted: Settings) {
+    let wanted = values::in_range(wanted, ctx.state);
+    // Writing them, even unchanged, would save them again.
+    if *ctx.state.settings != wanted {
+        *ctx.state.settings = wanted;
+        let platform = ctx.state.environment.platform;
+        ctx.state.keymap = Keymap::new(platform, &ctx.state.settings.shortcut_overrides);
+    }
+}
+
+fn choose_directory(ctx: &mut Context<'_>) {
+    let ask = ctx.ask(Purpose::DownloadDirectory);
+    let chosen = ctx.state.settings.download_directory.clone();
+    let directory = chosen.unwrap_or_else(|| ctx.state.environment.downloads.clone());
+    let title = ctx.text(&Text::ChooseDownloadFolder);
+    ctx.system(SystemRequest::ShowDialog {
+        ask,
+        dialog: FileDialog {
+            kind: FileDialogKind::OpenDirectory,
+            title,
+            directory: Some(directory),
+            filters: Vec::new(),
+        },
+    });
 }
 
 pub(crate) fn on_directory(ctx: &mut Context<'_>, reply: Reply) {
-    let _ = (ctx, reply);
+    if let Reply::Files(paths) = reply
+        && let Some(chosen) = paths.into_iter().next()
+    {
+        change(ctx, |settings| settings.download_directory = Some(chosen));
+    }
+}
+
+/// The system says whether links open here. Good news only when the user was waiting for them.
+pub(crate) fn on_default_browser(ctx: &mut Context<'_>, answer: DefaultBrowser) {
+    ctx.state.default_browser = answer;
+    let was_asked = std::mem::take(&mut ctx.state.settings_form.becoming_default);
+    if was_asked && answer == DefaultBrowser::Yes {
+        ctx.say(Message::DefaultBrowser);
+    }
 }
