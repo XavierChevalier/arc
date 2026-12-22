@@ -1,7 +1,7 @@
 //! The content of `Solstice.app`. Chromium wants its library in a framework, and a small
 //! application of its own for each kind of process, which macOS gives different rights.
 
-use crate::chromium::Chromium;
+use crate::chromium::{Chromium, FRAMEWORK_LICENCE};
 use crate::failure::Result;
 use crate::product::{IDENTIFIER, NAME, VERSION, fill};
 use crate::tree::{PLAIN, PROGRAM, Tree};
@@ -95,11 +95,7 @@ pub(super) fn application(parts: Parts<'_>) -> Result<Tree> {
     let papers = format!("{resources}/Licences");
     tree.bytes(format!("{papers}/THIRD-PARTY.txt"), parts.licences);
     let chromium = parts.chromium;
-    tree.file(
-        format!("{papers}/CHROMIUM-LICENSE.txt"),
-        &chromium.licence(),
-        PLAIN,
-    );
+    tree.bytes(format!("{papers}/CHROMIUM-LICENSE.txt"), FRAMEWORK_LICENCE);
     tree.file(
         format!("{papers}/CHROMIUM-CREDITS.html"),
         &chromium.credits(),

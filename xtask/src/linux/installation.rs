@@ -1,7 +1,7 @@
 //! Where the files go on Linux. The same tree goes to `/usr`, to the home of a user or to an
 //! image: nothing in it says where it is.
 
-use crate::chromium::{Chromium, LOCALES, SANDBOX};
+use crate::chromium::{Chromium, FRAMEWORK_LICENCE, LOCALES, SANDBOX};
 use crate::failure::Result;
 use crate::icons::{Icon, SIDES};
 use crate::product::{IDENTIFIER, NAME, PROGRAM, SUMMARY, VERSION, fill};
@@ -52,11 +52,7 @@ pub(super) fn installation(parts: Parts<'_>) -> Result<Tree> {
         fill(COPYRIGHT, &[("version", VERSION)])?,
     );
     tree.bytes(format!("{papers}/THIRD-PARTY.txt"), parts.licences);
-    tree.file(
-        format!("{papers}/CHROMIUM-LICENSE.txt"),
-        &chromium.licence(),
-        PLAIN,
-    );
+    tree.bytes(format!("{papers}/CHROMIUM-LICENSE.txt"), FRAMEWORK_LICENCE);
     tree.file(
         format!("{papers}/CHROMIUM-CREDITS.html"),
         &chromium.credits(),

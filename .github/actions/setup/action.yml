@@ -53,9 +53,8 @@ runs:
         test -n "$version"
         echo "version=$version" >> "$GITHUB_OUTPUT"
 
-    # The build downloads it from cef-builds.spotifycdn.com when it is not there, and compares the
-    # archive with the checksum in the index of the same site.
     - name: Cache of Chromium
+      id: chromium-cache
       uses: actions/cache@v6
       with:
         path: vendor/cef
@@ -71,3 +70,16 @@ runs:
           target
         key: cargo-${{ inputs.target }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
         restore-keys: cargo-${{ inputs.target }}-${{ runner.os }}-${{ runner.arch }}-
+
+    # The bindings download it from cef-builds.spotifycdn.com and compare the archive with the
+    # checksum in the index of the same site, but give up at the first failure of the network.
+    - name: Chromium
+      if: steps.chromium-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        for pause in 10 30 60; do
+          cargo build --locked --package cef-dll-sys && break
+          sleep "$pause"
+        done
+        test -d "$CEF_PATH"/*/cef_*
+        rm -f "$CEF_PATH"/*/*.tar.bz2

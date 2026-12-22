@@ -17,6 +17,8 @@ const ESSENTIAL: [&str; 5] = [
 ];
 pub(crate) const SANDBOX: &str = "chrome-sandbox";
 pub(crate) const LOCALES: &str = "locales";
+/// Of the framework around Chromium. Its archives hold it, but it is lost when they are unpacked.
+pub(crate) const FRAMEWORK_LICENCE: &str = include_str!("../../packaging/licences/CEF.txt");
 
 #[derive(Clone, Debug)]
 pub(crate) struct Chromium {
@@ -32,10 +34,6 @@ impl Chromium {
 
     pub(crate) fn path(&self, name: &str) -> PathBuf {
         self.root.join(name)
-    }
-
-    pub(crate) fn licence(&self) -> PathBuf {
-        self.path("LICENSE.txt")
     }
 
     /// What Chromium itself is made of.
@@ -97,7 +95,7 @@ pub(crate) mod tests {
 
     /// A distribution for Linux whose files hold their own names.
     pub(crate) fn distribution(root: &Path) -> Chromium {
-        let more = ["libvulkan.so.1", "vk_swiftshader_icd.json", "LICENSE.txt"];
+        let more = ["libvulkan.so.1", "vk_swiftshader_icd.json"];
         let tools = ["CREDITS.html", "CMakeLists.txt", CHROMIUM_MARK];
         for name in ESSENTIAL.into_iter().chain(more).chain(tools) {
             fs::write(root.join(name), name).unwrap();
