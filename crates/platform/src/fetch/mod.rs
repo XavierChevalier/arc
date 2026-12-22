@@ -14,6 +14,7 @@ use solstice_application::ports::system::{
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
+#[cfg(target_os = "linux")]
 pub(crate) use way::Ways;
 
 /// Enough for a few slow servers not to hold back the others.

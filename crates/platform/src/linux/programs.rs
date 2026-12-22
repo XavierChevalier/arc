@@ -55,25 +55,37 @@ impl Programs {
 #[cfg(test)]
 pub(super) mod testing {
     use super::Programs;
-    use std::fs;
-    use std::os::unix::fs::PermissionsExt;
+    use std::io::Write;
+    use std::path::Path;
+    use std::process::{Command, Stdio};
     use tempfile::TempDir;
 
     /// Shell scripts in the place of the real programs.
     pub(in crate::linux) fn scripts(scripts: &[(&str, &str)]) -> (TempDir, Programs) {
         let directory = tempfile::tempdir().unwrap();
         for (name, body) in scripts {
-            let path = directory.path().join(name);
-            fs::write(
-                &path,
-                format!("#!/bin/sh\ncd '{}'\n{body}\n", directory.path().display()),
-            )
-            .unwrap();
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+            let script = format!("#!/bin/sh\ncd '{}'\n{body}\n", directory.path().display());
+            write_program(&directory.path().join(name), &script);
         }
         let programs = Programs {
             directory: Some(directory.path().into()),
         };
         (directory, programs)
+    }
+
+    /// Has somebody else write the file. A program that another test starts meanwhile holds, for a
+    /// moment, everything this process has open, and Linux does not run a file that is being
+    /// written.
+    fn write_program(path: &Path, content: &str) {
+        let mut writer = Command::new("sh")
+            .args(["-c", r#"cat > "$0" && chmod 755 "$0""#])
+            .arg(path)
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = writer.stdin.take().unwrap();
+        stdin.write_all(content.as_bytes()).unwrap();
+        drop(stdin);
+        assert!(writer.wait().unwrap().success());
     }
 }
