@@ -48,7 +48,7 @@ fn items(tabs: impl IntoIterator<Item = TabId>) -> Vec<ItemId> {
 }
 
 /// Adds a space; it has a profile of its own unless it shares the first one.
-fn add_space(browser: &mut Browser, name: &str, shared_profile: bool) -> SpaceId {
+pub(crate) fn add_space(browser: &mut Browser, name: &str, shared_profile: bool) -> SpaceId {
     let mut space = SpaceId(0);
     browser.arrange(|state| {
         let mut ids = solstice_domain::ids::IdSequence::default();

@@ -1,5 +1,6 @@
 //! Opening and closing windows.
 
+use super::WindowCommand;
 use crate::core::Context;
 use crate::effect::Effect;
 use crate::features::tabs::{self, Farewell};
@@ -9,8 +10,7 @@ use solstice_domain::ids::{SpaceId, TabId, WindowId};
 use solstice_domain::library::DownloadStatus;
 use solstice_domain::shortcuts::Platform;
 use solstice_domain::workspace::Workspace;
-
-use super::WindowCommand;
+use std::collections::BTreeMap;
 
 /// Opens an empty window and makes it the current one.
 pub(crate) fn open(ctx: &mut Context<'_>, kind: WindowKind) -> WindowId {
@@ -45,7 +45,7 @@ fn model_for<'a>(ctx: &'a Context<'_>, kind: WindowKind) -> Option<&'a Window> {
 
 /// Opens the windows of the last session, or a first one.
 pub(crate) fn restore(ctx: &mut Context<'_>, session: &Session) {
-    forget_tools(ctx);
+    let inspected = forget_tools(ctx);
     let saved: &[SavedWindow] = if ctx.state.settings.restore_session {
         &session.windows
     } else {
@@ -58,6 +58,9 @@ pub(crate) fn restore(ctx: &mut Context<'_>, session: &Session) {
         let space = known.unwrap_or_else(|| first_space(ctx, WindowKind::Main));
         let mut window = Window::new(id, WindowKind::Main, space);
         window.active.clone_from(&saved.active);
+        for tab in window.active.values_mut() {
+            *tab = inspected.get(tab).copied().unwrap_or(*tab);
+        }
         window.sidebar.docked = saved.sidebar_docked;
         window.sidebar.width = saved.sidebar_width;
         window.placement = saved.placement;
@@ -68,19 +71,25 @@ pub(crate) fn restore(ctx: &mut Context<'_>, session: &Session) {
     }
 }
 
-/// Developer tools left open have no page to inspect any more.
-fn forget_tools(ctx: &mut Context<'_>) {
-    let tools: Vec<TabId> = ctx
-        .state
-        .workspace
+/// Developer tools left open have no page to inspect any more. Tells which tab was beside each.
+fn forget_tools(ctx: &mut Context<'_>) -> BTreeMap<TabId, TabId> {
+    let workspace = &ctx.state.workspace;
+    let tools: Vec<TabId> = workspace
         .tabs()
         .filter(|tab| tabs::is_tools(&tab.url))
         .map(|tab| tab.id)
         .collect();
+    let beside = |tools: &TabId| {
+        let split = workspace.split_of(*tools)?;
+        let other = split.panes.iter().find(|pane| *pane != tools)?;
+        Some((*tools, *other))
+    };
+    let inspected = tools.iter().filter_map(beside).collect();
     for tab in tools {
         // It was just found.
         let _ = ctx.state.workspace.remove(tab);
     }
+    inspected
 }
 
 /// Closes a window. The page of a mini window may object; the tabs of the others stay.

@@ -10,7 +10,9 @@ use crate::features::{tabs, windows};
 use crate::ports::engine::EngineRequest;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
-use solstice_domain::web_address::{Frame, NavigationVerdict, display_host, navigation_verdict};
+use solstice_domain::web_address::{
+    Frame, NavigationVerdict, display_host, host_of, navigation_verdict,
+};
 
 /// A link or a script wants something opened. What nobody clicked on is refused.
 pub(super) fn open_requested(
@@ -24,9 +26,10 @@ pub(super) fn open_requested(
         tabs::open_from(ctx, opener, url, disposition);
         return;
     }
-    let Some(host) = ctx.state.address(opener).map(display_host) else {
+    let Some(address) = ctx.state.address(opener) else {
         return;
     };
+    let host = host_of(address).map_or_else(|| address.to_owned(), |host| display_host(&host));
     windows::stand_by(ctx, opener);
     let url = url.to_owned();
     let open = Command::Page(opener, PageCommand::OpenLink { url, disposition });
