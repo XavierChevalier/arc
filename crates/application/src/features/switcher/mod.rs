@@ -1,7 +1,13 @@
 //! Going through recent tabs while a key is held.
 
 use crate::core::Context;
-use solstice_domain::ids::TabId;
+use crate::features::tabs;
+use crate::state::{Overlay, State, Window, WindowKind};
+use solstice_domain::ids::{ItemId, TabId};
+use std::cmp::Reverse;
+
+/// Beyond, a search is faster than going through them one by one.
+const MOST: usize = 10;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SwitcherCommand {
@@ -22,5 +28,89 @@ pub struct Switcher {
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: SwitcherCommand) {
-    let _ = (ctx, command);
+    match command {
+        SwitcherCommand::Next => step(ctx, true),
+        SwitcherCommand::Previous => step(ctx, false),
+        SwitcherCommand::Choose(tab) => {
+            if close(ctx).is_some_and(|switcher| switcher.tabs.contains(&tab)) {
+                tabs::activate_tab(ctx, tab);
+            }
+        }
+        SwitcherCommand::Commit => {
+            let chosen = close(ctx).and_then(|all| all.tabs.get(all.selected).copied());
+            if let Some(tab) = chosen {
+                tabs::activate_tab(ctx, tab);
+            }
+        }
+        SwitcherCommand::Cancel => {
+            close(ctx);
+        }
+    }
+}
+
+fn step(ctx: &mut Context<'_>, forward: bool) {
+    if ctx
+        .window()
+        .is_some_and(|window| window.switcher().is_none())
+    {
+        open(ctx);
+    }
+    if let Some(window) = ctx.window_mut()
+        && let Some(Overlay::Switcher(switcher)) = &mut window.overlay
+    {
+        let count = switcher.tabs.len();
+        let step = if forward { 1 } else { count - 1 };
+        switcher.selected = (switcher.selected + step) % count;
+    }
+}
+
+fn open(ctx: &mut Context<'_>) {
+    let Some(window) = ctx.window() else {
+        return;
+    };
+    let tabs = recent_tabs(ctx.state, window);
+    if tabs.len() > 1
+        && let Some(window) = ctx.window_mut()
+    {
+        let selected = 0;
+        window.overlay = Some(Overlay::Switcher(Switcher { tabs, selected }));
+    }
+}
+
+fn close(ctx: &mut Context<'_>) -> Option<Switcher> {
+    let overlay = &mut ctx.window_mut()?.overlay;
+    match overlay.take_if(|overlay| matches!(overlay, Overlay::Switcher(_)))? {
+        Overlay::Switcher(switcher) => Some(switcher),
+        _ => None,
+    }
+}
+
+/// One tab for each row of the space or of its favourites, the most recent first. The tabs of the
+/// day complete those shown in this window, which knows none after a launch.
+fn recent_tabs(state: &State, window: &Window) -> Vec<TabId> {
+    if window.kind == WindowKind::Mini {
+        return Vec::new();
+    }
+    let workspace = state.workspace_of(window);
+    let today = workspace.space(window.space).map(|space| &space.today);
+    let mut others: Vec<_> = today
+        .into_iter()
+        .flatten()
+        .flat_map(|item| workspace.tabs_in(*item))
+        .filter_map(|tab| workspace.tab(tab))
+        .collect();
+    others.sort_by_key(|tab| Reverse(tab.last_active_at));
+    let shown = window.recent.iter().copied();
+    let mut rows: Vec<ItemId> = Vec::new();
+    shown
+        .chain(others.into_iter().map(|tab| tab.id))
+        .filter(|tab| tabs::belongs_to(workspace, *tab, window.space))
+        .filter(|tab| {
+            let row = workspace.row_of(*tab);
+            let is_new = !rows.contains(&row);
+            rows.push(row);
+            is_new
+        })
+        .take(MOST)
+        .collect()
 }

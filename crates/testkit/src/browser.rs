@@ -205,6 +205,11 @@ impl Browser {
         self.send(TabCommand::Activate(item.into()));
     }
 
+    /// The user typed something in a page: closing it will ask first.
+    pub fn leave_unsaved(&mut self, tab: TabId) {
+        self.engine.hold(tab);
+    }
+
     /// Everything the core asked for since the last call, saves excepted.
     pub fn take_effects(&mut self) -> Vec<Effect> {
         std::mem::take(&mut self.effects)

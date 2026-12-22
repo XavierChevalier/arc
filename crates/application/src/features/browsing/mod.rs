@@ -1,10 +1,22 @@
 //! What happens inside a page: moving through addresses, zoom, sound, printing, context menu.
 //! Also records what the engine reports about pages.
 
+mod commands;
+mod facts;
+mod fullscreen;
+mod history;
+mod links;
+mod paper;
+
+pub(crate) use commands::{go, handle};
+pub(crate) use facts::on_engine;
+pub(crate) use fullscreen::leave as leave_fullscreen;
+pub(crate) use history::recordable;
+pub(crate) use links::offer_application;
+pub(crate) use paper::on_pdf_place;
+
 use crate::core::Context;
-use crate::ports::engine::EngineEvent;
 use crate::ports::engine::{ContextTarget, EditCommand};
-use crate::reply::Reply;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
 
@@ -48,14 +60,9 @@ pub struct PageMenu {
     pub target: ContextTarget,
 }
 
-pub(crate) fn handle(ctx: &mut Context<'_>, tab: TabId, command: PageCommand) {
-    let _ = (ctx, tab, command);
-}
-
-pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
-    let _ = (ctx, fact);
-}
-
-pub(crate) fn on_pdf_place(ctx: &mut Context<'_>, tab: TabId, reply: Reply) {
-    let _ = (ctx, tab, reply);
+/// The menu of a page goes with what it was about.
+fn close_menu(ctx: &mut Context<'_>, tab: TabId) {
+    for window in ctx.state.windows.values_mut() {
+        window.page_menu.take_if(|menu| menu.tab == tab);
+    }
 }

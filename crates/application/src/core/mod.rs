@@ -19,7 +19,7 @@ use crate::effect::Effect;
 use crate::event::Event;
 use crate::ports::vocabulary::Vocabulary;
 use crate::state::State;
-use reconcile::Mirror;
+use reconcile::{Heard, Mirror};
 use solstice_domain::ids::WindowId;
 use solstice_domain::time::Timestamp;
 
@@ -62,6 +62,15 @@ impl Core {
 
     /// Takes one event into account and says what to do about it, in order.
     pub fn handle(&mut self, event: Event, now: Timestamp) -> Vec<Effect> {
+        if let Event::Engine(fact) = &event {
+            match self.mirror.hear(fact, &self.state) {
+                Heard::News => {}
+                Heard::Previous => {
+                    return self.step(None, now, |ctx| dispatch::previous_page_closed(ctx, fact));
+                }
+                Heard::Answered(answer) => return vec![Effect::Engine(answer)],
+            }
+        }
         let window = match &event {
             Event::Command(window, _) | Event::Window(window, _) => Some(*window),
             _ => None,
