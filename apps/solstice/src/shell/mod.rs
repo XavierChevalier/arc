@@ -6,6 +6,7 @@ mod effects;
 mod focus;
 mod input;
 mod keys;
+mod moving;
 mod pages;
 mod schedule;
 mod view;

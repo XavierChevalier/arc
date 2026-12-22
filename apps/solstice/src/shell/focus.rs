@@ -47,7 +47,6 @@ impl Shell {
 
     /// Tells the core where the keyboard goes, and the system what to show around.
     pub(super) fn settle(&mut self, host: &mut dyn Host) {
-        self.end_moves(host);
         self.report_focus(host);
         self.release_switcher_if_closed();
         self.show_menus(host);

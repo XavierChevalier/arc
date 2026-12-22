@@ -99,12 +99,11 @@ impl Shell {
                 self.windows.remove(&id);
                 self.gallery.window_closed(id);
             }
+            WindowRequest::StartMoving => {
+                self.grip(id);
+                return;
+            }
             _ => {}
-        }
-        if matches!(request, WindowRequest::StartMoving)
-            && let Some(view) = self.windows.get_mut(&id)
-        {
-            view.is_moving = true;
         }
         if let Err(error) = host.window(id, request) {
             tracing::error!(%error, "a window cannot be opened");

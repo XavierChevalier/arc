@@ -32,8 +32,8 @@ pub(super) struct WindowView {
     /// The pointer moved since the toolkit was told.
     pub(super) has_moved: bool,
     pub(super) buttons_held: u8,
-    /// The system took over the button that is held, to move the window.
-    pub(super) is_moving: bool,
+    /// Where the pointer holds the window, until it moves it or lets it go.
+    pub(super) grip: Option<Point>,
     /// The modifiers held since the switcher of tabs was opened.
     pub(super) switching: Option<Modifiers>,
     /// The page the user is on, as of the last time the window had the keyboard.
@@ -74,7 +74,7 @@ impl WindowView {
             pointer: None,
             has_moved: false,
             buttons_held: 0,
-            is_moving: false,
+            grip: None,
             switching: None,
             subject: None,
             offered: None,

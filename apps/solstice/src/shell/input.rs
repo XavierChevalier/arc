@@ -70,6 +70,7 @@ impl Shell {
             Input::PointerReleased(_) => {
                 if let Some(view) = self.windows.get_mut(&id) {
                     view.buttons_held = view.buttons_held.saturating_sub(1);
+                    view.grip = None;
                 }
                 self.forward(host, id, input);
                 self.peek(host, id);
@@ -128,21 +129,9 @@ impl Shell {
         };
         view.has_moved = false;
         if let Some(position) = view.pointer {
+            self.pull(host, id);
             self.forward(host, id, Input::PointerMoved(position));
             self.peek(host, id);
-        }
-    }
-
-    /// The system never tells when the button that moves a window is released.
-    pub(super) fn end_moves(&mut self, host: &mut dyn Host) {
-        let moving = self.windows.iter().filter(|(_, view)| view.is_moving);
-        let moving: Vec<_> = moving.map(|(id, _)| *id).collect();
-        for id in moving {
-            if let Some(view) = self.windows.get_mut(&id) {
-                view.is_moving = false;
-                view.buttons_held = 0;
-            }
-            self.forward(host, id, Input::PointerReleased(PointerButton::Primary));
         }
     }
 
