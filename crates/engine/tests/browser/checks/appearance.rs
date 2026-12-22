@@ -93,7 +93,10 @@ fn frames_follow_the_colour_scheme_of_the_page(session: &mut Session) -> Outcome
 
 /// Chromium starts loading such a page by itself, before the application gives it a tab.
 fn a_page_opened_by_a_dark_one_starts_dark(session: &mut Session) -> Outcome {
-    let url = session.server.page("/dark-child", SCHEME);
+    let tell = "<script>fetch(`/child-is?${dark.matches ? 'dark' : 'light'}`)</script>";
+    let url = session
+        .server
+        .page("/dark-child", &format!("{SCHEME}{tell}"));
     let html = format!(
         "<button style='position:fixed;inset:0' onclick=\"window.open('{url}')\">b</button>"
     );
@@ -103,6 +106,11 @@ fn a_page_opened_by_a_dark_one_starts_dark(session: &mut Session) -> Outcome {
     session.event("a page to open", |event| {
         matches!(event, EngineEvent::OpenRequested { .. }).then_some(())
     })?;
+    let scheme = session.wait("the page to start", |session| {
+        let requests = session.server.requests("/child-is");
+        requests.first().map(|request| request.query.clone())
+    })?;
+    ensure!(scheme == "dark", "the page started {scheme}");
     let tab = session.new_tab();
     session.request(EngineRequest::Open {
         tab,

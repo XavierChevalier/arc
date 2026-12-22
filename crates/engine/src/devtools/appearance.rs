@@ -3,7 +3,7 @@
 use super::protocol::Command;
 use super::worlds::Session;
 use crate::locks::lock;
-use crate::page::{Page, Role};
+use crate::page::Page;
 use serde_json::json;
 use std::sync::Arc;
 
@@ -15,27 +15,17 @@ impl Page {
         self.shared.outbox.request_collection();
     }
 
-    /// Tells every document of the page when its scheme changed.
+    /// Tells the page when its scheme changed.
     pub(crate) fn refresh_color_scheme(self: &Arc<Self>) {
         let dark = lock(&self.view).dark;
-        let sessions: Vec<Session> = {
-            let mut state = lock(&self.tools.state);
-            if state.dark == dark {
-                return;
-            }
-            state.dark = dark;
-            match self.role {
-                Role::Content => state.sessions().cloned().collect(),
-                Role::DevTools | Role::Errand => vec![Session::Page],
-            }
-        };
-        for session in sessions {
-            self.tell_color_scheme(&session);
+        if std::mem::replace(&mut lock(&self.tools.state).dark, dark) != dark {
+            self.tell_color_scheme();
         }
     }
 
-    /// Chromium remembers it for the documents to come.
-    pub(super) fn tell_color_scheme(self: &Arc<Self>, session: &Session) {
+    /// Chromium remembers it for the documents to come, and passes it on to the frames, those of
+    /// other processes included.
+    pub(super) fn tell_color_scheme(self: &Arc<Self>) {
         let scheme = if lock(&self.tools.state).dark {
             "dark"
         } else {
@@ -43,7 +33,7 @@ impl Page {
         };
         let feature = json!({ "name": "prefers-color-scheme", "value": scheme });
         self.tell(
-            session,
+            &Session::Page,
             &Command::new(
                 "Emulation.setEmulatedMedia",
                 json!({ "features": [feature] }),

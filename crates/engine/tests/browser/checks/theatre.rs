@@ -13,6 +13,7 @@ checks![
     an_isolated_video_fills_the_page_and_leaves_no_trace,
     an_isolated_video_survives_what_the_page_does_to_it,
     a_video_that_takes_over_is_isolated_in_turn,
+    a_video_that_was_there_all_along_can_take_over,
     a_video_in_a_frame_fills_the_page,
     a_page_can_be_isolated_before_it_has_a_video,
 ];
@@ -162,6 +163,27 @@ fn a_video_that_takes_over_is_isolated_in_turn(session: &mut Session) -> Outcome
     isolate(session, tab, true);
     session.title(tab, "second")?;
     session.picture(tab, "the second video", filled)
+}
+
+/// Nothing changes in the document of such a page, only what plays.
+fn a_video_that_was_there_all_along_can_take_over(session: &mut Session) -> Outcome {
+    publish(session);
+    let html = format!(
+        "{PLAYER}<video id=w src='/red.webm' style='width:20px'></video><script>
+        onkeydown = () => {{ v.pause(); w.play();
+            onclick = event => document.title = `clicked on ${{event.target.id}}` }};
+        w.onplaying = () => fetch('/second-plays')</script>"
+    );
+    let tab = session.show("/passes-over", &html)?;
+    play(session, tab)?;
+    isolate(session, tab, true);
+    session.picture(tab, "the first video", filled)?;
+    session.press(tab, 0x41, Some("a"), Modifiers::default());
+    session.wait("the second video", |session| {
+        (!session.server.requests("/second-plays").is_empty()).then_some(())
+    })?;
+    session.click(tab, 400.0, 300.0);
+    session.title(tab, "clicked on w")
 }
 
 fn a_video_in_a_frame_fills_the_page(session: &mut Session) -> Outcome {

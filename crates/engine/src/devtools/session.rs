@@ -119,7 +119,10 @@ impl Page {
             state.dark = dark;
         }
         match self.role {
-            Role::Content => self.set_up(&Session::Page),
+            Role::Content => {
+                self.tell_color_scheme();
+                self.set_up(&Session::Page);
+            }
             Role::DevTools => self.set_up_tools(),
             Role::Errand => {}
         }
@@ -127,7 +130,7 @@ impl Page {
 
     /// The page of the developer tools only needs a line to the page it inspects.
     fn set_up_tools(self: &Arc<Self>) {
-        self.tell_color_scheme(&Session::Page);
+        self.tell_color_scheme();
         let binding = &self.shared.names.binding;
         for command in [
             Command::new("Page.enable", json!({})),
@@ -143,7 +146,6 @@ impl Page {
     fn set_up(self: &Arc<Self>, session: &Session) {
         let names = &self.shared.names;
         lock(&self.tools.state).sessions.push(session.clone());
-        self.tell_color_scheme(session);
         let commands = [
             Command::new("Page.enable", json!({})),
             Command::new("Runtime.enable", json!({})),
