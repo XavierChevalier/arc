@@ -11,6 +11,7 @@ mod fetch;
 mod folders;
 mod input;
 mod installed_browsers;
+mod invitation;
 #[cfg(target_os = "linux")]
 mod linux;
 mod local_time;
@@ -35,8 +36,12 @@ pub use input::{
     shortcut_press, swipes_turn_pages,
 };
 pub use installed_browsers::installed_browsers;
+pub use invitation::{Invitation, invitation_of_the_launch};
 #[cfg(target_os = "linux")]
-pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter};
+pub use linux::{
+    DroppedFiles, PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter, WaylandGuest,
+    has_x11,
+};
 pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{

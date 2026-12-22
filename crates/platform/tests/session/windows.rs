@@ -48,6 +48,7 @@ impl ApplicationHandler for App {
             min_size: Size::new(480.0, 320.0),
             icon: Some(&icon),
             dark: Some(true),
+            invitation: None,
         };
         let window = create_window(event_loop, &options).unwrap();
         self.bridge = Some(AccessibilityBridge::new(event_loop, &window, |_| {}));

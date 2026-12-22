@@ -19,6 +19,7 @@ mod visit;
 
 use session::{Outcome, SKIPPED, Session};
 use solstice_engine::{Display, EngineOptions, Graphics, Sandbox, run_subprocess_if_needed};
+use solstice_testkit::sandbox;
 use std::process::ExitCode;
 use std::time::Instant;
 
@@ -102,9 +103,18 @@ fn run(checks: &[checks::Check]) -> Result<usize, String> {
 /// Nearly everything is checked without a display server. The few checks that need one use it when
 /// there is one: run the tests with `xvfb-run` to have them all.
 fn has_display() -> bool {
-    ["DISPLAY", "WAYLAND_DISPLAY"]
-        .iter()
-        .any(|name| std::env::var_os(name).is_some())
+    display() != Display::None
+}
+
+fn display() -> Display {
+    let is_there = |name| std::env::var_os(name).is_some();
+    if is_there("DISPLAY") {
+        Display::System
+    } else if is_there("WAYLAND_DISPLAY") {
+        Display::Wayland
+    } else {
+        Display::None
+    }
 }
 
 /// Keeps a log of everything Chromium asks of the network.
@@ -118,29 +128,18 @@ fn logged(options: EngineOptions) -> EngineOptions {
     options
 }
 
-/// The sandbox starts neither for root, whom containers run tests as, nor where the system keeps
-/// ordinary users from making namespaces.
 fn sandbox() -> Sandbox {
-    let read = |path| std::fs::read_to_string(path).unwrap_or_default();
-    let is_root = read("/proc/self/status")
-        .lines()
-        .any(|line| line.starts_with("Uid:\t0"));
-    let restricted = read("/proc/sys/kernel/apparmor_restrict_unprivileged_userns");
-    if is_root || restricted.trim() == "1" {
-        Sandbox::Disabled
-    } else {
+    if sandbox::is_possible() {
         Sandbox::Enabled
+    } else {
+        Sandbox::Disabled
     }
 }
 
 fn bare(options: EngineOptions) -> EngineOptions {
     EngineOptions {
         sandbox: sandbox(),
-        display: if has_display() {
-            Display::System
-        } else {
-            Display::None
-        },
+        display: display(),
         graphics: Graphics::Software,
         extra_switches: vec![
             ("use-fake-device-for-media-stream".into(), None),

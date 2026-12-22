@@ -2,6 +2,7 @@
 
 use super::Signal;
 use super::graphics::Graphics;
+use super::guest::Guest;
 use super::window::{DesktopWindow, Presence, create};
 use crate::host::{Host, HostError, Painted, System, SystemClock, WindowInput};
 use solstice_application::effect::WindowRequest;
@@ -9,7 +10,7 @@ use solstice_application::ports::system::{AskId, FileDialog, FileDialogs, Window
 use solstice_application::state::WindowKind;
 use solstice_domain::ids::WindowId;
 use solstice_domain::time::Timestamp;
-use solstice_platform::{SystemDialogs, WindowControls as _, utc_offset_minutes};
+use solstice_platform::{Invitation, SystemDialogs, WindowControls as _, utc_offset_minutes};
 use solstice_render::Pictures;
 use solstice_ui::accesskit::TreeUpdate;
 use solstice_ui::input::Cursor;
@@ -30,10 +31,12 @@ pub(super) struct Desktop {
     /// What to tell the loop once it is done with the current event.
     pub(super) news: VecDeque<(WindowId, WindowInput)>,
     pub(super) has_quit: bool,
+    pub(super) guest: Guest,
+    invitation: Invitation,
     system: System,
     dialogs: Dialogs,
     graphics: Option<Graphics>,
-    signals: EventLoopProxy<Signal>,
+    pub(super) signals: EventLoopProxy<Signal>,
     icon: Option<Vec<u8>>,
 }
 
@@ -54,12 +57,15 @@ impl Desktop {
         dialogs: Dialogs,
         signals: EventLoopProxy<Signal>,
         icon: Option<Vec<u8>>,
+        invitation: Invitation,
     ) -> Self {
         Self {
             clock,
             windows: BTreeMap::new(),
             news: VecDeque::new(),
             has_quit: false,
+            guest: Guest::default(),
+            invitation,
             system,
             dialogs,
             graphics: None,
@@ -105,8 +111,16 @@ impl Stage<'_> {
         placement: Option<WindowPlacement>,
     ) -> Result<(), HostError> {
         let desktop = &mut *self.desktop;
-        let window = create(self.event_loop, kind, placement, desktop.icon.as_deref())
-            .map_err(|error| HostError::Window(error.to_string()))?;
+        let icon = desktop.icon.as_deref();
+        let invitation = desktop.invitation.take();
+        let window = create(
+            self.event_loop,
+            kind,
+            placement,
+            icon,
+            invitation.as_deref(),
+        )
+        .map_err(|error| HostError::Window(error.to_string()))?;
         let surface = if let Some(graphics) = &desktop.graphics {
             graphics.surface(&window)?
         } else {
@@ -212,6 +226,8 @@ impl Host for Stage<'_> {
             WindowRequest::Focus => {
                 window.set_minimized(false);
                 window.focus_window();
+                let invitation = self.desktop.invitation.take();
+                self.desktop.guest.bring_forward(window, invitation);
             }
             WindowRequest::SetTitle(title) => window.set_title(&title),
             WindowRequest::Minimize => window.set_minimized(true),

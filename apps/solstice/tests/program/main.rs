@@ -12,13 +12,17 @@
     )
 )]
 
+mod clipboard;
 mod display;
+mod neighbour;
 
 use display::Display;
+use neighbour::Neighbour;
 use solstice_app::launch::Data;
 use solstice_application::ports::storage::{DocumentKey, Documents as _};
 use solstice_domain::settings::{ExternalLinkTarget, Settings};
 use solstice_storage::Directories;
+use solstice_testkit::sandbox;
 use solstice_testkit::web_server::{Site, WebServer};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -52,8 +56,7 @@ impl Running {
         command
             .arg("--directory")
             .arg(directory)
-            // Containers run tests as root, where the sandbox does not start.
-            .arg("--no-sandbox")
+            .args((!sandbox::is_possible()).then_some("--no-sandbox"))
             .arg(address)
             .env("DISPLAY", display.name())
             .env_remove("WAYLAND_DISPLAY")
@@ -144,4 +147,31 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
         let is_there = workspace.tabs().any(|tab| tab.url == address);
         assert!(is_there, "{address} is not among the saved tabs");
     }
+}
+
+#[test]
+fn a_window_that_was_minimized_is_drawn_again_when_it_is_back() {
+    let Some(display) = Display::start() else {
+        eprintln!("skipped: Xvfb is not installed");
+        return;
+    };
+    let page = "<body style='background: rgb(255 0 255)'><script>
+        document.onvisibilitychange = () => {
+            fetch(document.hidden ? '/away' : '/back');
+            document.body.style.background = 'rgb(0 255 255)';
+        }</script>";
+    let server = WebServer::start(Site::new().page("/", page)).expect("a free port");
+    let directory = tempfile::tempdir().expect("a directory");
+    choose_tabs(&Directories::rooted_at(directory.path()));
+    let _browser = Running::start(directory.path(), &display, &server.url("/"));
+    wait("the page on the display", || display.share_of(COLOR));
+
+    let manager = Neighbour::on(&display.name()).expect("a display");
+    let window = wait("the window", || manager.window().expect("a display"));
+    manager.give_keyboard_to(window).expect("a window");
+    manager.minimize(window).expect("a window");
+    let asked = |path| (!server.requests_for(path).is_empty()).then_some(());
+    wait("the page to know that it is hidden", || asked("/away"));
+    manager.restore(window).expect("a window");
+    wait("a new picture", || display.share_of([0, 255, 255]));
 }

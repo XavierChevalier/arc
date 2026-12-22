@@ -73,17 +73,24 @@ impl Process {
     }
 }
 
-/// The processes that run the pages of this browser.
+/// The processes that run the pages of this browser. In the sandbox there is one more generation
+/// between them and us, so they are the last of each line.
 fn renderers() -> Vec<String> {
     let us = process::id().to_string();
     let entries = fs::read_dir("/proc").expect("the processes").flatten();
     let numbers = entries.filter_map(|entry| entry.file_name().into_string().ok());
     let all = numbers.map(|number| Process::read(&number));
-    let copies = all.filter(|copy| {
-        let zygote = Process::read(&copy.parent);
-        copy.makes_pages() && zygote.makes_pages() && zygote.parent == us
+    let makers: Vec<Process> = all.filter(Process::makes_pages).collect();
+    let parent = |of: &Process| makers.iter().find(|other| other.number == of.parent);
+    let copies = makers.iter().filter(|copy| {
+        let mut first = parent(copy);
+        while let Some(older) = first.and_then(parent) {
+            first = Some(older);
+        }
+        let is_last = makers.iter().all(|other| other.parent != copy.number);
+        is_last && first.is_some_and(|zygote| zygote.parent == us)
     });
-    copies.map(|copy| copy.number).collect()
+    copies.map(|copy| copy.number.clone()).collect()
 }
 
 pub(crate) fn a_crashed_page_can_be_opened_again(directory: &Path) {

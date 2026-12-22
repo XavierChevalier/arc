@@ -35,6 +35,8 @@ pub struct WindowOptions<'a> {
     pub icon: Option<&'a [u8]>,
     /// Follows the system when absent.
     pub dark: Option<bool>,
+    /// What lets it open in front of the other applications, for those systems that ask for it.
+    pub invitation: Option<&'a str>,
 }
 
 /// Creates a hidden window: the caller prepares accessibility and a first picture, then shows it
@@ -68,11 +70,17 @@ pub fn create_window(
         .with_fullscreen(fullscreen.then_some(Fullscreen::Borderless(None)))
         .with_theme(options.dark.map(theme))
         .with_window_icon(options.icon.and_then(decode_icon));
+    #[cfg(target_os = "linux")]
+    if let Some(token) = options.invitation {
+        use winit::platform::startup_notify::WindowAttributesExtStartupNotify as _;
+        let token = winit::window::ActivationToken::from_raw(token.to_owned());
+        attributes = attributes.with_activation_token(token);
+    }
     if !monitors.is_empty() {
         attributes = attributes.with_position(LogicalPosition::new(frame.x, frame.y));
     }
     let window = event_loop
-        .create_window(for_this_system(attributes, event_loop))
+        .create_window(for_this_system(attributes))
         .map_err(|error| SystemError::Failed(error.to_string()))?;
     #[cfg(target_os = "macos")]
     crate::macos::complete(&window);
@@ -97,7 +105,7 @@ fn first_placement(options: &WindowOptions<'_>, monitors: &[Frame]) -> WindowPla
 }
 
 #[cfg(target_os = "macos")]
-fn for_this_system(attributes: WindowAttributes, _: &ActiveEventLoop) -> WindowAttributes {
+fn for_this_system(attributes: WindowAttributes) -> WindowAttributes {
     use winit::platform::macos::WindowAttributesExtMacOS;
     attributes
         .with_titlebar_transparent(true)
@@ -107,22 +115,14 @@ fn for_this_system(attributes: WindowAttributes, _: &ActiveEventLoop) -> WindowA
 }
 
 #[cfg(target_os = "linux")]
-fn for_this_system(attributes: WindowAttributes, event_loop: &ActiveEventLoop) -> WindowAttributes {
-    use winit::platform::startup_notify::{
-        EventLoopExtStartupNotify, WindowAttributesExtStartupNotify,
-    };
+fn for_this_system(attributes: WindowAttributes) -> WindowAttributes {
     use winit::platform::wayland::WindowAttributesExtWayland;
-    let attributes = attributes
+    attributes
         .with_decorations(false)
         // For the rounded corners.
         .with_transparent(true)
         // Matches the name of the desktop entry, which gives the window its icon.
-        .with_name(crate::APPLICATION_NAME, "");
-    // Given by whoever launched us, so that the first window comes to the front.
-    match event_loop.read_token_from_env() {
-        Some(token) => attributes.with_activation_token(token),
-        None => attributes,
-    }
+        .with_name(crate::APPLICATION_NAME, "")
 }
 
 const fn theme(dark: bool) -> Theme {

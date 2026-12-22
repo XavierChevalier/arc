@@ -62,6 +62,14 @@ jobs:
       # packaged program, and on macOS it is the only check of the application and its signature.
       - name: Packages
         run: cargo xtask bundle
+      # The tests above start the program that cargo builds. Only this shows a page with the files
+      # that are in the package, in the sandbox it sets up.
+      - name: The package can be installed and starts
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: |
+          sudo apt-get install -y --no-install-recommends ./dist/solstice_*.deb
+          dbus-run-session -- packaging/linux/try.sh solstice tests-output/start
       # The checks of the engine and of the whole browser need a bundle and only run on Linux: this
       # is the one that starts Chromium on macOS.
       - name: The application starts

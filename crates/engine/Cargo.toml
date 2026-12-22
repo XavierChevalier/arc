@@ -42,6 +42,7 @@ objc2-app-kit = "0.3"
 accesskit_consumer = "0.39"
 proptest.workspace = true
 rustls.workspace = true
+solstice-testkit.workspace = true
 tempfile.workspace = true
 
 # One process for every check: Chromium starts once, on the main thread.

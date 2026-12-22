@@ -53,6 +53,15 @@ happens to its pages, and every second the rest of the time. On Linux it leaves 
 says, for the clipboard for instance, to the main loop of GLib: a thread of the engine sleeps on
 what that loop listens to, and wakes ours up.
 
+On Linux, Chromium is always told which display server to use, and it is the one of X11, through
+Xwayland in a Wayland session. Wayland gives the clipboard to the window that has the keyboard, and
+pages have no window. `platform` carries what they copy and paste between X11 and the desktop
+(`linux/page_clipboard`). Our own windows are those of winit, on Wayland where there is one. What
+winit leaves out there, dropped files and windows that come to the front, is asked for on its own
+connection (`linux/wayland`), and read at each turn of the loop. A desktop only lets a window come
+to the front with a token that the click gave: it goes with the addresses of a second launch, and
+with a click on a notification, and the next window that opens or comes forward uses it.
+
 Chromium paints a page at most as often as the fastest screen shows pictures, and a window is not
 drawn twice for one picture of its screen.
 

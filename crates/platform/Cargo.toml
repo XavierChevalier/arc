@@ -35,7 +35,14 @@ url.workspace = true
 winit.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# What pages copy and paste goes between X11 and Wayland. Both are already there for `arboard`,
+# which can neither be told which one to speak to nor tell when something is copied.
+wl-clipboard-rs = "0.9"
+x11rb = { version = "0.13", features = ["res", "xfixes"] }
 zbus = "5"
+# What winit leaves out of Wayland is done on its connection, with the libraries it uses.
+wayland-client = { version = "0.31", features = ["system"] }
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
@@ -49,3 +56,8 @@ objc2-user-notifications = "0.3"
 proptest.workspace = true
 solstice-testkit.workspace = true
 tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# Plays the desktop: no compositor can be expected where tests run.
+wayland-protocols = { version = "0.32", features = ["server"] }
+wayland-server = "0.31"

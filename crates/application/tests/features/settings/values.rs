@@ -1,13 +1,14 @@
 use super::*;
 use proptest::prelude::*;
 use solstice_application::effect::SystemRequest;
-use solstice_application::features::toasts::Message;
+use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::ports::system::{DefaultBrowser, FileDialogKind, SystemEvent};
 use solstice_application::ports::vocabulary::Language;
 use solstice_application::{AskId, Effect};
 use solstice_domain::ids::ProfileId;
 use solstice_domain::settings::LanguagePreference;
+use solstice_domain::shortcuts::Platform;
 use solstice_domain::theme::{Appearance, Scheme};
 use std::path::PathBuf;
 
@@ -159,10 +160,33 @@ fn becoming_the_default_browser_is_confirmed_when_it_worked() {
 }
 
 #[test]
-fn a_check_nobody_asked_for_says_nothing() {
+fn a_system_that_refuses_the_default_browser_is_told_with_a_way_out() {
+    for answer in [DefaultBrowser::No, DefaultBrowser::Unknown] {
+        let mut browser = Browser::new();
+        browser.send(SettingsCommand::MakeDefaultBrowser);
+        browser.system(SystemEvent::DefaultBrowserChecked(answer));
+        let messages = browser.window().toasts.iter().map(|toast| &toast.message);
+        let expected = Message::Problem(Problem::NotDefaultBrowser);
+        assert_eq!(messages.collect::<Vec<_>>(), [&expected], "{answer:?}");
+    }
+}
+
+#[test]
+fn a_user_who_said_no_to_macos_is_not_told_so() {
     let mut browser = Browser::new();
-    browser.system(SystemEvent::DefaultBrowserChecked(DefaultBrowser::Yes));
+    browser.arrange(|state| state.environment.platform = Platform::MacOs);
+    browser.send(SettingsCommand::MakeDefaultBrowser);
+    browser.system(SystemEvent::DefaultBrowserChecked(DefaultBrowser::No));
     assert!(browser.window().toasts.is_empty());
+}
+
+#[test]
+fn a_check_nobody_asked_for_says_nothing() {
+    for answer in [DefaultBrowser::Yes, DefaultBrowser::No] {
+        let mut browser = Browser::new();
+        browser.system(SystemEvent::DefaultBrowserChecked(answer));
+        assert!(browser.window().toasts.is_empty(), "{answer:?}");
+    }
 }
 
 fn any_text() -> impl Strategy<Value = String> {

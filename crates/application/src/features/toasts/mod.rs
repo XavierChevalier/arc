@@ -119,6 +119,8 @@ pub enum Problem {
     HistoryUnchanged(String),
     /// Another browser gave its bookmarks, and not its history.
     HistoryLeftBehind,
+    /// Links still open elsewhere, although the user asked for them.
+    NotDefaultBrowser,
     System(String),
 }
 

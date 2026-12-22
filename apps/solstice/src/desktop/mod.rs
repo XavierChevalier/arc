@@ -1,6 +1,7 @@
 //! The browser on a real desktop: events of winit in, windows out.
 
 mod graphics;
+mod guest;
 mod host;
 mod icon;
 mod window;
@@ -10,9 +11,10 @@ pub(crate) use icon::icon;
 
 use crate::host::{System, SystemClock, WindowInput};
 use crate::shell::Shell;
+use guest::Guest;
 use host::Desktop;
 use solstice_domain::ids::WindowId;
-use solstice_platform::{AccessibilityRequest, WindowControls as _};
+use solstice_platform::{AccessibilityRequest, Invitation, WindowControls as _};
 use solstice_ui::{Input, Time, Wake};
 use std::fmt;
 use std::time::Instant;
@@ -58,11 +60,12 @@ impl Application {
         dialogs: Dialogs,
         signals: EventLoopProxy<Signal>,
         icon: Option<Vec<u8>>,
+        invitation: Invitation,
         start: Start,
     ) -> Self {
         let clock = SystemClock::new();
         Self {
-            desktop: Desktop::new(clock, system, dialogs, signals, icon),
+            desktop: Desktop::new(clock, system, dialogs, signals, icon, invitation),
             start: Some(start),
             shell: None,
             failure: None,
@@ -91,6 +94,8 @@ impl Application {
             let news = dropped.map(WindowInput::Input).chain(native.take_news(now));
             self.desktop.news.extend(news.map(|input| (*id, input)));
         }
+        let landed = self.desktop.guest.landed(&self.desktop.windows);
+        self.desktop.news.extend(landed);
         while let Some((id, input)) = self.desktop.news.pop_front() {
             self.tell(event_loop, id, input);
         }
@@ -117,6 +122,10 @@ impl Application {
         }
     }
 
+    fn window_came_back(&mut self, id: WindowId) -> Option<WindowInput> {
+        self.desktop.windows.get_mut(&id)?.came_back()
+    }
+
     fn resized(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
         let Some(native) = self.desktop.windows.get_mut(&id) else {
             return;
@@ -132,6 +141,7 @@ impl ApplicationHandler<Signal> for Application {
         let Some(start) = self.start.take() else {
             return;
         };
+        self.desktop.guest = Guest::new(event_loop, &self.desktop.signals);
         match start(&mut self.desktop.on(event_loop)) {
             Ok(shell) => self.shell = Some(shell),
             Err(error) => {
@@ -184,8 +194,16 @@ impl ApplicationHandler<Signal> for Application {
                 self.window_changed(id, now);
             }
             WindowEvent::Moved(_) | WindowEvent::Focused(false) => self.window_changed(id, now),
-            WindowEvent::Focused(true) => self.desktop.focused(id),
+            WindowEvent::Focused(true) => {
+                self.desktop.focused(id);
+                if let Some(back) = self.window_came_back(id) {
+                    self.tell(event_loop, id, back);
+                }
+            }
             WindowEvent::Occluded(covered) => {
+                if !covered {
+                    let _ = self.window_came_back(id);
+                }
                 self.tell(event_loop, id, WindowInput::Covered(covered));
             }
             WindowEvent::CloseRequested => {

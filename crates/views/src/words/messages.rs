@@ -73,6 +73,7 @@ impl Words {
             Problem::Recovered => self.problem_recovered(),
             Problem::HistoryUnchanged(reason) => self.problem_history_unchanged(reason),
             Problem::HistoryLeftBehind => self.problem_history_left_behind(),
+            Problem::NotDefaultBrowser => self.problem_not_default_browser(),
             Problem::System(reason) => self.problem_system(reason),
         }
     }
@@ -170,6 +171,9 @@ words! {
     problem_history_left_behind =>
         "The bookmarks are here, but the history could not be read. Close the other browser, then try again."
         | "Les signets sont là, mais l’historique n’a pas pu être lu. Fermez l’autre navigateur, puis réessayez.";
+    problem_not_default_browser =>
+        "Links still open elsewhere. Choose Solstice among the default applications of your system."
+        | "Les liens s’ouvrent toujours ailleurs. Choisissez Solstice parmi les applications par défaut de votre système.";
     problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé\u{a0}: {reason}";
 }
 
