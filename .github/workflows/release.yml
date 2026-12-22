@@ -1,0 +1,130 @@
+name: Packages
+
+# On a tag such as v0.2.0, packages are attached to a draft that somebody reviews and publishes.
+# By hand, they are only kept with the run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+  CEF_PATH: ${{ github.workspace }}/vendor/cef
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag bears the version of the program
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n '/^\[workspace.package\]$/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          test "v$version" = "$GITHUB_REF_NAME"
+
+  linux:
+    name: Linux
+    needs: version
+    # The oldest system that packages can be built on: a program runs on the C library it was
+    # built with and on later ones.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          target: release
+      - name: Date of the packages
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - run: cargo xtask bundle --release
+      - name: The package can be installed and starts
+        run: |
+          sudo apt-get install -y --no-install-recommends ./dist/solstice_*.deb
+          solstice --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+          if-no-files-found: error
+
+  macos:
+    name: macOS
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          target: release
+      # Without these secrets the application is signed for nobody: see docs/packaging.md.
+      - name: Identity of the developer
+        if: env.CERTIFICATE != ''
+        env:
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(uuidgen)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
+            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          echo "SOLSTICE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+      - name: Credentials for the notary
+        if: env.CERTIFICATE != '' && env.NOTARY_PASSWORD != ''
+        env:
+          APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        run: |
+          xcrun notarytool store-credentials solstice \
+            --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$NOTARY_PASSWORD"
+          echo "SOLSTICE_NOTARY_PROFILE=solstice" >> "$GITHUB_ENV"
+      - run: cargo xtask bundle --release
+      - name: Forget the identity
+        if: always() && env.CERTIFICATE != ''
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  draft:
+    name: Draft of the release
+    if: github.ref_type == 'tag'
+    needs: [linux, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Checksums
+        working-directory: packages
+        run: sha256sum -- * | tee ../SHA256SUMS && mv ../SHA256SUMS .
+      - name: Draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes packages/*
