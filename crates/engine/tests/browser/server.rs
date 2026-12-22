@@ -67,6 +67,11 @@ impl Response {
         self
     }
 
+    pub(crate) fn status(mut self, status: &'static str) -> Self {
+        self.status = status;
+        self
+    }
+
     pub(crate) fn half_until(self, gate: Receiver<()>) -> Self {
         self.in_parts(2, gate)
     }

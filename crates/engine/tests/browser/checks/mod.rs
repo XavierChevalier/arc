@@ -14,6 +14,7 @@ mod paper;
 mod privacy;
 mod questions;
 mod scripts;
+mod speakers;
 mod theatre;
 mod windows;
 
@@ -49,6 +50,7 @@ pub(crate) fn all() -> Vec<Check> {
         media::checks(),
         theatre::checks(),
         paper::checks(),
+        speakers::checks(),
         hosting::checks(),
         lifetime::checks(),
     ]

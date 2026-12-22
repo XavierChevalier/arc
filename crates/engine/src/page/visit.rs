@@ -13,6 +13,8 @@ pub(crate) struct Visit {
     origins: [Option<String>; 2],
     /// A new document is on its way.
     navigating: bool,
+    /// Another page opened this one for an address that has not answered yet.
+    awaited: bool,
     /// What the application asked for, which may be more than what a page may do.
     wish: Option<Wish>,
     icon: Icon,
@@ -52,8 +54,24 @@ impl Visit {
         self.wish = None;
     }
 
+    /// Another page opened this one for an address, which its tab bears from now on.
+    pub(crate) fn awaits(&mut self) {
+        self.awaited = true;
+    }
+
+    /// The awaited address answered, be it with a failure.
+    pub(crate) fn answered(&mut self) {
+        self.awaited = false;
+    }
+
+    /// Whether nothing comes from the awaited address after all. Says so once.
+    pub(crate) fn was_let_down(&mut self) -> bool {
+        std::mem::take(&mut self.awaited)
+    }
+
     /// The page shows a new document.
     pub(crate) fn committed(&mut self, address: &str) {
+        self.answered();
         address.clone_into(&mut self.address);
         self.navigating = false;
         self.wish = None;
@@ -175,6 +193,18 @@ fn normal(address: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_waits_in_vain_only_if_nothing_answers() {
+        let mut visit = Visit::default();
+        assert!(!visit.was_let_down(), "the application opened it");
+        visit.awaits();
+        assert!(visit.was_let_down());
+        assert!(!visit.was_let_down(), "it was said");
+        visit.awaits();
+        visit.committed("https://a.example/");
+        assert!(!visit.was_let_down());
+    }
 
     #[test]
     fn a_change_of_address_inside_a_document_is_reported_once() {

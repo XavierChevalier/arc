@@ -3,12 +3,12 @@ use crate::engine::browser::{settings, window};
 use crate::locks::lock;
 use crate::mapping::address::{Verdict, judge, site_origin};
 use crate::mapping::disposition::{Opening, opening};
-use crate::page::{Life, Page, Role};
+use crate::page::{EMPTY, Life, Page, Role};
 use crate::strings::{owned, string};
 use cef::{
-    Browser, BrowserSettings, CefString, Client, DictionaryValue, Frame, ImplBrowserHost, ImplFrame,
-    ImplLifeSpanHandler, LifeSpanHandler, PopupFeatures, WindowInfo, WindowOpenDisposition,
-    WrapLifeSpanHandler, rc::Rc, wrap_life_span_handler,
+    Browser, BrowserSettings, CefString, Client, DictionaryValue, Frame, ImplBrowserHost,
+    ImplFrame, ImplLifeSpanHandler, LifeSpanHandler, PopupFeatures, WindowInfo,
+    WindowOpenDisposition, WrapLifeSpanHandler, rc::Rc, wrap_life_span_handler,
 };
 use solstice_application::ports::engine::EngineEvent;
 use std::os::raw::c_int;
@@ -40,7 +40,7 @@ wrap_life_span_handler! {
             _no_javascript_access: Option<&mut c_int>,
         ) -> c_int {
             let address = string(target_url);
-            let address = if address.is_empty() { "about:blank".to_owned() } else { address };
+            let address = if address.is_empty() { EMPTY.to_owned() } else { address };
             let opener = frame.and_then(|frame| site_origin(&owned(&frame.url())));
             let allowed =
                 self.page.open_elsewhere(&address, opener, target_disposition, user_gesture == 1);
@@ -50,6 +50,9 @@ wrap_life_span_handler! {
                 *info = window();
                 *new_settings = settings();
                 *new_client = Some(PageClient::new(popup.clone()));
+                if address != EMPTY {
+                    lock(&popup.visit).awaits();
+                }
                 self.page.shared.popups.hold(popup, &address, Instant::now());
                 return 0;
             }
@@ -147,7 +150,7 @@ impl Page {
         self.set_life(Life::Lingering);
         self.set_visible(false);
         self.set_muted(true);
-        self.navigate("about:blank");
+        self.navigate(EMPTY);
         self.mute_reports();
     }
 
