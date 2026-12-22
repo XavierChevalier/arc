@@ -5,3 +5,5 @@
 *.pending-snap
 /tests-output
 .DS_Store
+# Chromium writes it beside a program that names no place for its log.
+chrome_debug.log
