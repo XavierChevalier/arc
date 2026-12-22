@@ -18,6 +18,7 @@ use display::Display;
 use solstice_app::launch::Data;
 use solstice_application::ports::storage::{DocumentKey, Documents as _};
 use solstice_domain::settings::{ExternalLinkTarget, Settings};
+use solstice_platform::hand_over;
 use solstice_storage::Directories;
 use solstice_testkit::web_server::{Site, WebServer};
 use std::path::Path;
@@ -97,6 +98,22 @@ fn choose_tabs(directories: &Directories) {
     assert!(data.documents.flush().is_empty());
 }
 
+/// One that fills the display with a color, and another.
+fn two_pages() -> WebServer {
+    let [red, green, blue] = COLOR;
+    let sheet = format!("<title>Sheet</title><body style='background: rgb({red} {green} {blue})'>");
+    let site = Site::new()
+        .page("/first", sheet)
+        .page("/second", "<title>Second</title>");
+    WebServer::start(site).expect("a free port")
+}
+
+fn wait_for_second(server: &WebServer) {
+    wait("the second page", || {
+        (!server.requests_for("/second").is_empty()).then_some(())
+    });
+}
+
 #[test]
 fn the_program_says_its_version_without_starting() {
     let answer = Command::new(PROGRAM).arg("--version").output();
@@ -112,12 +129,7 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
         eprintln!("skipped: Xvfb is not installed");
         return;
     };
-    let [red, green, blue] = COLOR;
-    let sheet = format!("<title>Sheet</title><body style='background: rgb({red} {green} {blue})'>");
-    let site = Site::new()
-        .page("/first", sheet)
-        .page("/second", "<title>Second</title>");
-    let server = WebServer::start(site).expect("a free port");
+    let server = two_pages();
     let directory = tempfile::tempdir().expect("a directory");
     let directories = Directories::rooted_at(directory.path());
     choose_tabs(&directories);
@@ -131,9 +143,7 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
     let second = server.url("/second");
     let mut other = Running::start(directory.path(), &display, &second);
     assert!(other.end().success());
-    wait("the second page", || {
-        (!server.requests_for("/second").is_empty()).then_some(())
-    });
+    wait_for_second(&server);
     browser.ask_to_leave();
     assert!(browser.end().success());
 
@@ -144,4 +154,30 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
         let is_there = workspace.tabs().any(|tab| tab.url == address);
         assert!(is_there, "{address} is not among the saved tabs");
     }
+}
+
+#[test]
+fn a_launch_while_another_browser_ends_waits_for_its_turn() {
+    let Some(display) = Display::start() else {
+        eprintln!("skipped: Xvfb is not installed");
+        return;
+    };
+    let server = two_pages();
+    let directory = tempfile::tempdir().expect("a directory");
+    let directories = Directories::rooted_at(directory.path());
+    choose_tabs(&directories);
+    let mut browser = Running::start(directory.path(), &display, &server.url("/first"));
+    wait("the page on the display", || display.share_of(COLOR));
+
+    browser.ask_to_leave();
+    wait("the end of the window", || {
+        display.share_of(COLOR).is_none().then_some(())
+    });
+    // It is still saving, and would never open what it is given.
+    assert!(hand_over(directories.runtime(), &[]).is_err());
+    let mut other = Running::start(directory.path(), &display, &server.url("/second"));
+    wait_for_second(&server);
+    assert!(browser.end().success());
+    other.ask_to_leave();
+    assert!(other.end().success());
 }

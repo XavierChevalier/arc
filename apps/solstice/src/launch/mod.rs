@@ -35,8 +35,9 @@ use winit::event_loop::{EventLoop, EventLoopProxy};
 
 /// What is written about the running browser unless `SOLSTICE_LOG` says otherwise.
 const USUAL_LOG: &str = "warn,solstice=info,solstice_app=info";
-/// The other instance may be starting, or leaving.
-const ATTEMPTS: u32 = 20;
+/// The other instance may be starting, or leaving: Chromium alone takes up to ten seconds to let
+/// go of its pages.
+const PATIENCE: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(150);
 
 #[derive(Debug, Error)]
@@ -109,7 +110,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         let wake = Arc::clone(&wake);
         Reporter::new(move || wake())
     };
-    let _listener = InstanceListener::start(directories.runtime(), reporter.clone())
+    let listener = InstanceListener::start(directories.runtime(), reporter.clone())
         .inspect_err(|error| tracing::warn!(%error, "later launches will not find this one"));
     #[cfg(target_os = "macos")]
     let _receiver = solstice_platform::AddressReceiver::new(reporter.clone())
@@ -153,6 +154,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         Shell::start(outfit, Box::new(engine), host)
     };
     let mut application = Application::new(system, dialogs, signals, icon(), Box::new(start));
+    application.listens_with(listener.ok());
     event_loop.run_app(&mut application)?;
     application
         .failure()
@@ -178,7 +180,8 @@ fn lock_or_hand_over(
     directories: &Directories,
     addresses: &[String],
 ) -> Result<Option<InstanceLock>, LaunchError> {
-    for _ in 0..ATTEMPTS {
+    let deadline = Instant::now() + PATIENCE;
+    loop {
         if let Some(lock) = InstanceLock::acquire(directories.data())? {
             return Ok(Some(lock));
         }
@@ -186,9 +189,11 @@ fn lock_or_hand_over(
             Ok(()) => return Ok(None),
             Err(error) => tracing::info!(%error, "the running browser does not answer yet"),
         }
+        if Instant::now() >= deadline {
+            return Err(LaunchError::Busy);
+        }
         thread::sleep(PAUSE);
     }
-    Err(LaunchError::Busy)
 }
 
 fn waker(signals: &EventLoopProxy<Signal>) -> Arc<dyn Fn() + Send + Sync> {

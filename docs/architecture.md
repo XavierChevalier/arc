@@ -33,8 +33,9 @@ or an order that changes. It also keeps `unsafe` in `engine` and `platform`, and
 
 - **launch** goes from the command line to the loop. Chromium starts the program again for its other
   processes: `run_subprocess_if_needed` comes first. Then the lock on the data (a second launch
-  gives its addresses to the first one and leaves), the documents (a damaged one is kept aside and
-  its last good copy used), Chromium, and the event loop.
+  gives its addresses to the first one and leaves; it waits for its turn when the first one is
+  already ending), the documents (a damaged one is kept aside and its last good copy used), Chromium,
+  and the event loop.
 - **shell** is the loop. It gives events to the core, performs effects in order, routes input and
   draws windows. It reaches clocks, windows and system services through the `Host` trait.
 - **desktop** is the host of users: winit windows, one surface and one toolkit per window, one
