@@ -9,7 +9,7 @@ mod appearance;
 mod downloads;
 
 mod general;
-mod import;
+pub(crate) mod import;
 mod links;
 mod parts;
 mod passwords;

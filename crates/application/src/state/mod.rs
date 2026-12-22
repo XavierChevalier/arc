@@ -142,6 +142,15 @@ impl State {
         InternalPage::parse(&self.workspace_with(tab)?.tab(tab)?.url)
     }
 
+    /// Whether a page of the browser is on screen, in any window.
+    pub fn shows(&self, page: InternalPage) -> bool {
+        let mut shown = self
+            .windows
+            .values()
+            .flat_map(|window| self.active_panes(window));
+        shown.any(|tab| self.internal_page(tab) == Some(page))
+    }
+
     /// The tab with the attention of the user in a window: the focused pane of a split, or the
     /// page of a mini window. Previews float above it.
     pub fn active_tab(&self, window: &Window) -> Option<TabId> {

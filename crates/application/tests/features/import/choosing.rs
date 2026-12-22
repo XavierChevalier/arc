@@ -19,6 +19,21 @@ fn browsers_found_on_this_computer_are_listed() {
 }
 
 #[test]
+fn the_page_that_imports_looks_for_browsers_once() {
+    let mut browser = Browser::new();
+    browser.take_effects();
+    browser.send(SettingsCommand::Open(SettingsSection::Import));
+    assert_eq!(files(&mut browser), [FileRequest::LookForBrowsers]);
+    assert!(browser.state().import.is_looking);
+    browser.open("https://news.example/");
+    browser.send(SettingsCommand::Open(SettingsSection::Import));
+    browser.storage(StorageEvent::BrowsersFound(Vec::new()));
+    browser.advance(60_000);
+    assert_eq!(files(&mut browser), []);
+    assert!(!browser.state().import.is_looking);
+}
+
+#[test]
 fn a_file_can_be_chosen_by_hand() {
     let mut browser = Browser::new();
     browser.take_effects();

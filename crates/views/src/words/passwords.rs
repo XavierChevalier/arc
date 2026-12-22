@@ -39,12 +39,14 @@ impl Words {
 
 words! {
     // The list.
-    vault_title => "Passwords" | "Mots de passe";
     vault_search => "Search the passwords" | "Rechercher un mot de passe";
     vault_new => "New password" | "Nouveau mot de passe";
     vault_lock => "Lock" | "Verrouiller";
     vault_saved => "Saved on this computer" | "Enregistrés sur cet ordinateur";
     vault_no_name => "No user name" | "Sans nom d’utilisateur";
+    vault_hides_soon => "It hides by itself after 30 seconds." | "Il se masque tout seul au bout de 30 secondes.";
+    vault_not_found(query: &str) => "No password for “{query}”" | "Aucun mot de passe pour « {query} »";
+    vault_not_found_note => "Try the name of the site, or yours on that site." | "Essayez le nom du site, ou le vôtre sur ce site.";
     vault_reveal => "Show the password" | "Afficher le mot de passe";
     vault_hide => "Hide the password" | "Masquer le mot de passe";
     vault_copy => "Copy the password" | "Copier le mot de passe";
@@ -53,12 +55,13 @@ words! {
     vault_is_empty => "No passwords yet" | "Aucun mot de passe pour l’instant";
     vault_empty_note =>
         "Sign in to a site, and Solstice will offer to keep your password here."
-        | "Connectez-vous à un site : Solstice vous proposera de garder le mot de passe ici.";
+        | "Connectez-vous à un site : Solstice vous proposera de garder le mot de passe ici.";
     vault_never_saved => "Never saved for these sites" | "Jamais enregistrés pour ces sites";
     vault_offer_again => "Offer again" | "Proposer à nouveau";
     vault_offer_again_for(site: &str) => "Offer again to save passwords for {site}" | "Proposer à nouveau d’enregistrer les mots de passe de {site}";
 
     // How they are kept.
+    vault_kept => "How they are kept" | "Comment ils sont gardés";
     vault_offer => "Offer to save passwords" | "Proposer d’enregistrer les mots de passe";
     vault_offer_note =>
         "When you sign in to a site, except in a private window."
@@ -83,7 +86,7 @@ words! {
     vault_locked => "Your passwords are locked" | "Vos mots de passe sont verrouillés";
     vault_locked_note => "Type your passphrase to open them." | "Saisissez votre phrase secrète pour les ouvrir.";
     vault_unlock => "Unlock" | "Déverrouiller";
-    vault_forgotten => "Forgotten? Erase everything…" | "Oubliée ? Tout effacer…";
+    vault_forgotten => "Forgotten? Erase everything…" | "Oubliée ? Tout effacer…";
     vault_wrong => "This is not the right passphrase." | "Ce n’est pas la bonne phrase secrète.";
     vault_too_short =>
         "At least 8 characters. A few words do very well."
@@ -91,7 +94,7 @@ words! {
     vault_choose => "Choose a passphrase" | "Choisissez une phrase secrète";
     vault_choose_note =>
         "Solstice will ask for it each time it starts. Nobody can find it again for you: keep a copy in a safe place."
-        | "Solstice la demandera à chaque démarrage. Personne ne pourra la retrouver à votre place : gardez-en une copie en lieu sûr.";
+        | "Solstice la demandera à chaque démarrage. Personne ne pourra la retrouver à votre place : gardez-en une copie en lieu sûr.";
     vault_choose_action => "Protect my passwords" | "Protéger mes mots de passe";
     vault_cancel => "Cancel" | "Annuler";
 
@@ -136,7 +139,6 @@ words! {
 }
 
 words! {
-    import_title => "Import and export" | "Importer et exporter";
     import_from_browsers => "From another browser" | "Depuis un autre navigateur";
     import_looking => "Looking for the browsers of this computer" | "Recherche des navigateurs de cet ordinateur";
     import_no_browser => "No other browser was found on this computer." | "Aucun autre navigateur n’a été trouvé sur cet ordinateur.";

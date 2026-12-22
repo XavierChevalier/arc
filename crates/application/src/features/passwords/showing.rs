@@ -8,7 +8,6 @@ use crate::features::toasts::{Message, Problem};
 use crate::internal_page::{InternalPage, SettingsSection};
 use crate::ports::engine::Secret;
 use crate::ports::storage::{RandomBytes, VaultState};
-use crate::state::State;
 use solstice_domain::credentials::{PasswordRecipe, generate_password};
 use solstice_domain::ids::CredentialId;
 use solstice_domain::time::SECOND;
@@ -95,17 +94,9 @@ pub(crate) fn settle(ctx: &mut Context<'_>) {
     vault.compared.retain(|tab, _| pages.contains_key(tab));
     vault.login_forms.retain(|tab| pages.contains_key(tab));
     let is_in_use = vault.hides_at.is_some() || !vault.passphrase.is_untouched();
-    if is_in_use && !is_on_screen(state) {
+    let list = InternalPage::Settings(SettingsSection::Passwords);
+    if is_in_use && !state.shows(list) {
         state.vault.hide();
         state.vault.forget_passphrase();
     }
-}
-
-fn is_on_screen(state: &State) -> bool {
-    let list = InternalPage::Settings(SettingsSection::Passwords);
-    let mut shown = state
-        .windows
-        .values()
-        .flat_map(|window| state.active_panes(window));
-    shown.any(|tab| state.internal_page(tab) == Some(list))
 }

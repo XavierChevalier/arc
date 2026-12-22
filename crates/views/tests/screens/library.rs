@@ -3,6 +3,7 @@
 mod archive;
 mod downloads;
 mod history;
+pub(crate) mod shots;
 
 use crate::support::{crop, picture, screen};
 use image::RgbaImage;
@@ -10,7 +11,6 @@ use solstice_application::Command;
 use solstice_application::features::library::LibraryCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::internal_page::LibrarySection;
-use solstice_domain::geometry::Rect;
 use solstice_domain::library::DownloadStatus;
 use solstice_domain::page::Disposition;
 use solstice_domain::settings::LanguagePreference;
@@ -105,42 +105,4 @@ fn the_files_on_their_way_are_counted_beside_the_name_of_their_section() {
     let count = running.count().to_string();
     let screen = screen(browser);
     assert!(screen.exists(label(count).within(role(Role::Tab).named("Downloads"))));
-}
-
-#[test]
-fn shots() {
-    let folder = std::path::PathBuf::from(std::env::var("SHOTS").unwrap_or_default());
-    if folder.as_os_str().is_empty() {
-        return;
-    }
-    for (name, french, dark, scale) in [
-        ("en", false, false, 1.0),
-        ("fr2", true, false, 2.0),
-        ("dark", false, true, 1.0),
-        ("frdark2", true, true, 2.0),
-    ] {
-        for section in ["archive", "history", "downloads"] {
-            for full in [true, false] {
-                let mut browser = Browser::new();
-                if french {
-                    in_french(&mut browser);
-                }
-                if dark {
-                    at_night(&mut browser);
-                }
-                if full {
-                    archive::fill(&mut browser);
-                    history::fill(&mut browser);
-                    downloads::fill(&mut browser);
-                }
-                visit(&mut browser, &format!("solstice://library/{section}"));
-                let image = card(browser, scale);
-                let kind = if full { "full" } else { "empty" };
-                image
-                    .save(folder.join(format!("{section}-{kind}-{name}.png")))
-                    .unwrap();
-            }
-        }
-    }
-    let _ = Rect::default();
 }

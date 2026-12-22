@@ -10,6 +10,7 @@ use crate::asks::Purpose;
 use crate::core::Context;
 use crate::effect::{Effect, FileRequest, SystemRequest};
 use crate::features::toasts::{Message, Problem};
+use crate::internal_page::{InternalPage, SettingsSection};
 use crate::ports::system::{FileDialog, FileDialogKind};
 use crate::reply::Reply;
 use solstice_domain::importing::{
@@ -61,6 +62,7 @@ pub struct ImportSource {
 pub struct Import {
     /// `None` until the search is done.
     pub sources: Option<Vec<ImportSource>>,
+    pub is_looking: bool,
     /// Read and waiting for a confirmation.
     pub ready: Option<ImportedData>,
     pub reading: bool,
@@ -76,6 +78,7 @@ pub enum ImportProblem {
 pub(crate) fn handle(ctx: &mut Context<'_>, command: ImportCommand) {
     match command {
         ImportCommand::LookForBrowsers => {
+            ctx.state.import.is_looking = true;
             ctx.effect(Effect::File(FileRequest::LookForBrowsers));
         }
         ImportCommand::From(path) => read(ctx, path),
@@ -119,6 +122,24 @@ pub(crate) fn on_reply(ctx: &mut Context<'_>, purpose: &Purpose, reply: Reply) {
             ctx.say(Message::Problem(Problem::System(reason)));
         }
         _ => {}
+    }
+}
+
+pub(crate) fn found(ctx: &mut Context<'_>, sources: Vec<ImportSource>) {
+    ctx.state.import.sources = Some(sources);
+    ctx.state.import.is_looking = false;
+}
+
+/// The page looks for the browsers by itself, however the user came there.
+pub(crate) fn settle(ctx: &mut Context<'_>) {
+    let import = &ctx.state.import;
+    let is_unknown = import.sources.is_none() && !import.is_looking;
+    if is_unknown
+        && ctx
+            .state
+            .shows(InternalPage::Settings(SettingsSection::Import))
+    {
+        handle(ctx, ImportCommand::LookForBrowsers);
     }
 }
 

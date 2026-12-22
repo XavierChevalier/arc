@@ -62,6 +62,7 @@ fn settle(ctx: &mut Context<'_>) {
     prompts::settle(ctx);
     passwords::settle(ctx);
     downloads::settle(ctx);
+    import::settle(ctx);
 }
 
 pub(super) fn command(ctx: &mut Context<'_>, command: Command) {
@@ -191,7 +192,7 @@ fn storage(ctx: &mut Context<'_>, fact: StorageEvent) {
             passwords::changed(ctx, state, credentials);
         }
         StorageEvent::VaultRefused(error) => passwords::refused(ctx, &error),
-        StorageEvent::BrowsersFound(sources) => ctx.state.import.sources = Some(sources),
+        StorageEvent::BrowsersFound(sources) => import::found(ctx, sources),
         StorageEvent::NotSaved(failure) => {
             ctx.say(Message::Problem(Problem::NotSaved(
                 failure.error.to_string(),

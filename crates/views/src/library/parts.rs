@@ -7,7 +7,7 @@ use solstice_application::Command;
 use solstice_application::internal_page::InternalPage;
 use solstice_domain::page::Disposition;
 use solstice_domain::shortcuts::Platform;
-use solstice_domain::web_address::{brief_address, display_host, host_of};
+use solstice_domain::web_address::{address_for_editing, brief_address, display_host, host_of};
 use solstice_ui::controls::{Tokens, TypeStyle, icon_button, text_input};
 use solstice_ui::prelude::*;
 use std::borrow::Cow;
@@ -230,6 +230,16 @@ pub(crate) fn site_name(address: &str) -> String {
         || brief_address(address).into_owned(),
         |host| display_host(&host),
     )
+}
+
+/// An origin, as short as can be without looking like another one: a port and a connection that
+/// is not secure are told.
+pub(crate) fn origin_name(origin: &str) -> String {
+    if origin.starts_with("https://") {
+        brief_address(origin).into_owned()
+    } else {
+        address_for_editing(origin)
+    }
 }
 
 /// The icon of a site or, while there is none, the first letter of its name.
