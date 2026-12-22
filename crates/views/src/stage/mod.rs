@@ -17,6 +17,7 @@ mod preview;
 mod toolbar;
 mod trouble;
 mod vacant;
+pub(crate) mod zoom;
 
 use crate::view::View;
 use crate::{Element, tweaks};

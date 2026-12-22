@@ -6,7 +6,7 @@ use super::situations::{
 };
 use crate::support::Screen;
 use solstice_application::features::browsing::PageMenu;
-use solstice_application::ports::engine::ContextTarget;
+use solstice_application::ports::engine::{ContextTarget, EngineEvent};
 use solstice_application::state::WindowKind;
 use solstice_domain::geometry::{Point, Rect};
 use solstice_domain::page::{FindState, PageError};
@@ -59,6 +59,26 @@ fn the_toolbar_of_a_mini_window() {
     let bar = |_: &Screen| Rect::new(0.0, 0.0, WINDOW.width, 64.0);
     assert_golden(
         "screens/stage-mini-toolbar",
+        &pictured(browser, bar, nothing),
+    );
+}
+
+#[test]
+fn a_toolbar_that_tells_the_zoom() {
+    let (mut browser, tab) = reading();
+    browser.arrange(|state| state.settings.show_toolbar = true);
+    browser.report(EngineEvent::ZoomChanged { tab, factor: 1.5 });
+    let bar = |screen: &Screen| {
+        let bar = screen.bounds(on_stage(role(Role::Toolbar)));
+        Rect::new(
+            bar.x.round(),
+            bar.y.round(),
+            bar.width.round(),
+            bar.height.round(),
+        )
+    };
+    assert_golden(
+        "screens/stage-zoomed-toolbar",
         &pictured(browser, bar, nothing),
     );
 }

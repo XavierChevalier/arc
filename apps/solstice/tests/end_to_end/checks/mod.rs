@@ -5,6 +5,7 @@ mod files;
 mod lifetime;
 mod measures;
 mod questions;
+mod zoom;
 
 use std::path::Path;
 
@@ -23,10 +24,19 @@ macro_rules! scenes {
 }
 
 /// Told in several launches.
-const TALES: [Check; 1] = [Check {
-    name: "tabs_and_cookies_come_back_at_the_next_launch",
-    acts: &[lifetime::leave_two_tabs, lifetime::find_two_tabs],
-}];
+const TALES: [Check; 2] = [
+    Check {
+        name: "tabs_and_cookies_come_back_at_the_next_launch",
+        acts: &[lifetime::leave_two_tabs, lifetime::find_two_tabs],
+    },
+    Check {
+        name: "a_zoom_made_with_the_wheel_is_that_of_the_site_until_it_is_ended",
+        acts: &[
+            zoom::make_a_site_larger_with_the_wheel,
+            zoom::find_it_as_large_and_bring_it_back,
+        ],
+    },
+];
 
 const SCENES: [Check; 24] = scenes![
     browsing::{

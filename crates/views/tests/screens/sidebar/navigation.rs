@@ -9,6 +9,7 @@ use solstice_application::features::permissions::SiteCommand;
 use solstice_application::features::sidebar::SidebarCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::tweaks::TweakCommand;
+use solstice_application::ports::engine::EngineEvent;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::page::ConnectionSecurity;
 use solstice_testkit::browser::Browser;
@@ -113,6 +114,41 @@ fn the_state_of_the_connection_leads_to_what_is_known_about_the_site() {
         screen.click(role(Role::Button).containing(words));
         assert_eq!(screen.messages(), [SiteCommand::TogglePanel.into()]);
     }
+}
+
+#[test]
+fn a_site_that_is_zoomed_says_so_and_goes_back_to_its_size() {
+    let Known {
+        mut browser, talk, ..
+    } = known();
+    wake(&mut browser, &[talk], |_| {});
+    let zoomed = button("Shown at 125%. Return to actual size").within(pill());
+    let mut screen = screen(browser);
+    assert!(!screen.exists(&zoomed));
+    screen.set(|browser| {
+        let (tab, factor) = (talk, 1.25);
+        browser.report(EngineEvent::ZoomChanged { tab, factor });
+    });
+    screen.settle();
+    // The pill around it must not take the click for itself.
+    screen.click(&zoomed);
+    assert_eq!(
+        screen.messages(),
+        [Command::Page(talk, PageCommand::ResetZoom)]
+    );
+}
+
+#[test]
+fn a_page_that_could_not_be_shown_has_no_size() {
+    let Known {
+        mut browser, talk, ..
+    } = known();
+    wake(&mut browser, &[talk], |_| {});
+    let (tab, factor) = (talk, 1.25);
+    browser.report(EngineEvent::ZoomChanged { tab, factor });
+    wake(&mut browser, &[talk], |page| page.crashed = true);
+    let screen = screen(browser);
+    assert!(!screen.exists(button("Shown at 125%. Return to actual size")));
 }
 
 #[test]

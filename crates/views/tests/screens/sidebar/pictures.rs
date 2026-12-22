@@ -7,11 +7,34 @@ use crate::support::Screen;
 use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::sidebar::Renaming;
 use solstice_application::features::windows::WindowCommand;
+use solstice_application::ports::engine::EngineEvent;
 use solstice_domain::geometry::Rect;
 use solstice_testkit::browser::{Browser, WINDOW};
 use solstice_ui::PointerButton;
 use solstice_ui::prelude::Role;
 use solstice_ui::testing::role;
+
+/// The address pill, when the site is shown at this size.
+#[expect(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+fn assert_zoomed(name: &str, mut browser: Browser, factor: f64) {
+    let tab = browser.active_tab().unwrap();
+    browser.report(EngineEvent::ZoomChanged { tab, factor });
+    let pill = around(role(Role::Button).containing("journal.example.edu"));
+    assert_part(&format!("sidebar-{name}"), browser, |_| {}, pill);
+}
+
+#[test]
+fn the_address_of_a_site_that_is_zoomed() {
+    assert_zoomed("zoomed", lived_in("first-light"), 1.25);
+}
+
+#[test]
+fn a_narrow_one_at_night_in_french() {
+    let browser = with_sidebar(in_french(lived_in("moonless")), |sidebar| {
+        sidebar.width = 184.0;
+    });
+    assert_zoomed("zoomed-narrow-night", browser, 2.0 / 3.0);
+}
 
 /// The whole height of the window, up to the edge of the card.
 fn assert_looks(name: &str, browser: Browser, act: impl FnOnce(&mut Screen)) {

@@ -12,6 +12,8 @@ words! {
     page_no_address => "Search or enter an address" | "Rechercher ou saisir une adresse";
     page_about_site => "About this site" | "À propos de ce site";
     page_loading => "Loading" | "Chargement";
+    /// On the button that brings a site back to its natural size.
+    page_zoomed(percentage: &str) => "Shown at {percentage}. Return to actual size" | "Page affichée à {percentage}. Revenir à la taille réelle";
     /// On the button of a mini window that moves its page to a space.
     page_keep_in(space: &str) => "Keep in {space}" | "Garder dans {space}";
     page_choose_space => "Choose another space" | "Choisir un autre espace";

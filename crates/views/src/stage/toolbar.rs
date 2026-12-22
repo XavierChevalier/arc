@@ -1,6 +1,6 @@
 //! The bar above the card: always there in a mini window, on demand in the others.
 
-use super::{connection, frames, lettering};
+use super::{connection, frames, lettering, zoom};
 use crate::Element;
 use crate::frame::toolbar_has_system_buttons;
 use crate::view::View;
@@ -110,7 +110,7 @@ fn navigation(view: &View<'_>, tab: Option<TabId>) -> [Element; 3] {
 }
 
 /// Adds to the tooltip of a button the keys that do the same.
-fn explained(view: &View<'_>, control: Element, label: &str, action: &str) -> Element {
+pub(super) fn explained(view: &View<'_>, control: Element, label: &str, action: &str) -> Element {
     let keys = view.state.keymap.shortcuts_of(action).first();
     let platform = view.state.environment.platform;
     let keys = keys.map(|keys| view.words.keys(*keys, platform));
@@ -161,6 +161,10 @@ fn address(view: &View<'_>, tab: Option<TabId>, is_mini: bool) -> Element {
         .when(is_mini, |pill| pill.max_width(560.0))
         .children(tab.and_then(|tab| about_site(view, tab)))
         .child(field)
+        .children(
+            tab.and_then(|tab| zoom::badge(view, tab))
+                .map(|it| it.margin_right(5.0)),
+        )
 }
 
 /// The host stands out: it is the part that says who is speaking. The rest gives way first, and a

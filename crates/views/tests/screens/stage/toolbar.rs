@@ -1,6 +1,6 @@
 //! The bar above the card.
 
-use super::situations::{on_page, on_stage, on_window, reading, window_of};
+use super::situations::{in_french, on_page, on_stage, on_window, reading, window_of};
 use crate::support::{Screen, screen};
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
@@ -9,6 +9,7 @@ use solstice_application::features::preview::PreviewCommand;
 use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::SettingsSection;
+use solstice_application::ports::engine::EngineEvent;
 use solstice_application::state::WindowKind;
 use solstice_application::{Command, State};
 use solstice_domain::ids::{IdSequence, TabId, WindowId};
@@ -87,6 +88,18 @@ fn the_head_of_the_address_tells_about_the_site() {
     let mut screen = screen(with_toolbar().0);
     screen.click(button("About this site"));
     assert_eq!(last(&screen), Some(&SiteCommand::TogglePanel.into()));
+}
+
+#[test]
+fn the_end_of_the_address_tells_the_zoom_and_ends_it() {
+    let (mut browser, tab) = with_toolbar();
+    browser.report(EngineEvent::ZoomChanged { tab, factor: 0.5 });
+    browser.arrange(in_french);
+    let mut screen = screen(browser);
+    let zoomed = "Page affichée à 50\u{a0}%. Revenir à la taille réelle";
+    screen.click(on_stage(button(zoomed)));
+    let reset = Command::Page(tab, PageCommand::ResetZoom);
+    assert_eq!(last(&screen), Some(&reset));
 }
 
 #[test]
