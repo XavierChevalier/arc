@@ -3,6 +3,7 @@
 pub(crate) mod browser;
 mod clearing;
 pub(crate) mod drag;
+mod holders;
 mod input;
 pub(crate) mod leaflet;
 pub(crate) mod options;
@@ -90,12 +91,14 @@ impl CefEngine {
             return Err(StartError::AlreadyStarted);
         }
         process::initialize(options)?;
+        let storages = Storages::new(options.data_directory.clone());
+        storages.sweep();
         Ok(Self {
             shared: Shared::new(options),
             pages: HashMap::new(),
             others: Vec::new(),
             opening: Vec::new(),
-            storages: Storages::new(options.data_directory.clone()),
+            storages,
             #[cfg(target_os = "linux")]
             desktop: Desktop::new(options.wake.clone()),
             here: PhantomData,

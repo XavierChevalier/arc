@@ -5,13 +5,14 @@ use super::checks;
 use super::lifetime::visit;
 use crate::session::{Outcome, Session, ensure};
 use crate::traces::files_that_name;
-use crate::visit::FORGET_EVERYTHING;
+use crate::visit::{FORGET_EVERYTHING, FORGET_VISITS};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
 use solstice_domain::ids::{ProfileId, TabId};
 use std::path::Path;
 
 checks![
     what_sites_kept_can_be_cleared_after_the_history_alone_was,
+    only_sites_that_kept_something_are_named_once_the_history_is_cleared,
     what_is_cleared_right_before_the_end_is_cleared,
 ];
 
@@ -77,6 +78,27 @@ fn live(session: &mut Session, directory: &Path, steps: &[&str]) -> Result<Strin
 fn leaves_no_trace(site: &str, directory: &Path) -> Outcome {
     let traces = files_that_name(site, directory).map_err(|error| error.to_string())?;
     ensure!(traces.is_empty(), "{site} is still in {traces:#?}");
+    Ok(())
+}
+
+/// The engine writes down which sites to clear. That list must not be a history, and must still
+/// hold what there is to clear.
+fn only_sites_that_kept_something_are_named_once_the_history_is_cleared(
+    session: &mut Session,
+) -> Outcome {
+    session.server.page("/passes", "<title>was there</title>");
+    session.server.page("/keeps", KEEP);
+    session.server.page("/looks", LOOK);
+    let passes = session.server.address("passed.test", "/passes");
+    let keeps = session.server.address("stayed.test", "/keeps");
+    let looks = session.server.address("stayed.test", "/looks");
+    let directory = session.directory.join("a life with a past");
+    live(session, &directory, &[&passes, &keeps, FORGET_VISITS])?;
+    leaves_no_trace("passed.test", &directory)?;
+    let kept = live(session, &directory, &[&looks, FORGET_EVERYTHING])?;
+    ensure!(kept == "was [here]", "it kept nothing: {kept}");
+    let left = live(session, &directory, &[&looks])?;
+    ensure!(left == "was [undefined]", "after everything went: {left}");
     Ok(())
 }
 

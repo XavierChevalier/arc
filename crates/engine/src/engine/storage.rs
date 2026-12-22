@@ -1,7 +1,7 @@
 //! What pages keep on this machine: one storage per profile, plus one in memory for its private
 //! pages.
 
-use super::profile;
+use super::{profile, sites};
 use crate::handlers::network::StorageEvents;
 use crate::page::Shared;
 use crate::process::switches::SPELLING;
@@ -87,22 +87,29 @@ impl Storages {
         self.open.clear();
     }
 
-    /// Chromium notes which sites were visited: that goes too, once it stops.
+    /// Chromium notes which sites were visited, and so do we to know what to clear: that goes too,
+    /// once it stops.
     pub(crate) fn forget_visits(&self, kind: StorageKind) {
-        let asked = self
-            .directory(kind)
-            .map_or(Ok(()), |place| profile::ask_to_forget_visits(&place));
+        let Some(place) = self.directory(kind) else {
+            return;
+        };
+        let asked =
+            profile::ask_to_forget_visits(&place).and_then(|()| sites::ask_to_shorten(&place));
         if let Err(error) = asked {
-            tracing::warn!(%error, "Chromium may remember which sites were visited");
+            tracing::warn!(%error, "some visited sites may be remembered");
         }
     }
 
-    /// To be called once Chromium stopped.
+    /// To be called while Chromium uses none of these profiles: before the first one opens, in case
+    /// the browser was killed the last time, and once Chromium stopped.
     pub(crate) fn sweep(&self) {
         for entry in std::fs::read_dir(&self.directory).into_iter().flatten() {
-            let swept = entry.and_then(|entry| profile::forget_visits_if_asked(&entry.path()));
+            let swept = entry.map(|entry| entry.path()).and_then(|place| {
+                profile::forget_visits_if_asked(&place)?;
+                sites::shorten_if_asked(&place)
+            });
             if let Err(error) = swept {
-                tracing::warn!(%error, "Chromium still remembers which sites were visited");
+                tracing::warn!(%error, "some visited sites are still remembered");
             }
         }
     }
