@@ -71,15 +71,16 @@ fn show(ctx: &mut Context<'_>, tab: TabId) {
     };
     // Shown on purpose: it stays even if nothing plays yet.
     live.paused = !media.playing;
+    let wanted_in = ctx.window;
     windows::stand_by(ctx, tab);
     if ctx.state.shown_in(tab).is_some() {
         let window = ctx.window();
         let Some(other) = window.and_then(|window| tabs::used_before(ctx.state, window)) else {
-            return;
+            return windows::raise(ctx);
         };
         tabs::activate_tab(ctx, other);
     }
-    following::put(ctx.state, tab, ctx.window);
+    following::put(ctx.state, tab, wanted_in);
 }
 
 fn close(ctx: &mut Context<'_>) {

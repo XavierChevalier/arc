@@ -7,7 +7,7 @@ use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};
 use solstice_application::{Command, Effect};
 use solstice_domain::geometry::{Point, Rect};
-use solstice_domain::ids::TabId;
+use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::layout::{Corner, MINI_PLAYER_MAX, MINI_PLAYER_MIN};
 use solstice_domain::page::MediaState;
 use solstice_testkit::browser::Browser;
@@ -219,4 +219,38 @@ fn a_private_film_never_shows_in_an_ordinary_window() {
     assert_eq!(browser.state().mini_player.unwrap().window, private);
     browser.send(WindowCommand::Close);
     assert_eq!(browser.state().mini_player, None);
+}
+
+/// A film on screen in one window, asked for from another one.
+fn watch_from_another_window(browser: &mut Browser, film_tab: TabId) -> WindowId {
+    browser.send(WindowCommand::New);
+    let here = browser.window_id();
+    browser.open("https://here.example/");
+    browser.send(MiniPlayerCommand::Show(film_tab));
+    here
+}
+
+#[test]
+fn a_film_shown_in_another_window_comes_to_the_one_where_it_is_wanted() {
+    let mut browser = Browser::new();
+    let there = browser.window_id();
+    let before = browser.open("https://other.example/");
+    let tab = browser.open("https://film.example/");
+    media(&mut browser, tab, Some(film(true)));
+    let here = watch_from_another_window(&mut browser, tab);
+    let player = browser.state().mini_player.unwrap();
+    assert_eq!((player.tab, player.window), (tab, here));
+    let there = browser.state().window(there).unwrap();
+    assert_eq!(browser.state().active_tab(there), Some(before));
+}
+
+#[test]
+fn a_film_that_cannot_leave_its_window_brings_it_to_the_front() {
+    let mut browser = Browser::new();
+    let there = browser.window_id();
+    let tab = browser.open("https://film.example/");
+    media(&mut browser, tab, Some(film(true)));
+    watch_from_another_window(&mut browser, tab);
+    assert_eq!(in_player(&browser), None);
+    assert_eq!(browser.window_id(), there);
 }
