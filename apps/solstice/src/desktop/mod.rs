@@ -1,6 +1,7 @@
 //! The browser on a real desktop: events of winit in, windows out.
 
 mod graphics;
+mod guest;
 mod host;
 mod icon;
 mod window;
@@ -10,6 +11,7 @@ pub(crate) use icon::icon;
 
 use crate::host::{System, SystemClock, WindowInput};
 use crate::shell::Shell;
+use guest::Guest;
 use host::Desktop;
 use solstice_domain::ids::WindowId;
 use solstice_platform::{AccessibilityRequest, WindowControls as _};
@@ -91,6 +93,8 @@ impl Application {
             let news = dropped.map(WindowInput::Input).chain(native.take_news(now));
             self.desktop.news.extend(news.map(|input| (*id, input)));
         }
+        let landed = self.desktop.guest.landed(&self.desktop.windows);
+        self.desktop.news.extend(landed);
         while let Some((id, input)) = self.desktop.news.pop_front() {
             self.tell(event_loop, id, input);
         }
@@ -136,6 +140,7 @@ impl ApplicationHandler<Signal> for Application {
         let Some(start) = self.start.take() else {
             return;
         };
+        self.desktop.guest = Guest::new(event_loop, &self.desktop.signals);
         match start(&mut self.desktop.on(event_loop)) {
             Ok(shell) => self.shell = Some(shell),
             Err(error) => {

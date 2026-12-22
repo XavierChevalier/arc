@@ -56,7 +56,9 @@ what that loop listens to, and wakes ours up.
 On Linux, Chromium is always told which display server to use, and it is the one of X11, through
 Xwayland in a Wayland session. Wayland gives the clipboard to the window that has the keyboard, and
 pages have no window. `platform` carries what they copy and paste between X11 and the desktop
-(`linux/page_clipboard`). Our own windows are those of winit, on Wayland where there is one.
+(`linux/page_clipboard`). Our own windows are those of winit, on Wayland where there is one. What
+winit leaves out there, dropped files, is asked for on its own connection (`linux/wayland`), and
+read at each turn of the loop.
 
 Chromium paints a page at most as often as the fastest screen shows pictures, and a window is not
 drawn twice for one picture of its screen.

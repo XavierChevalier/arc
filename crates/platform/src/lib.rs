@@ -36,7 +36,10 @@ pub use input::{
 };
 pub use installed_browsers::installed_browsers;
 #[cfg(target_os = "linux")]
-pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter, has_x11};
+pub use linux::{
+    DroppedFiles, PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter, WaylandGuest,
+    has_x11,
+};
 pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{

@@ -2,6 +2,7 @@
 
 use super::Signal;
 use super::graphics::Graphics;
+use super::guest::Guest;
 use super::window::{DesktopWindow, Presence, create};
 use crate::host::{Host, HostError, Painted, System, SystemClock, WindowInput};
 use solstice_application::effect::WindowRequest;
@@ -30,10 +31,11 @@ pub(super) struct Desktop {
     /// What to tell the loop once it is done with the current event.
     pub(super) news: VecDeque<(WindowId, WindowInput)>,
     pub(super) has_quit: bool,
+    pub(super) guest: Guest,
     system: System,
     dialogs: Dialogs,
     graphics: Option<Graphics>,
-    signals: EventLoopProxy<Signal>,
+    pub(super) signals: EventLoopProxy<Signal>,
     icon: Option<Vec<u8>>,
 }
 
@@ -60,6 +62,7 @@ impl Desktop {
             windows: BTreeMap::new(),
             news: VecDeque::new(),
             has_quit: false,
+            guest: Guest::default(),
             system,
             dialogs,
             graphics: None,

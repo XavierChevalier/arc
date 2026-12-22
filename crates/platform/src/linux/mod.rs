@@ -11,12 +11,14 @@ mod preferences;
 mod printing;
 mod programs;
 mod proxies;
+mod wayland;
 
 pub use desktop::SystemDesktop;
 pub use notifications::SystemNotifier;
 pub use preferences::PreferencesWatcher;
 pub use printing::SystemPrinter;
 pub(crate) use proxies::DesktopProxies;
+pub use wayland::{DroppedFiles, WaylandGuest};
 
 /// Whether a display server of X11 answers. Wayland sessions usually start one when asked.
 pub fn has_x11() -> bool {
