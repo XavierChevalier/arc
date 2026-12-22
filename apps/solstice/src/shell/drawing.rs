@@ -4,6 +4,7 @@ use super::Shell;
 use super::view::WindowView;
 use crate::host::{Host, Painted};
 use solstice_application::Command;
+use solstice_application::event::WindowEvent;
 use solstice_domain::ids::WindowId;
 use solstice_ui::accesskit::TreeUpdate;
 use solstice_ui::{Frame, Viewport};
@@ -15,10 +16,13 @@ impl Shell {
         let Some(view) = self.windows.get_mut(&id) else {
             return;
         };
-        view.frame_requested = false;
+        view.frame_requested = None;
         view.postponed = None;
         if view.is_covered {
             return;
+        }
+        if std::mem::take(&mut view.is_unseen) {
+            self.tell_core(host, id, WindowEvent::Covered(false));
         }
         // Whatever moved since the frame was asked for shows in it.
         self.tell_move(host, id);
@@ -52,12 +56,17 @@ impl Shell {
     }
 
     fn paint(&mut self, host: &mut dyn Host, id: WindowId) {
+        let scale = self
+            .core
+            .state()
+            .window(id)
+            .map_or(1.0, |window| window.scale);
         let Some(view) = self.windows.get_mut(&id).filter(|view| view.is_unpainted) else {
             return;
         };
-        let scene = self.pages.with_menus(&view.scene);
+        let scene = self.pages.compose(&view.scene, &view.surfaces, scale);
         match host.paint(id, &scene, &self.fonts) {
-            Painted::Shown => view.is_unpainted = false,
+            Painted::Shown => view.was_drawn(host.time()),
             Painted::Later => view.postpone(host.time()),
             Painted::Reset => self.start_over(),
         }
@@ -79,10 +88,27 @@ impl Shell {
     pub(super) fn request_frames(&mut self, host: &mut dyn Host) {
         let now = host.time();
         for (id, view) in &mut self.windows {
-            if !view.frame_requested && view.wants_frame(now) {
-                view.frame_requested = true;
+            if view.wants_frame(now) {
+                view.frame_requested = Some(now);
                 host.request_frame(*id);
             }
+        }
+    }
+
+    /// Pages of windows nobody sees must not work for nothing, and not every system tells which
+    /// windows those are.
+    pub(super) fn notice_unseen(&mut self, host: &mut dyn Host) {
+        let now = host.time();
+        let forgotten = self.windows.iter_mut();
+        let forgotten = forgotten.filter(|(_, view)| view.is_forgotten(now));
+        let forgotten: Vec<_> = forgotten
+            .map(|(id, view)| {
+                view.is_unseen = true;
+                *id
+            })
+            .collect();
+        for id in forgotten {
+            self.tell_core(host, id, WindowEvent::Covered(true));
         }
     }
 

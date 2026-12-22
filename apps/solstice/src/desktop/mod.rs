@@ -85,8 +85,7 @@ impl Application {
         let now = self.desktop.clock.time();
         for (id, native) in &mut self.desktop.windows {
             let dropped = native.translator.finish().map(WindowInput::Input);
-            let placed = native.take_placement(now).map(WindowInput::Placed);
-            let news = dropped.into_iter().chain(placed);
+            let news = dropped.into_iter().chain(native.take_news(now));
             self.desktop.news.extend(news.map(|input| (*id, input)));
         }
         while let Some((id, input)) = self.desktop.news.pop_front() {
@@ -181,7 +180,7 @@ impl ApplicationHandler<Signal> for Application {
                 self.resized(event_loop, id);
                 self.window_changed(id, now);
             }
-            WindowEvent::Moved(_) => self.window_changed(id, now),
+            WindowEvent::Moved(_) | WindowEvent::Focused(false) => self.window_changed(id, now),
             WindowEvent::Focused(true) => self.desktop.focused(id),
             WindowEvent::Occluded(covered) => {
                 self.tell(event_loop, id, WindowInput::Covered(covered));

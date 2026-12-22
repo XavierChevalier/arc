@@ -90,6 +90,10 @@ pub enum WindowInput {
     CloseRequested,
     /// Nobody can see the window; nothing has to be drawn until it is uncovered.
     Covered(bool),
+    /// How many pictures per second its screen shows.
+    Refresh {
+        hertz: f64,
+    },
     Accessibility(AccessibilityRequest),
 }
 
@@ -122,10 +126,17 @@ pub trait Printer {
 pub trait Engine: WebEngine {
     /// Judges the requests of every page from now on.
     fn set_filter(&mut self, filter: Arc<dyn RequestFilter>);
+
+    /// The most pictures per second a page has to paint.
+    fn set_frame_rate(&mut self, per_second: u32);
 }
 
 impl Engine for CefEngine {
     fn set_filter(&mut self, filter: Arc<dyn RequestFilter>) {
         self.set_request_filter(Some(filter));
+    }
+
+    fn set_frame_rate(&mut self, per_second: u32) {
+        self.paint_at(per_second);
     }
 }

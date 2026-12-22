@@ -4,6 +4,7 @@ use solstice_application::ports::engine::{FrameLayer, FrameSink, PageFrame};
 use solstice_domain::geometry::Rect as PageRect;
 use solstice_domain::ids::TabId;
 use solstice_render::{Pictures, PixelRect, Pixels};
+use solstice_ui::SurfacePlacement;
 use solstice_ui::scene::{Command, Corners, Picture, Rect, Scene, TextureId};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -28,6 +29,8 @@ pub(super) struct PagePictures {
     open: BTreeSet<TabId>,
     /// Asked to close; Chromium may still paint them.
     closing: BTreeSet<TabId>,
+    /// How large the picture of each page is, in pixels.
+    sizes: BTreeMap<TabId, [u32; 2]>,
     /// The drop-downs shown over pages, in the coordinates of their page.
     menus: BTreeMap<TabId, PageRect>,
     fresh: BTreeSet<TabId>,
@@ -76,6 +79,7 @@ impl PagePictures {
     fn forget(&mut self, tab: TabId, textures: Option<&mut Pictures>) {
         self.hidden.retain(|other| *other != tab);
         self.menus.remove(&tab);
+        self.sizes.remove(&tab);
         self.fresh.remove(&tab);
         if let Some(textures) = textures {
             textures.remove(page_texture(tab));
@@ -103,15 +107,33 @@ impl PagePictures {
         }
     }
 
-    /// The scene with the open drop-downs, each right above its page.
-    pub(super) fn with_menus<'a>(&self, scene: &'a Scene) -> Cow<'a, Scene> {
-        if self.menus.is_empty() {
+    /// The scene with the pages as they are, and the open drop-downs, each right above its page.
+    pub(super) fn compose<'a>(
+        &self,
+        scene: &'a Scene,
+        places: &[SurfacePlacement],
+        scale: f32,
+    ) -> Cow<'a, Scene> {
+        let parts: Vec<_> = places
+            .iter()
+            .filter_map(|place| Some((place, self.part(place, scale)?)))
+            .collect();
+        if self.menus.is_empty() && parts.is_empty() {
             return Cow::Borrowed(scene);
         }
         let mut commands = Vec::with_capacity(scene.commands.len() + self.menus.len());
         for command in &scene.commands {
+            let mut command = command.clone();
+            // A page may also be shown reduced, elsewhere than in its place.
+            if let Command::Picture(page) = &mut command
+                && let Some((_, part)) = parts.iter().find(|(place, _)| {
+                    page.texture == TextureId::Page(place.surface) && page.rect == place.rect
+                })
+            {
+                page.source = *part;
+            }
             commands.push(command.clone());
-            if let Command::Picture(page) = command
+            if let Command::Picture(page) = &command
                 && let TextureId::Page(tab) = page.texture
                 && let Some(menu) = self.menus.get(&TabId(tab))
             {
@@ -131,6 +153,26 @@ impl PagePictures {
         }
         Cow::Owned(Scene { commands })
     }
+
+    /// The part of its picture a page shows, if it is not the whole of it.
+    fn part(&self, place: &SurfacePlacement, scale: f32) -> Option<Rect> {
+        let picture = self.sizes.get(&TabId(place.surface))?;
+        part(*picture, &place.rect, scale)
+    }
+}
+
+/// When its place takes another size, a page needs a moment to paint itself again. Until then its
+/// picture is not stretched, which would make its text swell and shrink: it stays where it is, and
+/// is cut or goes on with its last pixels.
+fn part(picture: [u32; 2], place: &Rect, scale: f32) -> Option<Rect> {
+    let [width, height] = picture.map(|side| side as f32);
+    let wanted = [place.width * scale, place.height * scale];
+    // A place seldom is a whole number of pixels.
+    let fits = (wanted[0] - width).abs() < 1.0 && (wanted[1] - height).abs() < 1.0;
+    let shares = [wanted[0] / width, wanted[1] / height];
+    // The window went to a screen with smaller or larger pixels: the page itself is the same.
+    let is_rescaled = (shares[0] / shares[1] - 1.0).abs() < 0.01 && (shares[0] - 1.0).abs() > 0.1;
+    (!fits && !is_rescaled).then(|| Rect::new(0.0, 0.0, shares[0], shares[1]))
 }
 
 /// Receives the frames of Chromium.
@@ -165,6 +207,10 @@ impl FrameSink for Painter<'_> {
         let damage: Vec<_> = frame.damage.iter().map(damaged).collect();
         match textures.update(texture, &pixels, &damage) {
             Ok(()) => {
+                if frame.layer == FrameLayer::View {
+                    let size = [frame.width, frame.height];
+                    self.pages.sizes.insert(tab, size);
+                }
                 self.pages.fresh.insert(tab);
             }
             Err(error) => tracing::error!(%error, "a page cannot be shown"),
@@ -232,7 +278,7 @@ mod tests {
         let scene = Scene {
             commands: vec![page(TabId(3)), page(TAB), Command::Pop],
         };
-        let drawn = pages.with_menus(&scene);
+        let drawn = pages.compose(&scene, &[], 1.0);
         let Command::Picture(menu) = &drawn.commands[2] else {
             panic!("no drop-down: {drawn:?}");
         };
@@ -247,7 +293,25 @@ mod tests {
 
         let mut painter = pages.painter(Some(screen.renderer().pictures()));
         painter.paint(frame(TAB, FrameLayer::Popup(None)));
-        assert_eq!(pages.with_menus(&scene).commands.len(), 3);
+        assert_eq!(pages.compose(&scene, &[], 1.0).commands.len(), 3);
+    }
+
+    #[test]
+    fn a_page_that_has_not_the_size_of_its_place_yet_is_not_stretched() {
+        let place = Rect::new(100.0, 10.0, 500.0, 400.0);
+        assert_eq!(part([1_000, 800], &place, 2.0), None);
+        assert_eq!(part([500, 400], &place, 1.0), None);
+        let smaller = part([400, 400], &place, 1.0);
+        assert_eq!(smaller, Some(Rect::new(0.0, 0.0, 1.25, 1.0)));
+        let larger = part([500, 800], &place, 1.0);
+        assert_eq!(larger, Some(Rect::new(0.0, 0.0, 1.0, 0.5)));
+    }
+
+    #[test]
+    fn a_page_that_comes_from_another_screen_is_scaled_until_it_is_painted_again() {
+        let place = Rect::new(100.0, 10.0, 500.5, 400.0);
+        assert_eq!(part([1_001, 800], &place, 1.0), None);
+        assert_eq!(part([501, 400], &place, 1.5), None);
     }
 
     #[test]

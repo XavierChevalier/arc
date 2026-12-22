@@ -10,6 +10,12 @@ use solstice_ui::{Fonts, SurfacePlacement, TextInputArea, Time, Ui, Wake};
 
 /// How long to wait when the system has nothing to draw on.
 const PATIENCE: f64 = 100.0;
+/// A system that gives no frame for this long has nobody to show it to.
+const UNSEEN: f64 = 1_000.0;
+/// The part of the time between two pictures of the screen to let go by before drawing again.
+/// Sooner, the system would hold the whole loop until the screen has taken the previous one; later,
+/// a picture could be missed.
+const BREATH: f64 = 0.75;
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -28,9 +34,15 @@ pub(super) struct WindowView {
     pub(super) wake: Wake,
     /// When to try again, after the system had nothing to draw on.
     pub(super) postponed: Option<Time>,
-    /// Nobody can see the window.
+    /// Nobody can see the window, says the system.
     pub(super) is_covered: bool,
-    pub(super) frame_requested: bool,
+    /// Nobody seems to: the system does not give the frame it was asked for.
+    pub(super) is_unseen: bool,
+    pub(super) frame_requested: Option<Time>,
+    /// Between two pictures of the screen, in milliseconds. Zero when nobody told.
+    pub(super) interval: f64,
+    /// Before this moment, the screen has no use for another picture.
+    free_at: Option<Time>,
     pub(super) surfaces: Vec<SurfacePlacement>,
     pub(super) text_input: Option<TextInputArea>,
     pub(super) cursor: Cursor,
@@ -74,7 +86,10 @@ impl WindowView {
             wake: Wake::Idle,
             postponed: None,
             is_covered: false,
-            frame_requested: false,
+            is_unseen: false,
+            frame_requested: None,
+            interval: 0.0,
+            free_at: None,
             surfaces: Vec::new(),
             text_input: None,
             cursor: Cursor::Default,
@@ -114,14 +129,44 @@ impl WindowView {
         } else if let Some(at) = self.postponed {
             Wake::At(at)
         } else if self.is_old || self.is_unpainted {
-            Wake::Now
+            self.once_free(Wake::Now)
         } else {
-            self.wake
+            self.once_free(self.wake)
+        }
+    }
+
+    fn once_free(&self, wake: Wake) -> Wake {
+        match (wake, self.free_at) {
+            (Wake::Now, Some(free)) => Wake::At(free),
+            (Wake::At(at), Some(free)) if at < free => Wake::At(free),
+            _ => wake,
+        }
+    }
+
+    /// When the loop has something to do for this window.
+    pub(super) fn next_turn(&self) -> Wake {
+        match self.frame_requested {
+            // The system calls when the time has come.
+            Some(_) if self.is_covered || self.is_unseen => Wake::Idle,
+            Some(asked) => Wake::At(asked + UNSEEN),
+            None => self.next(),
         }
     }
 
     pub(super) fn wants_frame(&self, now: Time) -> bool {
-        is_past(self.next(), now)
+        self.frame_requested.is_none() && is_past(self.next(), now)
+    }
+
+    /// Whether the system has just proved, by its silence, that nobody sees the window.
+    pub(super) fn is_forgotten(&self, now: Time) -> bool {
+        let is_late = |asked: Time| asked + UNSEEN <= now;
+        !self.is_covered && !self.is_unseen && self.frame_requested.is_some_and(is_late)
+    }
+
+    /// A picture was given to the screen.
+    pub(super) fn was_drawn(&mut self, now: Time) {
+        self.is_unpainted = false;
+        self.free_at = (self.interval > 0.0).then(|| now + self.interval * BREATH);
     }
 
     pub(super) fn postpone(&mut self, now: Time) {

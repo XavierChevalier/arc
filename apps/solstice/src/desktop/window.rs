@@ -1,6 +1,7 @@
 //! A window of the system, and what winit does not remember about it.
 
 use super::Signal;
+use crate::host::WindowInput;
 use solstice_application::ports::system::WindowPlacement;
 use solstice_application::state::WindowKind;
 use solstice_domain::geometry::Size;
@@ -186,9 +187,24 @@ impl DesktopWindow {
         self.rests_at = Some(now + REST);
     }
 
-    /// Where the window is, once it stopped moving.
-    pub(super) fn take_placement(&mut self, now: Time) -> Option<WindowPlacement> {
-        self.rests_at.take_if(|at| *at <= now)?;
-        self.placements.observe(&self.window)
+    /// What there is to say about the window, once it stopped moving.
+    pub(super) fn take_news(&mut self, now: Time) -> Vec<WindowInput> {
+        if self.rests_at.take_if(|at| *at <= now).is_none() {
+            return Vec::new();
+        }
+        let placed = self.placements.observe(&self.window);
+        let placed = placed.map(WindowInput::Placed);
+        // X11 does not tell that a minimized window is out of sight, but tells when it is back.
+        let is_minimized = cfg!(target_os = "linux") && self.window.is_minimized() == Some(true);
+        let covered = is_minimized.then_some(WindowInput::Covered(true));
+        let news = placed.into_iter().chain(self.refresh()).chain(covered);
+        news.collect()
+    }
+
+    /// The rate of the screen it is on.
+    pub(super) fn refresh(&self) -> Option<WindowInput> {
+        let millihertz = self.window.current_monitor()?.refresh_rate_millihertz()?;
+        let hertz = f64::from(millihertz) / 1_000.0;
+        Some(WindowInput::Refresh { hertz })
     }
 }

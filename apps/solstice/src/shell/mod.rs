@@ -159,6 +159,7 @@ impl Shell {
     /// by [`Self::next_turn`].
     pub fn turn(&mut self, host: &mut dyn Host) {
         self.tell_moves(host);
+        self.notice_unseen(host);
         while let Ok(event) = host.system().events.try_recv() {
             self.hear_system(host, event);
         }
@@ -179,13 +180,13 @@ impl Shell {
 
     /// When to call [`Self::turn`] if nothing happens before.
     pub fn next_turn(&self) -> Wake {
-        let windows = self.windows.values().filter(|view| !view.frame_requested);
+        let windows = self.windows.values();
         windows
-            .map(WindowView::next)
+            .map(WindowView::next_turn)
             .fold(self.schedule.next(self.pages.any()), Wake::or_sooner)
     }
 
-    /// The engine wants to work at this moment. The last wish counts.
+    /// The engine wants to work at this moment, whatever it asked before.
     pub fn engine_wants(&mut self, at: Time) {
         self.schedule.engine_wants(at);
     }
@@ -298,6 +299,9 @@ impl Shell {
             for view in self.windows.values_mut().filter(|view| view.shows(tab)) {
                 view.is_unpainted = true;
             }
+        }
+        if !events.is_empty() {
+            self.schedule.stir_engine();
         }
         for event in events {
             self.hear_engine(host, event);

@@ -36,6 +36,8 @@ pub(crate) struct Script {
     pub(crate) composition: Option<Rect>,
     pub(crate) pumps: usize,
     pub(crate) filters: usize,
+    /// Pictures per second asked of pages.
+    pub(crate) frame_rate: u32,
 }
 
 /// A plain picture of a page.
@@ -91,6 +93,10 @@ impl WebEngine for ScriptedEngine {
 impl Engine for ScriptedEngine {
     fn set_filter(&mut self, _filter: Arc<dyn RequestFilter>) {
         self.0.borrow_mut().filters += 1;
+    }
+
+    fn set_frame_rate(&mut self, per_second: u32) {
+        self.0.borrow_mut().frame_rate = per_second;
     }
 }
 
