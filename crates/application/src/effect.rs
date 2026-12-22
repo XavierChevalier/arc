@@ -86,7 +86,8 @@ pub enum HistoryRequest {
     },
 }
 
-/// Every change is followed by `VaultChanged`, every failure by `VaultRefused`.
+/// Every change is followed by `VaultChanged`, every failure by `VaultRefused`. A vault that cannot
+/// be read answers with its state, whatever it was asked.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VaultRequest {
     /// Asks for the state and the list.

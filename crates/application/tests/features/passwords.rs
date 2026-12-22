@@ -8,6 +8,7 @@
 
 mod forms;
 mod list;
+mod unreadable;
 
 use solstice_application::effect::VaultRequest;
 use solstice_application::event::StorageEvent;

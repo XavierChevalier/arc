@@ -124,6 +124,11 @@ words! {
     confirm_reset_passwords => "Forget every password?" | "Oublier tous les mots de passe\u{a0}?";
     confirm_reset_passwords_hint => "The key that protects them is lost, so they can no longer be read. Starting over makes room for new ones." | "La clé qui les protège est perdue\u{a0}: ils ne peuvent plus être lus. Repartir de zéro permettra d’en enregistrer de nouveaux.";
     confirm_reset_passwords_action => "Forget passwords" | "Oublier les mots de passe";
+    confirm_set_passwords_aside => "Start without your passwords?" | "Repartir sans vos mots de passe\u{a0}?";
+    confirm_set_passwords_aside_hint =>
+        "Solstice makes a new, empty file for them. The one that cannot be opened is kept under another name."
+        | "Solstice crée un nouveau fichier, vide. Celui qui ne s’ouvre pas est gardé sous un autre nom.";
+    confirm_set_passwords_aside_action => "Start afresh" | "Repartir de zéro";
     confirm_quit => "Quit now?" | "Quitter maintenant\u{a0}?";
     confirm_quit_one => "A download is not finished. It will stop." | "Un téléchargement n’est pas terminé. Il s’arrêtera.";
     confirm_quit_downloads(count: usize) => "{count} downloads are not finished. They will stop." | "{count} téléchargements ne sont pas terminés. Ils s’arrêteront.";

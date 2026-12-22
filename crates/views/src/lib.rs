@@ -5,6 +5,7 @@
 //! where a page goes is up to [`State::layout`]. Colours come from the palette of the space, words
 //! from [`Words`].
 
+mod accounts;
 mod boards;
 mod command_bar;
 mod frame;

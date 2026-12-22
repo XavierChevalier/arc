@@ -1,7 +1,7 @@
 //! The vault: what opens it, and what is said when it stays shut.
 
 use super::*;
-use solstice_application::ports::storage::VaultError;
+use solstice_application::ports::storage::{StorageError, VaultError};
 
 const PASSPHRASE: &str = "seven boats at dawn";
 
@@ -97,4 +97,73 @@ fn a_vault_whose_key_is_gone_can_only_start_afresh() {
     let mut screen = screen(section(VaultState::KeyLost, false));
     screen.click(button("Erase and start afresh…"));
     assert_eq!(sent(&screen), [PasswordCommand::Reset.into()]);
+}
+
+fn unreadable(error: StorageError) -> Browser {
+    section(VaultState::Unreadable(error), true)
+}
+
+fn damaged() -> Browser {
+    unreadable(StorageError::Damaged("passwords.db".into()))
+}
+
+/// Whoever trusted the keychain never chose one.
+#[test]
+fn a_vault_that_cannot_be_opened_says_why_and_asks_for_no_passphrase() {
+    let name = || "passwords.db".to_owned();
+    let reasons = [
+        (StorageError::Damaged(name()), "“passwords.db” is damaged"),
+        (StorageError::TooRecent(name()), "newer version of Solstice"),
+        (
+            StorageError::AccessDenied(name()),
+            "who may read and change",
+        ),
+        (StorageError::DiskFull, "Make some room"),
+        (
+            StorageError::Failed("it is on fire".into()),
+            "it is on fire",
+        ),
+    ];
+    for (error, words) in reasons {
+        let screen = screen(unreadable(error));
+        assert!(screen.exists("Your passwords cannot be opened"), "{words}");
+        assert!(screen.dump().contains(words), "{}", screen.dump());
+        assert!(!screen.exists(passphrase()), "{words}");
+    }
+}
+
+#[test]
+fn a_vault_that_cannot_be_opened_can_be_tried_again() {
+    let mut screen = screen(damaged());
+    screen.click(button("Try again"));
+    assert_eq!(sent(&screen), [PasswordCommand::TryAgain.into()]);
+}
+
+#[test]
+fn a_vault_that_cannot_be_opened_can_start_afresh_once_the_user_knows_what_becomes_of_the_file() {
+    let mut screen = screen(damaged());
+    screen.click(button("Start afresh…"));
+    assert!(screen.exists(role(Role::Dialog).named("Start without your passwords?")));
+    assert!(screen.dump().contains("kept under another name"));
+    screen.click(button("Start afresh"));
+    let sent = sent(&screen);
+    assert_eq!(
+        sent,
+        [PasswordCommand::Reset.into(), Command::Confirm(true)]
+    );
+}
+
+/// The new file would not fit on it.
+#[test]
+fn on_a_full_disk_there_is_no_starting_afresh() {
+    let screen = screen(unreadable(StorageError::DiskFull));
+    assert!(screen.exists(button("Try again")));
+    assert!(!screen.exists(button("Start afresh…")));
+}
+
+#[test]
+fn a_vault_that_cannot_be_opened_looks_like_its_reference() {
+    let mut browser = damaged();
+    in_french(&mut browser);
+    assert_golden("screens/passwords-unreadable", &section_of_card(browser));
 }

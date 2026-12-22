@@ -8,11 +8,11 @@ use solstice_application::ports::storage::{
     VaultState, Visit,
 };
 use solstice_domain::geometry::Size;
-use solstice_domain::ids::ProfileId;
+use solstice_domain::ids::{CredentialId, ProfileId};
 use solstice_domain::time::Timestamp;
 use solstice_platform::UserFolders;
 use solstice_storage::{FileAssets, MemoryKeyStore, SqliteHistory, Vault};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
@@ -77,11 +77,24 @@ fn safe(store: Option<MemoryKeyStore>) -> (Safe, Receiver<Answer>, TempDir) {
     let (answers, received) = answers();
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("passwords.db");
+    let place = path.clone();
     let open = move || match &store {
-        Some(store) => Vault::open(&path, store.clone()),
+        Some(store) => Vault::open(&place, store.clone()),
         None => Err(StorageError::Failed("no disk".into())),
     };
-    (Safe::new(open, answers).unwrap(), received, directory)
+    let safe = Safe::new(path, open, answers).unwrap();
+    (safe, received, directory)
+}
+
+/// What the vault says of itself, and whose passwords it lists.
+fn content(answers: &Receiver<Answer>) -> (VaultState, Vec<String>) {
+    match next(answers) {
+        StorageEvent::VaultChanged { state, credentials } => {
+            let names = credentials.into_iter().map(|known| known.username);
+            (state, names.collect())
+        }
+        other => panic!("not a content: {other:?}"),
+    }
 }
 
 fn credential(profile: ProfileId) -> NewCredential {
@@ -138,36 +151,104 @@ fn a_vault_that_does_not_open_says_so_at_every_request() {
     let (safe, received, _directory) = safe(None);
     for _ in 0..2 {
         safe.request(VaultRequest::Refresh, Vec::new());
-        assert!(matches!(
-            next(&received),
-            StorageEvent::VaultRefused(VaultError::Storage(_))
-        ));
+        let (state, _) = content(&received);
+        assert!(matches!(state, VaultState::Unreadable(_)), "{state:?}");
     }
+}
+
+#[test]
+fn a_request_to_an_open_vault_that_fails_is_a_refusal() {
+    let (safe, received, _directory) = safe(Some(MemoryKeyStore::default()));
+    let delete = VaultRequest::Delete(CredentialId(404));
+    safe.request(delete, Vec::new());
+    assert_eq!(
+        next(&received),
+        StorageEvent::VaultRefused(VaultError::NotFound)
+    );
+}
+
+#[test]
+fn a_vault_that_cannot_be_opened_can_start_afresh_and_its_file_is_kept() {
+    let (safe, received, directory) = safe(Some(MemoryKeyStore::default()));
+    let file = directory.path().join("passwords.db");
+    std::fs::write(&file, vec![b'x'; 8_192]).unwrap();
+    let profiles = vec![ProfileId(1)];
+    safe.request(VaultRequest::Refresh, profiles.clone());
+    let name = "passwords.db".to_owned();
+    let damaged = VaultState::Unreadable(StorageError::Damaged(name));
+    assert_eq!(content(&received), (damaged, Vec::new()));
+
+    safe.request(VaultRequest::Reset, profiles.clone());
+    assert_eq!(content(&received), (VaultState::Ready, Vec::new()));
+    let store = VaultRequest::Store(credential(ProfileId(1)));
+    safe.request(store, profiles);
+    let saved = (VaultState::Ready, vec!["ada".to_owned()]);
+    assert_eq!(content(&received), saved);
+    let kept = std::fs::read(directory.path().join("passwords.db.unreadable"));
+    assert_eq!(kept.unwrap(), vec![b'x'; 8_192]);
+}
+
+/// A new file would not fit on it either.
+#[test]
+fn a_full_disk_does_not_send_the_passwords_aside() {
+    let (answers, received) = answers();
+    let directory = tempfile::tempdir().unwrap();
+    let file = directory.path().join("passwords.db");
+    std::fs::write(&file, "every password").unwrap();
+    let open = || Err(StorageError::DiskFull);
+    let safe = Safe::new(file.clone(), open, answers).unwrap();
+    safe.request(VaultRequest::Reset, Vec::new());
+    let full = VaultState::Unreadable(StorageError::DiskFull);
+    assert_eq!(content(&received), (full, Vec::new()));
+    assert_eq!(std::fs::read(file).unwrap(), b"every password");
+}
+
+/// Writes a vault with one password, and gives what is in its file.
+fn saved_vault(file: &Path, store: &MemoryKeyStore) -> Vec<u8> {
+    let mut vault = Vault::open(file, store.clone()).unwrap();
+    vault.store(&credential(ProfileId(1))).unwrap();
+    drop(vault);
+    std::fs::read(file).unwrap()
+}
+
+/// The first page tells which tables there are: without the others, the file still opens.
+fn damage(file: &Path, mut bytes: Vec<u8>) {
+    const PAGE: usize = 4_096;
+    bytes[PAGE..].fill(7);
+    std::fs::write(file, bytes).unwrap();
 }
 
 /// An empty list would tell the user that every password is gone.
 #[test]
 fn passwords_that_cannot_be_read_are_a_failure_and_not_an_empty_list() {
-    /// The first page tells which tables there are: without the others, the file still opens.
-    const PAGE: usize = 4_096;
-    let directory = tempfile::tempdir().unwrap();
+    let store = MemoryKeyStore::default();
+    let (safe, received, directory) = safe(Some(store.clone()));
     let file = directory.path().join("passwords.db");
-    let mut vault = Vault::open(&file, MemoryKeyStore::default()).unwrap();
-    vault.store(&credential(ProfileId(1))).unwrap();
-    drop(vault);
-    let mut bytes = std::fs::read(&file).unwrap();
-    bytes[PAGE..].fill(7);
-    std::fs::write(&file, bytes).unwrap();
-
-    let (answers, received) = answers();
-    let open = move || Vault::open(&file, MemoryKeyStore::default());
-    let safe = Safe::new(open, answers).unwrap();
+    damage(&file, saved_vault(&file, &store));
     safe.request(VaultRequest::Refresh, vec![ProfileId(1)]);
-    let answer = next(&received);
-    assert!(
-        matches!(answer, StorageEvent::VaultRefused(VaultError::Storage(_))),
-        "{answer:?}"
-    );
+    let (state, _) = content(&received);
+    assert!(matches!(state, VaultState::Unreadable(_)), "{state:?}");
+
+    safe.request(VaultRequest::Reset, vec![ProfileId(1)]);
+    assert_eq!(content(&received), (VaultState::Ready, Vec::new()));
+}
+
+#[test]
+fn a_vault_put_back_from_a_copy_opens_when_it_is_tried_again() {
+    let store = MemoryKeyStore::default();
+    let (safe, received, directory) = safe(Some(store.clone()));
+    let file = directory.path().join("passwords.db");
+    let copy = saved_vault(&file, &store);
+    damage(&file, copy.clone());
+    safe.request(VaultRequest::Refresh, vec![ProfileId(1)]);
+    let (state, _) = content(&received);
+    assert!(matches!(state, VaultState::Unreadable(_)), "{state:?}");
+
+    std::fs::remove_file(&file).unwrap();
+    std::fs::write(&file, copy).unwrap();
+    safe.request(VaultRequest::Refresh, vec![ProfileId(1)]);
+    let found = (VaultState::Ready, vec!["ada".to_owned()]);
+    assert_eq!(content(&received), found);
 }
 
 struct Office {

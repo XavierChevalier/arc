@@ -85,8 +85,8 @@ pub struct Vault {
     /// Logins compared with what the vault holds.
     compared: BTreeMap<TabId, Login>,
     saving: Option<Saving>,
-    /// A new passphrase was sent to the vault.
-    changes_passphrase: bool,
+    /// Whether a passphrase will open the vault, once it has done what it was just asked.
+    passphrase_to_come: Option<bool>,
 }
 
 impl Default for Vault {
@@ -104,7 +104,7 @@ impl Default for Vault {
             hides_at: None,
             compared: BTreeMap::new(),
             saving: None,
-            changes_passphrase: false,
+            passphrase_to_come: None,
         }
     }
 }
@@ -137,7 +137,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
         C::ChoosePassphrase => vault.choose_passphrase(),
         C::SetPassphrase(passphrase) => {
             vault.passphrase.problem = None;
-            vault.changes_passphrase = true;
+            vault.passphrase_to_come = Some(true);
             ctx.effect(Effect::Vault(VaultRequest::SetPassphrase(passphrase)));
         }
         C::ShowPassphrase(is_readable) => vault.passphrase.is_readable = is_readable,
@@ -160,8 +160,17 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
             ctx.state.never_save.remove(profile, &origin);
             ctx.effect(Effect::ForgetPrevious(DocumentKey::NeverSavePasswords));
         }
-        C::Reset => ctx.confirm(Question::ResetPasswords, C::ResetAnyway),
-        C::ResetAnyway => ctx.effect(Effect::Vault(VaultRequest::Reset)),
+        C::Reset => {
+            let question = match vault.state {
+                VaultState::Unreadable(_) => Question::SetPasswordsAside,
+                _ => Question::ResetPasswords,
+            };
+            ctx.confirm(question, C::ResetAnyway);
+        }
+        C::ResetAnyway => {
+            vault.passphrase_to_come = Some(false);
+            ctx.effect(Effect::Vault(VaultRequest::Reset));
+        }
     }
 }
 
@@ -229,26 +238,35 @@ pub(crate) fn changed(
     credentials: Vec<CredentialSummary>,
 ) {
     let vault = &mut ctx.state.vault;
-    let opened = vault.state != VaultState::Ready && state == VaultState::Ready;
-    vault.state = state;
+    let is_ready = state == VaultState::Ready;
+    let opened = vault.state != VaultState::Ready && is_ready;
+    let passphrase_to_come = vault.passphrase_to_come.take();
     vault.credentials = credentials;
     vault.has_passphrase = match state {
         // Only a passphrase locks a vault.
         VaultState::Locked => true,
-        VaultState::Ready => vault.has_passphrase || vault.changes_passphrase,
+        VaultState::Ready => passphrase_to_come.unwrap_or(vault.has_passphrase),
+        // The same as before, for all anyone knows.
+        VaultState::Unreadable(_) => vault.has_passphrase,
         VaultState::NoKeychain | VaultState::KeyLost => false,
     };
-    if opened || vault.changes_passphrase {
+    if opened || passphrase_to_come.is_some() {
         vault.forget_passphrase();
     }
-    vault.changes_passphrase = false;
     let is_known = |id| vault.credentials.iter().any(|known| known.id == id);
     let still_there = vault.revealed.as_ref().is_some_and(|(id, _)| is_known(*id));
-    if state != VaultState::Ready || vault.revealed.is_some() && !still_there {
+    if !is_ready || vault.revealed.is_some() && !still_there {
         vault.hide();
     }
-    if state != VaultState::Locked {
-        saving::settle(ctx);
+    vault.state = state;
+    match &vault.state {
+        VaultState::Locked => {}
+        VaultState::Unreadable(error) => {
+            let problem = Problem::VaultOnDisk(error.clone());
+            vault.forget_requests();
+            show_vault(ctx, problem);
+        }
+        _ => saving::settle(ctx),
     }
     if opened {
         forms::fill_waiting(ctx);
@@ -257,9 +275,8 @@ pub(crate) fn changed(
 
 pub(crate) fn refused(ctx: &mut Context<'_>, error: &VaultError) {
     let vault = &mut ctx.state.vault;
-    vault.changes_passphrase = false;
-    vault.compared.clear();
-    vault.forget_sent();
+    vault.passphrase_to_come = None;
+    vault.forget_requests();
     match error {
         VaultError::WrongPassphrase => {
             vault.passphrase.problem = Some(PassphraseProblem::Wrong);

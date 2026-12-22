@@ -91,6 +91,11 @@ fn asked(words: Words, question: &Question) -> Asked {
             words.confirm_reset_passwords_hint(),
             words.confirm_reset_passwords_action(),
         ),
+        Question::SetPasswordsAside => (
+            words.confirm_set_passwords_aside(),
+            words.confirm_set_passwords_aside_hint(),
+            words.confirm_set_passwords_aside_action(),
+        ),
         Question::QuitDuringDownloads { count } => (
             words.confirm_quit(),
             match count {

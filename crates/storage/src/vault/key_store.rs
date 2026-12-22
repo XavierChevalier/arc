@@ -1,8 +1,14 @@
 //! Where the key of the vault is kept between sessions.
 
 use super::key::Key;
+#[cfg(target_os = "macos")]
+use apple_native_keyring_store::keychain::Store;
+use keyring_core::api::CredentialStoreApi;
+use keyring_core::{Entry, Error};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
+#[cfg(target_os = "linux")]
+use zbus_secret_service_keyring_store::Store;
 use zeroize::Zeroizing;
 
 /// As users see it in the keychain of their system.
@@ -21,12 +27,17 @@ pub trait KeyStore: Send {
 }
 
 /// macOS Keychain, or the Secret Service on Linux (`gnome-keyring`, `kwallet`…).
+///
+/// It is looked for at each call. The keyring of a desktop may start after us, or start again, and
+/// a connection made before would never work. Calls are rare: the vault remembers its key.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SystemKeychain;
 
 impl SystemKeychain {
-    fn entry(vault: &str) -> Result<keyring::v1::Entry, KeyStoreError> {
-        keyring::v1::Entry::new(SERVICE, vault).map_err(|error| failure(&error))
+    fn entry(vault: &str) -> Result<Entry, KeyStoreError> {
+        Store::new()
+            .and_then(|store| store.build(SERVICE, vault, None))
+            .map_err(|error| failure(&error))
     }
 }
 
@@ -36,7 +47,7 @@ impl KeyStore for SystemKeychain {
             Ok(bytes) => Key::from_bytes(&bytes)
                 .map(Some)
                 .ok_or_else(|| KeyStoreError("the stored key is malformed".into())),
-            Err(keyring::v1::Error::NoEntry) => Ok(None),
+            Err(Error::NoEntry) => Ok(None),
             Err(error) => Err(failure(&error)),
         }
     }
@@ -49,13 +60,13 @@ impl KeyStore for SystemKeychain {
 
     fn delete(&self, vault: &str) -> Result<(), KeyStoreError> {
         match Self::entry(vault)?.delete_credential() {
-            Ok(()) | Err(keyring::v1::Error::NoEntry) => Ok(()),
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
             Err(error) => Err(failure(&error)),
         }
     }
 }
 
-fn failure(error: &keyring::v1::Error) -> KeyStoreError {
+fn failure(error: &Error) -> KeyStoreError {
     // Some variants carry the secret itself: only the message goes further.
     KeyStoreError(error.to_string())
 }

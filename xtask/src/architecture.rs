@@ -101,7 +101,9 @@ const OWNED: &[(&str, &[&str])] = &[
     ("wgpu", &["solstice-render", "solstice"]),
     ("winit", &["solstice-platform", "solstice"]),
     ("rusqlite", &["solstice-storage"]),
-    ("keyring", &["solstice-storage"]),
+    ("keyring-core", &["solstice-storage"]),
+    ("apple-native-keyring-store", &["solstice-storage"]),
+    ("zbus-secret-service-keyring-store", &["solstice-storage"]),
     ("ureq", &["solstice-platform"]),
 ];
 

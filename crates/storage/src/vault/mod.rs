@@ -21,7 +21,7 @@ use solstice_application::ports::storage::{
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::ids::{CredentialId, ProfileId};
 use solstice_domain::time::Timestamp;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const MIGRATIONS: [&str; 1] = [include_str!("schema.sql")];
 const SHORTEST_PASSPHRASE: usize = 8;
@@ -80,6 +80,13 @@ impl Vault {
             key_store: Box::new(key_store),
             key: None,
         })
+    }
+
+    /// Makes room for a new vault where one cannot be used. The file keeps its content under
+    /// another name, and its key stays in the keychain: someone may still repair it. The vault
+    /// must be closed.
+    pub fn set_aside(path: &Path) {
+        database::set_aside(path, "unreadable");
     }
 
     fn describe(&self, failure: Failure) -> VaultError {
@@ -243,19 +250,18 @@ impl Vault {
 
 impl PasswordVault for Vault {
     fn state(&mut self) -> VaultState {
-        match self.existing_key() {
+        let refused = match self.existing_key() {
             Ok(key) => {
                 self.key = key;
-                VaultState::Ready
+                return VaultState::Ready;
             }
-            Err(Failure::Vault(VaultError::Locked)) => VaultState::Locked,
-            Err(Failure::Vault(VaultError::KeyLost)) => VaultState::KeyLost,
-            Err(Failure::Vault(VaultError::NoKeychain)) => VaultState::NoKeychain,
-            Err(failure) => {
-                let error = self.describe(failure);
-                tracing::warn!(%error, "the vault cannot be read");
-                VaultState::NoKeychain
-            }
+            Err(failure) => self.describe(failure),
+        };
+        match refused {
+            VaultError::KeyLost => VaultState::KeyLost,
+            VaultError::NoKeychain => VaultState::NoKeychain,
+            VaultError::Storage(error) => VaultState::Unreadable(error),
+            _ => VaultState::Locked,
         }
     }
 

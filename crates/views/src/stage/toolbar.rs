@@ -2,6 +2,7 @@
 
 use super::{connection, frames, lettering, zoom};
 use crate::Element;
+use crate::accounts::Accounts;
 use crate::frame::toolbar_has_system_buttons;
 use crate::view::View;
 use solstice_application::Command;
@@ -161,6 +162,7 @@ fn address(view: &View<'_>, tab: Option<TabId>, is_mini: bool) -> Element {
         .when(is_mini, |pill| pill.max_width(560.0))
         .children(tab.and_then(|tab| about_site(view, tab)))
         .child(field)
+        .children(tab.and_then(|tab| accounts(view, tab)))
         .children(
             tab.and_then(|tab| zoom::badge(view, tab))
                 .map(|it| it.margin_right(5.0)),
@@ -204,6 +206,15 @@ fn about_site(view: &View<'_>, tab: TabId) -> Option<Element> {
         .expanded(open)
         .on_click(SiteCommand::TogglePanel.into());
     Some(about)
+}
+
+fn accounts(view: &View<'_>, tab: TabId) -> Option<Element> {
+    let accounts = Accounts::of(view, tab)?;
+    let saved = icon_button(view.tokens(), "key", view.words.account_saved())
+        .width(28.0)
+        .height(26.0)
+        .margin_right(2.0);
+    Some(accounts.under(view, saved))
 }
 
 /// Moves the page of a mini window to a space: the usual one at once, the others from a menu.

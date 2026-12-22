@@ -6,6 +6,7 @@ use crate::library::parts::empty;
 use crate::settings::parts::Words;
 use crate::view::View;
 use solstice_application::features::passwords::PasswordCommand;
+use solstice_application::ports::storage::StorageError;
 use solstice_ui::controls::{ButtonLook, button};
 use solstice_ui::prelude::*;
 
@@ -52,13 +53,7 @@ pub(super) fn no_keychain(view: &View<'_>) -> Element {
 
 pub(super) fn key_lost(view: &View<'_>) -> Element {
     let words = view.words;
-    let erase = button(
-        view.tokens(),
-        ButtonLook::Danger,
-        words.vault_start_afresh(),
-    )
-    .key("erase")
-    .on_click(PasswordCommand::Reset.into());
+    let erase = start_over(view, words.vault_start_afresh());
     notice(
         view,
         "key",
@@ -66,6 +61,29 @@ pub(super) fn key_lost(view: &View<'_>) -> Element {
         words.vault_key_lost_note(),
     )
     .child(actions(try_again(view), Some(erase)))
+}
+
+/// Nobody knows what protects a vault that cannot be read: asking for a passphrase would send the
+/// user looking for one that may never have existed.
+pub(super) fn unreadable(view: &View<'_>, error: &StorageError) -> Element {
+    let words = view.words;
+    let note = match error {
+        StorageError::Damaged(file) => words.vault_damaged(file),
+        StorageError::TooRecent(file) => words.vault_too_recent(file),
+        StorageError::AccessDenied(file) => words.vault_access_denied(file),
+        StorageError::DiskFull => words.vault_disk_full(),
+        StorageError::Failed(reason) => words.vault_disk_failed(reason),
+    };
+    // A new file would not fit on the disk either.
+    let has_room = *error != StorageError::DiskFull;
+    let leave = has_room.then(|| start_over(view, words.vault_leave_file()));
+    notice(view, "warning", words.vault_unreadable(), note).child(actions(try_again(view), leave))
+}
+
+fn start_over(view: &View<'_>, label: Words) -> Element {
+    button(view.tokens(), ButtonLook::Danger, label)
+        .key("afresh")
+        .on_click(PasswordCommand::Reset.into())
 }
 
 fn notice(view: &View<'_>, picto: &'static str, title: Words, note: Words) -> Element {

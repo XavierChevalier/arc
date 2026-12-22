@@ -138,7 +138,11 @@ impl Shell {
             menus: Vec::new(),
             documents: outfit.data.documents,
             records,
-            safe: Safe::new(outfit.open_vault, answers.clone())?,
+            safe: Safe::new(
+                outfit.directories.passwords(),
+                outfit.open_vault,
+                answers.clone(),
+            )?,
             files: Files::new(
                 assets()?,
                 outfit.folders,

@@ -46,7 +46,11 @@ adblock = { version = "0.13", default-features = false, features = ["embedded-do
 base64 = "0.23"
 sha2 = "0.11"
 rusqlite = { version = "0.44", features = ["bundled"] }
-keyring = "4"
+# The keychains themselves. The crate `keyring`, which gathers them, connects once per process: a
+# keyring that starts after the browser would never be found.
+keyring-core = "1"
+apple-native-keyring-store = { version = "1", features = ["keychain"] }
+zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
 arboard = "3"
 rfd = "0.18"
 ureq = "3"
