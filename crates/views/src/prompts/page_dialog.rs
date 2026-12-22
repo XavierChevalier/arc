@@ -26,7 +26,9 @@ pub(super) struct Speech<'a> {
 pub(super) fn view(view: &View<'_>, prompt: &Prompt, speech: &Speech<'_>) -> Element {
     let words = view.words;
     let tokens = &view.look.on_panel();
-    let mut sheet = Sheet::new(view, prompt, "globe", words.ask_site_says(speech.site));
+    let sheet = Sheet::new(view, prompt, "globe", words.ask_site_says(speech.site));
+    // The way out of a page that never stops asking.
+    let mut sheet = sheet.aside(words.ask_silence(), Answer::RefuseAlways);
     let message = page_text::plain(speech.message, LETTERS);
     if !message.is_empty() {
         let height = LINES * tokens.fonts.body.line_height;

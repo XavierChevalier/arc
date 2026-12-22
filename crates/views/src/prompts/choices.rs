@@ -41,16 +41,15 @@ pub(super) fn save_password(
         (words.ask_save_password(), words.ask_save_action())
     };
     let sheet = Sheet::new(view, prompt, "key", title);
-    let never = sheet.button(
-        ButtonLook::Quiet,
-        words.ask_save_never(),
-        Answer::RefuseAlways,
-    );
     let later = sheet.button(ButtonLook::Plain, words.ask_refuse_once(), Answer::Refuse);
     let save = sheet.button(ButtonLook::Primary, action, Answer::Accept);
     let hint = lettering::muted(view.tokens(), words.ask_save_password_hint());
     let sheet = sheet.body(account(view, site, username)).body(hint);
-    let sheet = if update { sheet } else { sheet.action(never) };
+    let sheet = if update {
+        sheet
+    } else {
+        sheet.aside(words.ask_save_never(), Answer::RefuseAlways)
+    };
     sheet.action(later).action(save).floating()
 }
 
@@ -86,11 +85,6 @@ pub(super) fn open_application(
     let words = view.words;
     let tokens = view.tokens();
     let sheet = Sheet::new(view, prompt, "external", words.ask_open_application());
-    let always = sheet.button(
-        ButtonLook::Quiet,
-        words.ask_open_always(),
-        Answer::AcceptAlways,
-    );
     let later = sheet.button(ButtonLook::Plain, words.ask_refuse_once(), Answer::Refuse);
     let open = sheet.button(ButtonLook::Plain, words.ask_open_action(), Answer::Accept);
     let hint = lettering::muted(tokens, words.ask_open_application_hint(site));
@@ -99,7 +93,7 @@ pub(super) fn open_application(
     sheet
         .body(hint)
         .body(quoted(view, address))
-        .action(always)
+        .aside(words.ask_open_always(), Answer::AcceptAlways)
         .action(open)
         .action(later.autofocus())
         .floating()

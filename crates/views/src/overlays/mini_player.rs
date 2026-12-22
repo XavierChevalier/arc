@@ -1,12 +1,14 @@
 //! The video of a tab in a corner of the window, while its page is out of sight.
 
 use crate::Element;
+use crate::prompts::page_text;
 use crate::stage::{frames, lettering, names};
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::media::{MiniPlayer, MiniPlayerCommand};
 use solstice_domain::geometry::Rect as Area;
+use solstice_domain::ids::TabId;
 use solstice_domain::layout::{Corner, MINI_PLAYER_MAX, MINI_PLAYER_MIN};
 use solstice_ui::controls::{icon_button, panel};
 use solstice_ui::motion;
@@ -16,6 +18,8 @@ const RADIUS: f32 = 14.0;
 const GRIP: f32 = 22.0;
 /// What an arrow key adds to the width.
 const STEP: f32 = 20.0;
+/// Letters of what plays, which the page writes as it likes.
+const LETTERS: usize = 120;
 
 /// What the pointer carries while the player is moved. Nothing takes it: it is let go.
 #[derive(Clone)]
@@ -28,7 +32,7 @@ pub(crate) fn view(view: &View<'_>) -> Option<Element> {
     }
     let area = view.state.mini_player_rect()?;
     let colors = view.tokens().colors;
-    let title = names::title_of(view, player.tab);
+    let title = title(view, player.tab);
     let video = picture(TextureId::Page(player.tab.0));
     let frame = column()
         .key(("mini-player", player.tab.0))
@@ -63,6 +67,14 @@ pub(crate) fn view(view: &View<'_>) -> Option<Element> {
         .child(controls(view, player, title))
         .child(grip(view, player, area));
     Some(frames::placed(frame, area))
+}
+
+/// What plays, when the page tells: its title often says more about the site.
+fn title(view: &View<'_>, tab: TabId) -> String {
+    let page = view.state.page(tab);
+    let told = page.and_then(|page| page.page.media.as_ref()?.label());
+    let told = told.map(|label| page_text::plain_line(&label, LETTERS));
+    told.unwrap_or_else(|| names::title_of(view, tab))
 }
 
 fn controls(view: &View<'_>, player: &MiniPlayer, title: String) -> Element {
@@ -159,11 +171,12 @@ fn grip(view: &View<'_>, player: &MiniPlayer, area: Area) -> Element {
             Cursor::ResizeDiagonalUp
         })
         .on_drag(move |drag| {
-            let x = drag.position.x;
+            // The pointer holds the middle of the grip, not the very corner.
+            let held = GRIP / 2.0 + drag.position.x;
             resized(if is_left {
-                x - area.x
+                held - area.x
             } else {
-                area.right() - x
+                area.right() + GRIP - held
             })
         })
         .on_key(wide, resized(area.width + STEP))

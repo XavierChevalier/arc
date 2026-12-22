@@ -66,8 +66,14 @@ impl<M: Clone + 'static> Ui<M> {
         let before = std::mem::replace(&mut self.interaction.hovered, path);
         let after = self.interaction.hovered.clone();
         let pressed = self.interaction.press.map(|press| press.id);
+        // Its time stops, or starts again, at the next frame.
+        let expires = |node: &Node<M>| {
+            let handlers = node.handlers.as_ref();
+            handlers.is_some_and(|handlers| handlers.expiry.is_some())
+        };
         let reacts = |node: &Node<M>| {
             node.flags.hover_group
+                || expires(node)
                 || node.sensitivity.contains(State::Hovered)
                 || (pressed == Some(node.id) && node.sensitivity.contains(State::Pressed))
         };

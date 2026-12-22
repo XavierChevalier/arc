@@ -1,6 +1,6 @@
 //! What a page says of itself: loading, links, tooltips.
 
-use super::situations::{STORY, on_page, reading};
+use super::situations::{STORY, on_page, on_stage, reading};
 use crate::support::screen;
 use solstice_domain::ids::TabId;
 use solstice_testkit::browser::Browser;
@@ -18,7 +18,7 @@ fn loading(progress: f32) -> (Browser, TabId) {
 
 #[test]
 fn the_loading_bar_shows_only_while_the_page_loads() {
-    let bar = role(Role::ProgressIndicator);
+    let bar = on_stage(role(Role::ProgressIndicator));
     assert!(!screen(reading().0).exists(&bar));
     let (browser, tab) = loading(0.3);
     let mut screen = screen(browser);
@@ -39,7 +39,7 @@ fn the_loading_bar_goes_forward_smoothly_and_never_looks_finished() {
         screen.set(|browser| on_page(browser, tab, |page| page.progress = progress));
         for _ in 0..12 {
             screen.advance(16.0);
-            let bar = screen.bounds(key("loading"));
+            let bar = screen.bounds(on_stage(key("loading")));
             let reached = bar.x + bar.width;
             assert!(
                 reached >= before - 0.5,
@@ -49,8 +49,8 @@ fn the_loading_bar_goes_forward_smoothly_and_never_looks_finished() {
             before = reached;
         }
     }
-    screen.settle();
-    let bar = screen.bounds(key("loading"));
+    screen.advance(5_000.0);
+    let bar = screen.bounds(on_stage(key("loading")));
     assert!(bar.x + bar.width < end);
 }
 
@@ -59,8 +59,8 @@ fn an_absurd_progress_is_no_trouble() {
     for progress in [f32::NAN, f32::INFINITY, -3.0, 12.0] {
         let (browser, _) = loading(progress);
         let mut screen = screen(browser);
-        screen.settle();
-        let bar = screen.bounds(key("loading"));
+        screen.advance(5_000.0);
+        let bar = screen.bounds(on_stage(key("loading")));
         assert!(bar.x.is_finite() && bar.width > 0.0);
     }
 }

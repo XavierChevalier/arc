@@ -1,6 +1,6 @@
 //! Questions with something to type.
 
-use super::{REQUEST, answers, asked, title};
+use super::{REQUEST, asked, behind, given, on_enter, on_escape, title};
 use crate::stage::situations::{ask, open, reading};
 use crate::support::{Screen, screen};
 use solstice_application::features::prompts::{Answer, PageQuestion};
@@ -8,7 +8,7 @@ use solstice_application::ports::engine::{DialogKind, Secret};
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{button, role};
 
-fn sign_in(realm: &str, proxy: bool) -> PageQuestion {
+pub(super) fn sign_in(realm: &str, proxy: bool) -> PageQuestion {
     PageQuestion::Authentication {
         request: REQUEST,
         host: "router.example.com".into(),
@@ -30,21 +30,23 @@ fn warned(screen: &Screen) -> bool {
 
 #[test]
 fn signing_in_sends_what_was_typed() {
-    let (mut screen, id) = asked(sign_in("Router", false));
-    assert_eq!(title(&screen), "Sign in to router.example.com");
-    screen.type_text("ada");
-    screen.press_key(Key::Tab);
-    screen.type_text("open sesame");
-    assert!(
-        screen.messages().is_empty(),
-        "nothing leaves before the end"
-    );
-    screen.press_key(Key::Enter);
-    let expected = answers(id, [login("ada", "open sesame")]);
-    assert_eq!(screen.messages(), expected);
-    screen.click(button("Sign in"));
-    assert_eq!(screen.messages().len(), 2, "the button does the same");
-    assert_eq!(screen.messages()[1], screen.messages()[0]);
+    let ways: [fn(&mut Screen); 2] = [
+        |screen| {
+            screen.press_key(Key::Enter);
+        },
+        |screen| screen.click(button("Sign in")),
+    ];
+    for send in ways {
+        let sent = given(sign_in("Router", false), |screen| {
+            assert_eq!(title(screen), "Sign in to router.example.com");
+            screen.type_text("ada");
+            screen.press_key(Key::Tab);
+            screen.type_text("open sesame");
+            assert!(screen.messages().is_empty(), "nothing leaves before");
+            send(screen);
+        });
+        assert_eq!(sent, login("ada", "open sesame"));
+    }
 }
 
 #[test]
@@ -57,12 +59,8 @@ fn a_password_shows_as_dots() {
 
 #[test]
 fn signing_in_can_be_given_up() {
-    let (mut screen, id) = asked(sign_in("Router", false));
-    screen.type_text("ada");
-    screen.click(button("Cancel"));
-    screen.press_key(Key::Escape);
-    let refused = answers(id, [Answer::Refuse, Answer::Refuse]);
-    assert_eq!(screen.messages(), refused);
+    assert_eq!(behind(sign_in("Router", false), "Cancel"), Answer::Refuse);
+    assert_eq!(on_escape(sign_in("Router", false)), Answer::Refuse);
 }
 
 #[test]
@@ -99,18 +97,19 @@ fn an_exposed_connection_is_told_before_a_password_is_typed() {
 
 #[test]
 fn a_page_receives_the_text_it_asked_for() {
-    let (mut screen, id) = asked(PageQuestion::Dialog {
+    let question = || PageQuestion::Dialog {
         request: REQUEST,
         kind: DialogKind::Prompt,
         origin: "https://example.com".into(),
         message: "What is your name?".into(),
         default_text: "Nobody".into(),
-    });
-    screen.press_key(Key::Enter);
-    screen.type_text("Ada");
-    screen.click(button("OK"));
-    screen.click(button("Cancel"));
+    };
     let text = |text: &str| Answer::Text(text.into());
-    let expected = answers(id, [text("Nobody"), text("Ada"), Answer::Refuse]);
-    assert_eq!(screen.messages(), expected);
+    assert_eq!(on_enter(question()), text("Nobody"));
+    let typed = given(question(), |screen| {
+        screen.type_text("Ada");
+        screen.click(button("OK"));
+    });
+    assert_eq!(typed, text("Ada"));
+    assert_eq!(behind(question(), "Cancel"), Answer::Refuse);
 }

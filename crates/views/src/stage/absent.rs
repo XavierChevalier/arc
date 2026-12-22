@@ -1,17 +1,21 @@
-//! What a pane shows when its page is not there: put aside, in another window, unreachable, or
-//! gone.
+//! What a pane shows when its page is not there: in another window, unreachable, or gone.
 
 use super::{lettering, trouble};
 use crate::Element;
+use crate::prompts::page_text;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
-use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_domain::ids::TabId;
+use solstice_domain::omnibox::CommandBarMode;
 use solstice_ui::controls::{ButtonLook, button};
 use solstice_ui::prelude::*;
 use std::borrow::Cow;
+
+/// Letters of an address that leads nowhere: it may hold a whole program.
+const LETTERS: usize = 120;
 
 /// A few words in the middle of a pane, and what to do about it.
 pub(super) struct Notice {
@@ -42,7 +46,7 @@ pub(super) fn instead_of(view: &View<'_>, tab: TabId) -> Option<Element> {
         return Some(show(view, "elsewhere", notice, actions));
     }
     let Some(live) = view.state.page(tab) else {
-        return Some(asleep(view, tab));
+        return Some(unreadable(view, tab));
     };
     let retry = Command::Page(
         tab,
@@ -69,16 +73,20 @@ pub(super) fn instead_of(view: &View<'_>, tab: TabId) -> Option<Element> {
     ))
 }
 
-fn asleep(view: &View<'_>, tab: TabId) -> Element {
+/// The pages on screen always load: one that did not has an address that no page can have, saved
+/// by hand, imported or received.
+fn unreadable(view: &View<'_>, tab: TabId) -> Element {
+    let address = view.state.address(tab).unwrap_or_default();
     let notice = Notice {
-        icon: "moon",
-        title: view.words.tab_asleep(),
-        hint: view.words.tab_asleep_hint(),
-        code: None,
+        icon: "compass",
+        title: view.words.trouble_address(),
+        hint: view.words.tab_unreadable_hint(),
+        code: Some(page_text::plain_line(address, LETTERS)),
     };
-    let wake = action(view, ButtonLook::Primary, view.words.tab_wake());
-    let wake = wake.on_click(TabCommand::Activate(tab.into()).into());
-    show(view, "asleep", notice, [wake])
+    let edit = CommandBarCommand::Open(CommandBarMode::EditAddress);
+    let edit =
+        action(view, ButtonLook::Primary, view.words.page_edit_address()).on_click(edit.into());
+    show(view, "unreadable", notice, [edit])
 }
 
 fn action(view: &View<'_>, look: ButtonLook, words: Cow<'static, str>) -> Element {
@@ -106,7 +114,10 @@ fn show(
         .color(colors.text)
         .text_align(TextAlign::Center)
         .heading(1);
-    let hint = lettering::muted(tokens, notice.hint).text_align(TextAlign::Center);
+    // Narrower than the title: two even lines read better than one and a word.
+    let hint = lettering::muted(tokens, notice.hint)
+        .text_align(TextAlign::Center)
+        .max_width(340.0);
     let code = notice.code.map(|code| {
         let code = lettering::code(tokens, code).text_align(TextAlign::Center);
         code.opacity(0.75).margin_top(4.0)

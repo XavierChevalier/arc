@@ -85,7 +85,7 @@ words! {
     switcher_title => "Recent tabs" | "Onglets récents";
 
     // Mini player.
-    player_named(title: &str) => "Mini player: {title}" | "Mini-lecteur : {title}";
+    player_named(title: &str) => "Mini player: {title}" | "Mini-lecteur\u{a0}: {title}";
     player_play => "Play" | "Lecture";
     player_pause => "Pause" | "Pause";
     player_return => "Back to the tab" | "Revenir à l’onglet";
@@ -96,38 +96,38 @@ words! {
 words! {
     // Confirmations.
     confirm_cancel => "Cancel" | "Annuler";
-    confirm_delete_space(name: &str) => "Delete the space {name}?" | "Supprimer l’espace {name} ?";
+    confirm_delete_space(name: &str) => "Delete the space {name}?" | "Supprimer l’espace {name}\u{a0}?";
     confirm_delete_space_empty => "It has no tab left. This cannot be undone." | "Il ne contient plus aucun onglet. Cette action est définitive.";
     confirm_delete_space_one => "Its tab goes to the archive." | "Son onglet ira dans les archives.";
     confirm_delete_space_tabs(count: usize) => "Its {count} tabs go to the archive." | "Ses {count} onglets iront dans les archives.";
     confirm_delete_space_action => "Delete space" | "Supprimer l’espace";
-    confirm_delete_profile(name: &str) => "Delete the profile {name}?" | "Supprimer le profil {name} ?";
+    confirm_delete_profile(name: &str) => "Delete the profile {name}?" | "Supprimer le profil {name}\u{a0}?";
     confirm_delete_profile_hint => "Its cookies, its passwords and its favourites go with it. This cannot be undone." | "Ses cookies, ses mots de passe et ses favoris disparaîtront avec lui. Cette action est définitive.";
     confirm_delete_profile_action => "Delete profile" | "Supprimer le profil";
-    confirm_delete_folder(name: &str) => "Delete the folder {name}?" | "Supprimer le dossier {name} ?";
+    confirm_delete_folder(name: &str) => "Delete the folder {name}?" | "Supprimer le dossier {name}\u{a0}?";
     confirm_delete_folder_empty => "It is empty." | "Il est vide.";
     confirm_delete_folder_one => "Its tab goes to the archive." | "Son onglet ira dans les archives.";
     confirm_delete_folder_tabs(count: usize) => "Its {count} tabs go to the archive." | "Ses {count} onglets iront dans les archives.";
     confirm_delete_folder_action => "Delete folder" | "Supprimer le dossier";
-    confirm_clear_archive => "Empty the archive?" | "Vider les archives ?";
+    confirm_clear_archive => "Empty the archive?" | "Vider les archives\u{a0}?";
     confirm_clear_archive_hint => "The tabs it holds cannot be opened again from there." | "Vous ne pourrez plus rouvrir les onglets qui s’y trouvent.";
     confirm_clear_archive_action => "Empty archive" | "Vider les archives";
-    confirm_clear_data => "Clear browsing data?" | "Effacer les données de navigation ?";
-    confirm_clear_data_hint => "Sites will forget you: you will have to sign in again. This cannot be undone." | "Les sites vous oublieront : il faudra vous y reconnecter. Cette action est définitive.";
+    confirm_clear_data => "Clear browsing data?" | "Effacer les données de navigation\u{a0}?";
+    confirm_clear_data_hint => "Sites will forget you: you will have to sign in again. This cannot be undone." | "Les sites vous oublieront\u{a0}: il faudra vous y reconnecter. Cette action est définitive.";
     confirm_clear_data_action => "Clear data" | "Effacer les données";
-    confirm_delete_board(name: &str) => "Delete the board {name}?" | "Supprimer le tableau {name} ?";
+    confirm_delete_board(name: &str) => "Delete the board {name}?" | "Supprimer le tableau {name}\u{a0}?";
     confirm_delete_board_hint => "Everything on it is lost. This cannot be undone." | "Tout ce qu’il contient sera perdu. Cette action est définitive.";
     confirm_delete_board_action => "Delete board" | "Supprimer le tableau";
-    confirm_delete_note(name: &str) => "Delete the note {name}?" | "Supprimer la note {name} ?";
+    confirm_delete_note(name: &str) => "Delete the note {name}?" | "Supprimer la note {name}\u{a0}?";
     confirm_delete_note_hint => "This cannot be undone." | "Cette action est définitive.";
     confirm_delete_note_action => "Delete note" | "Supprimer la note";
-    confirm_open_file(name: &str) => "Open {name}?" | "Ouvrir {name} ?";
+    confirm_open_file(name: &str) => "Open {name}?" | "Ouvrir {name}\u{a0}?";
     confirm_open_file_hint => "A file of this kind can change your computer. Open it only if you know where it comes from." | "Un fichier de ce type peut modifier votre ordinateur. Ne l’ouvrez que si vous savez d’où il vient.";
     confirm_open_file_action => "Open anyway" | "Ouvrir quand même";
-    confirm_reset_passwords => "Forget every password?" | "Oublier tous les mots de passe ?";
-    confirm_reset_passwords_hint => "The key that protects them is lost, so they can no longer be read. Starting over makes room for new ones." | "La clé qui les protège est perdue : ils ne peuvent plus être lus. Repartir de zéro permettra d’en enregistrer de nouveaux.";
+    confirm_reset_passwords => "Forget every password?" | "Oublier tous les mots de passe\u{a0}?";
+    confirm_reset_passwords_hint => "The key that protects them is lost, so they can no longer be read. Starting over makes room for new ones." | "La clé qui les protège est perdue\u{a0}: ils ne peuvent plus être lus. Repartir de zéro permettra d’en enregistrer de nouveaux.";
     confirm_reset_passwords_action => "Forget passwords" | "Oublier les mots de passe";
-    confirm_quit => "Quit now?" | "Quitter maintenant ?";
+    confirm_quit => "Quit now?" | "Quitter maintenant\u{a0}?";
     confirm_quit_one => "A download is not finished. It will stop." | "Un téléchargement n’est pas terminé. Il s’arrêtera.";
     confirm_quit_downloads(count: usize) => "{count} downloads are not finished. They will stop." | "{count} téléchargements ne sont pas terminés. Ils s’arrêteront.";
     confirm_quit_action => "Quit" | "Quitter";

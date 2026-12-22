@@ -23,6 +23,8 @@ type Written = Cow<'static, str>;
 
 const WIDTH: f32 = 320.0;
 const INSET: f32 = 8.0;
+/// Every line of the panel starts with a picture of this size: their words line up.
+const PICTO: f32 = 18.0;
 /// Under the menus the panel may open.
 const LAYER: i16 = 800;
 
@@ -56,8 +58,11 @@ pub(crate) fn view(view: &View<'_>) -> Option<Element> {
         .focus_trap()
         .on_escape(close.clone())
         .child(header(view, tab, name))
-        .child(safety(view, security))
-        .children(protection(view, &site))
+        .child(
+            column()
+                .child(safety(view, security))
+                .children(protection(view, &site)),
+        )
         .children(permissions::view(view, &site))
         .child(separator(view.tokens()))
         .child(actions(view, &site));
@@ -95,7 +100,7 @@ fn header(view: &View<'_>, tab: TabId, name: String) -> Element {
         .gap(10.0)
         .padding_x(8.0)
         .padding_top(6.0)
-        .child(names::favicon(view, tab, 20.0))
+        .child(names::favicon(view, tab, PICTO))
         .child(
             lettering::title(view.tokens(), name)
                 .heading(1)
@@ -132,7 +137,7 @@ fn block(
     hint: Written,
 ) -> Element {
     let tokens = view.tokens();
-    let picto = icon(name).square(18.0).color(color).decorative();
+    let picto = icon(name).square(PICTO).color(color).decorative();
     let words = column()
         .fill_space()
         .child(lettering::body(tokens, title).weight(500))
@@ -141,7 +146,6 @@ fn block(
         .align(Align::Start)
         .gap(10.0)
         .padding(8.0)
-        .padding_left(9.0)
         .radius(tokens.shapes.control_radius)
         .child(picto)
         .child(words)
@@ -205,7 +209,7 @@ fn action(view: &View<'_>, name: &'static str, words: Written, command: Command)
         .height(32.0)
         .shrink(0.0)
         .gap(10.0)
-        .padding_x(9.0)
+        .padding_x(8.0)
         .radius(tokens.shapes.control_radius)
         .transition(motion::TOUCH)
         .when_hovered(|s| s.fill(colors.hover))
@@ -214,7 +218,7 @@ fn action(view: &View<'_>, name: &'static str, words: Written, command: Command)
         .on_click(command)
         .child(
             icon(name)
-                .square(18.0)
+                .square(PICTO)
                 .color(colors.text_muted)
                 .decorative(),
         )

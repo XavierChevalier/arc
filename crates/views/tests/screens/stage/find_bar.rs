@@ -15,7 +15,6 @@ fn searching(query: &str, current: u32, total: u32) -> Screen {
             query: query.into(),
             current,
             total,
-            ..FindState::default()
         });
     });
     screen(browser)

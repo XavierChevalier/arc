@@ -138,12 +138,19 @@ fn emblem(view: &View<'_>, tab: &Tab, internal: Option<InternalPage>) -> Emblem 
     if let Some(picture) = picture {
         return Emblem::Favicon(picture.texture);
     }
-    let host = host_of(&tab.url).map(|host| display_host(&host));
-    let initial = host.and_then(|host| host.chars().find(|c| c.is_alphanumeric()));
-    match initial {
-        Some(initial) => Emblem::Initial(initial.to_uppercase().next().unwrap_or(initial)),
-        None => Emblem::Icon("globe"),
-    }
+    initial(&tab.url).map_or(Emblem::Icon("globe"), Emblem::Initial)
+}
+
+/// The first letter of the name of a site.
+fn initial(url: &str) -> Option<char> {
+    let host = display_host(&host_of(url)?);
+    let initial = host.chars().find(|c| c.is_alphanumeric())?;
+    initial.to_uppercase().next()
+}
+
+/// What stands for a site without a picture, in the other places that show tabs.
+pub(crate) fn initial_tile(tokens: &Tokens, url: &str, side: f32) -> Option<Element> {
+    Some(drawing(tokens, Emblem::Initial(initial(url)?), side))
 }
 
 fn drawing(tokens: &Tokens, emblem: Emblem, side: f32) -> Element {

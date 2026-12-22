@@ -1,5 +1,7 @@
 //! The menu that a page opens at the pointer.
 
+#![expect(clippy::panic, reason = "a test that goes wrong should stop at once")]
+
 use super::situations::{on_page, on_window, reading, two_panes};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
@@ -49,10 +51,19 @@ fn items(screen: &Screen) -> Vec<String> {
     items.into_iter().map(|item| item.name).collect()
 }
 
-/// Chooses the item, and says what that sends.
-fn choose(screen: &mut Screen, item: &str) -> Command {
+/// Opens the menu, chooses the item, and says what that asks. The menu closes at each choice.
+fn choose(target: &ContextTarget, item: &str) -> Command {
+    let (mut screen, _) = menu(target.clone());
     screen.click(role(Role::MenuItem).named(item));
     screen.take_messages().remove(0)
+}
+
+/// The same, for what is asked of the page itself.
+fn asked(target: &ContextTarget, item: &str) -> PageCommand {
+    match choose(target, item) {
+        Command::Page(_, command) => command,
+        other => panic!("not for the page: {other:?}"),
+    }
 }
 
 #[test]
@@ -74,7 +85,8 @@ fn it_stays_in_the_window() {
 
 #[test]
 fn an_empty_place_offers_what_concerns_the_page() {
-    let (mut screen, tab) = menu(at(10.0, 10.0));
+    let place = at(10.0, 10.0);
+    let (screen, tab) = menu(place.clone());
     let page = |command| Command::Page(tab, command);
     let expected = [
         (
@@ -91,7 +103,7 @@ fn an_empty_place_offers_what_concerns_the_page() {
         ("Inspect", page(PageCommand::ToggleDevTools)),
     ];
     for (item, command) in expected {
-        assert_eq!(choose(&mut screen, item), command, "{item}");
+        assert_eq!(choose(&place, item), command, "{item}");
     }
     let nothing_there = ["Copy", "Copy link", "Save picture", "Paste"];
     let offered = items(&screen);
@@ -115,10 +127,9 @@ fn going_back_is_offered_when_there_is_somewhere_to_go() {
 #[test]
 fn a_link_opens_wherever_one_likes() {
     let url = "https://tram.example/";
-    let (mut screen, tab) = menu(link(url));
     let to = |disposition| {
         let url = url.into();
-        Command::Page(tab, PageCommand::OpenLink { url, disposition })
+        PageCommand::OpenLink { url, disposition }
     };
     let expected = [
         ("Open in a new tab", to(Disposition::NewTab)),
@@ -126,18 +137,13 @@ fn a_link_opens_wherever_one_likes() {
         ("Preview", to(Disposition::Preview)),
         ("Open side by side", to(Disposition::Split)),
         ("Open in a mini window", to(Disposition::MiniWindow)),
-        (
-            "Download linked file",
-            Command::Page(tab, PageCommand::Download(url.into())),
-        ),
-        (
-            "Copy link",
-            Command::Page(tab, PageCommand::CopyText(url.into())),
-        ),
+        ("Download linked file", PageCommand::Download(url.into())),
+        ("Copy link", PageCommand::CopyText(url.into())),
     ];
     for (item, command) in expected {
-        assert_eq!(choose(&mut screen, item), command, "{item}");
+        assert_eq!(asked(&link(url), item), command, "{item}");
     }
+    let (screen, _) = menu(link(url));
     assert!(
         !items(&screen).contains(&"Reload".to_owned()),
         "the page can wait"
@@ -170,11 +176,10 @@ fn a_mini_window_has_no_split_to_offer() {
 #[test]
 fn a_picture_can_be_opened_saved_and_pointed_to() {
     let url = "https://tram.example/28.png";
-    let image = Some(url.to_owned());
-    let (mut screen, tab) = menu(ContextTarget {
-        image,
+    let picture = ContextTarget {
+        image: Some(url.to_owned()),
         ..at(10.0, 10.0)
-    });
+    };
     let open = PageCommand::OpenLink {
         url: url.into(),
         disposition: Disposition::NewTab,
@@ -185,11 +190,7 @@ fn a_picture_can_be_opened_saved_and_pointed_to() {
         ("Copy address of picture", PageCommand::CopyText(url.into())),
     ];
     for (item, command) in expected {
-        assert_eq!(
-            choose(&mut screen, item),
-            Command::Page(tab, command),
-            "{item}"
-        );
+        assert_eq!(asked(&picture, item), command, "{item}");
     }
     let image = Some("data:image/png;base64,AAAA".to_owned());
     let (screen, _) = menu(ContextTarget {
@@ -202,16 +203,15 @@ fn a_picture_can_be_opened_saved_and_pointed_to() {
 #[test]
 fn a_selection_is_quoted_and_searched() {
     let words = "the yellow\n tram  number twenty eight climbs the hill";
-    let selection = Some(words.to_owned());
-    let (mut screen, tab) = menu(ContextTarget {
-        selection,
+    let selected = ContextTarget {
+        selection: Some(words.to_owned()),
         ..at(10.0, 10.0)
-    });
+    };
     let search = "Search for “the yellow tram number twent…”";
     let expected = PageCommand::SearchSelection(words.into());
-    assert_eq!(choose(&mut screen, search), Command::Page(tab, expected));
+    assert_eq!(asked(&selected, search), expected);
     let copy = PageCommand::Edit(EditCommand::Copy);
-    assert_eq!(choose(&mut screen, "Copy"), Command::Page(tab, copy));
+    assert_eq!(asked(&selected, "Copy"), copy);
 }
 
 #[test]
@@ -220,7 +220,6 @@ fn a_field_offers_to_edit_its_text() {
         editable: true,
         ..at(10.0, 10.0)
     };
-    let (mut screen, tab) = menu(field.clone());
     let expected = [
         ("Undo", EditCommand::Undo),
         ("Redo", EditCommand::Redo),
@@ -229,14 +228,14 @@ fn a_field_offers_to_edit_its_text() {
         ("Select all", EditCommand::SelectAll),
     ];
     for (item, command) in expected {
-        let command = Command::Page(tab, PageCommand::Edit(command));
-        assert_eq!(choose(&mut screen, item), command, "{item}");
+        assert_eq!(asked(&field, item), PageCommand::Edit(command), "{item}");
     }
+    let (screen, _) = menu(field.clone());
     assert!(screen.find(role(Role::MenuItem).named("Cut")).disabled);
     let selection = Some("tram".to_owned());
-    let (mut screen, tab) = menu(ContextTarget { selection, ..field });
-    let cut = Command::Page(tab, PageCommand::Edit(EditCommand::Cut));
-    assert_eq!(choose(&mut screen, "Cut"), cut);
+    let selected = ContextTarget { selection, ..field };
+    assert_eq!(asked(&selected, "Cut"), PageCommand::Edit(EditCommand::Cut));
+    let (screen, _) = menu(selected);
     let copies = items(&screen).iter().filter(|name| *name == "Copy").count();
     assert_eq!(copies, 1);
 }
@@ -249,10 +248,10 @@ fn a_misspelled_word_comes_with_better_ones() {
         spelling_suggestions: vec!["tram".into(), "trams".into()],
         ..at(10.0, 10.0)
     };
-    let (mut screen, tab) = menu(field.clone());
+    let (screen, _) = menu(field.clone());
+    assert_eq!(items(&screen)[0], "tram", "before anything else");
     let replace = PageCommand::ReplaceMisspelled("tram".into());
-    assert_eq!(items(&screen)[0], "tram");
-    assert_eq!(choose(&mut screen, "tram"), Command::Page(tab, replace));
+    assert_eq!(asked(&field, "tram"), replace);
     let (screen, _) = menu(ContextTarget {
         spelling_suggestions: Vec::new(),
         ..field
@@ -266,12 +265,20 @@ fn a_misspelled_word_comes_with_better_ones() {
 
 #[test]
 fn escape_and_a_press_elsewhere_close_it() {
-    let (mut screen, tab) = menu(at(10.0, 10.0));
-    let close = Command::Page(tab, PageCommand::CloseMenu);
-    screen.press_key(Key::Escape);
-    screen.click_at(1200.0, 700.0);
-    let messages = screen.messages();
-    assert_eq!(messages, [close.clone(), close]);
+    let ways: [fn(&mut Screen); 2] = [
+        |screen| {
+            screen.press_key(Key::Escape);
+        },
+        |screen| screen.click_at(1200.0, 700.0),
+    ];
+    for leave in ways {
+        let (mut screen, tab) = menu(at(10.0, 10.0));
+        leave(&mut screen);
+        let close = Command::Page(tab, PageCommand::CloseMenu);
+        assert_eq!(screen.messages(), [close]);
+        screen.settle();
+        assert!(!screen.exists(role(Role::Menu)));
+    }
 }
 
 #[test]

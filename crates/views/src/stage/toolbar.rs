@@ -22,6 +22,8 @@ use std::borrow::Cow;
 
 /// Room for the three buttons macOS keeps in the corner of a window.
 const SYSTEM_BUTTONS: f32 = 66.0;
+/// Room for those that the frame of a mini window draws over the end of the bar.
+const OWN_BUTTONS: f32 = 78.0;
 
 pub(super) fn view(view: &View<'_>, area: Area) -> Element {
     let tab = view.state.active_tab(view.window);
@@ -43,7 +45,9 @@ pub(super) fn view(view: &View<'_>, area: Area) -> Element {
             .on_double_click(WindowCommand::ToggleMaximized.into())
             .child(spacer())
             .children(tab.map(|_| destination(view)))
-            .children((!on_mac).then(|| close_window(view)))
+            .when(!on_mac && !view.window.fullscreen, |bar| {
+                bar.padding_right(OWN_BUTTONS)
+            })
     } else {
         bar
     };
@@ -62,7 +66,7 @@ fn navigation(view: &View<'_>, tab: Option<TabId>) -> [Element; 3] {
         );
         let command = live.map(|(tab, _)| Command::Page(tab, command));
         control
-            .when_some(command, |control, command| control.on_click(command))
+            .when_some(command, Element::on_click)
             .disabled(!enabled)
     };
     let can = |ask: fn(&solstice_domain::page::Page) -> bool| live.is_some_and(|(_, p)| ask(p));
@@ -175,7 +179,9 @@ fn written_address(view: &View<'_>, url: &str) -> Element {
     lettering::muted(tokens, address).highlight(host, strong)
 }
 
+/// Pages of the browser have nothing to tell.
 fn about_site(view: &View<'_>, tab: TabId) -> Option<Element> {
+    view.state.page(tab)?;
     let security = connection::security_of(view, tab)?;
     let (icon, color) = connection::emblem(view, security);
     let open = matches!(view.window.overlay, Some(Overlay::SitePanel));
@@ -231,10 +237,4 @@ fn destination(view: &View<'_>) -> Element {
         .gap(1.0)
         .children(keep)
         .children(others)
-}
-
-fn close_window(view: &View<'_>) -> Element {
-    icon_button(view.tokens(), "close", view.words.window_close())
-        .margin_left(2.0)
-        .on_click(WindowCommand::Close.into())
 }

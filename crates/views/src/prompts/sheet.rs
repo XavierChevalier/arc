@@ -25,6 +25,7 @@ pub(super) struct Sheet {
     ink: Color,
     title: Written,
     body: Vec<Element>,
+    aside: Option<Element>,
     actions: Vec<Element>,
 }
 
@@ -42,6 +43,7 @@ impl Sheet {
             ink: view.tokens().colors.text_muted,
             title,
             body: Vec::new(),
+            aside: None,
             actions: Vec::new(),
         }
     }
@@ -54,6 +56,15 @@ impl Sheet {
 
     pub(super) fn body(mut self, element: Element) -> Self {
         self.body.push(element);
+        self
+    }
+
+    /// An answer that holds for the next times too, away from the usual ones.
+    pub(super) fn aside(mut self, words: Written, reply: Answer) -> Self {
+        let button = self.button(ButtonLook::Quiet, words, reply);
+        // Its words, and not its edge, line up with those above.
+        let button = button.padding_x(10.0).margin_left(-10.0);
+        self.aside = Some(button.color(self.tokens.colors.text_muted));
         self
     }
 
@@ -71,7 +82,7 @@ impl Sheet {
     /// Hangs from the top of the page, which can still be used.
     pub(super) fn floating(self) -> Element {
         let away = Presence::fade().slide(0.0, -16.0).scale(0.97);
-        let card = self.card(380.0);
+        let card = self.card(420.0);
         let card = card
             .transform_origin(0.5, 0.0)
             .presence(away, motion::PANELS);
@@ -125,8 +136,10 @@ impl Sheet {
             .scroll_y()
             .children(self.body);
         let actions = (!self.actions.is_empty()).then(|| {
-            let actions = row().wrap().gap(8.0).justify(Justify::End).margin_top(4.0);
-            actions.children(self.actions)
+            let usual = row().wrap().gap(8.0).justify(Justify::End);
+            let usual = usual.margin_left(Length::Auto).children(self.actions);
+            let actions = row().wrap().gap(8.0).margin_top(4.0);
+            actions.children(self.aside).child(usual)
         });
         panel(tokens)
             .role(Role::AlertDialog)

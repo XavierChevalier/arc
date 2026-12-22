@@ -137,11 +137,9 @@ fn a_message_being_read_waits() {
     let mut screen = Harness::new(true, passing);
     screen.advance(1000.0);
     screen.hover(key("toast"));
-    screen.refresh();
     screen.advance(10_000.0);
     assert_eq!(screen.messages(), [] as [&str; 0]);
     screen.leave();
-    screen.refresh();
     screen.advance(1500.0);
     assert_eq!(screen.messages(), [] as [&str; 0]);
     screen.advance(600.0);

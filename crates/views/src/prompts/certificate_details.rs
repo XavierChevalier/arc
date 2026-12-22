@@ -77,6 +77,9 @@ impl Details {
         let open = button(tokens, ButtonLook::Quiet, words)
             .color(tokens.colors.danger)
             .align_self(Align::Start)
+            // Its words line up with those above.
+            .padding_x(10.0)
+            .margin_left(-10.0)
             .on_click(open);
         popover(tokens)
             .role(Role::Dialog)
