@@ -40,9 +40,9 @@ words! {
     settings_opening => "Opening links" | "Ouverture des liens";
     settings_external => "Links from other applications" | "Liens des autres applications";
     settings_external_hint =>
-        "A small window shows one page without disturbing your tabs."
-        | "Une petite fenêtre montre une page sans déranger vos onglets.";
-    settings_external_mini => "Small window" | "Petite fenêtre";
+        "A mini window shows one page without disturbing your tabs."
+        | "Une mini-fenêtre montre une page sans déranger vos onglets.";
+    settings_external_mini => "Mini window" | "Mini-fenêtre";
     settings_external_space => "Current space" | "Espace en cours";
     settings_preview => "Preview the links of pinned tabs" | "Voir en aperçu les liens des onglets épinglés";
     settings_preview_hint =>

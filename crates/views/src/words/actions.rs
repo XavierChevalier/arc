@@ -91,7 +91,7 @@ const LABELS: &[Label] = &[
     ("action.full-screen", "Full screen", "Plein écran"),
     ("action.new-window", "New window", "Nouvelle fenêtre"),
     ("action.new-private-window", "New private window", "Nouvelle fenêtre privée"),
-    ("action.new-mini-window", "New small window", "Nouvelle petite fenêtre"),
+    ("action.new-mini-window", "New mini window", "Nouvelle mini-fenêtre"),
     ("action.move-to-space", "Keep this page in a space", "Garder cette page dans un espace"),
     ("action.minimize-window", "Minimize", "Réduire la fenêtre"),
     ("action.close-window", "Close window", "Fermer la fenêtre"),
