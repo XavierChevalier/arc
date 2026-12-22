@@ -36,12 +36,12 @@ pub use input::{
 };
 pub use installed_browsers::installed_browsers;
 #[cfg(target_os = "linux")]
-pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter};
+pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter, show_alert};
 pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{
     AddressReceiver, PreferencesWatcher, SystemDesktop, SystemMenuBar, SystemNotifier,
-    SystemPrinter,
+    SystemPrinter, show_alert,
 };
 pub use reporter::Reporter;
 pub use single_instance::{InstanceListener, hand_over};

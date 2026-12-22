@@ -35,7 +35,9 @@ or an order that changes. It also keeps `unsafe` in `engine` and `platform`, and
   processes: `run_subprocess_if_needed` comes first. Then the lock on the data (a second launch
   gives its addresses to the first one and leaves; it waits for its turn when the first one is
   already ending), the documents (a damaged one is kept aside and its last good copy used), Chromium,
-  and the event loop.
+  and the event loop. What prevents a launch is said in a window of the desktop, and written in
+  `refused-launch.txt` next to the data. What was lost without preventing it, such as a history that
+  does not open, is told by the core once there is a window.
 - **shell** is the loop. It gives events to the core, performs effects in order, routes input and
   draws windows. It reaches clocks, windows and system services through the `Host` trait.
 - **desktop** is the host of users: winit windows, one surface and one toolkit per window, one

@@ -21,6 +21,8 @@ use solstice_domain::settings::{ExternalLinkTarget, Settings};
 use solstice_platform::hand_over;
 use solstice_storage::Directories;
 use solstice_testkit::web_server::{Site, WebServer};
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread;
@@ -49,6 +51,15 @@ struct Running(Child);
 
 impl Running {
     fn start(directory: &Path, display: &Display, address: &str) -> Self {
+        Self::start_with(directory, display, address, |_| {})
+    }
+
+    fn start_with(
+        directory: &Path,
+        display: &Display,
+        address: &str,
+        change: impl FnOnce(&mut Command),
+    ) -> Self {
         let mut command = Command::new(PROGRAM);
         command
             .arg("--directory")
@@ -62,6 +73,7 @@ impl Running {
             .env("https_proxy", "http://127.0.0.1:1")
             .env("HTTPS_PROXY", "http://127.0.0.1:1")
             .stdin(Stdio::null());
+        change(&mut command);
         Self(command.spawn().expect("the program"))
     }
 
@@ -180,4 +192,57 @@ fn a_launch_while_another_browser_ends_waits_for_its_turn() {
     assert!(browser.end().success());
     other.ask_to_leave();
     assert!(other.end().success());
+}
+
+/// A program of the desktop that would show a message, and writes it down instead.
+const ZENITY: &str = "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.said\"\n";
+
+/// Starts the browser on settings that cannot be read, with `tools` as the only programs of the
+/// desktop.
+fn start_on_unreadable_settings(root: &Path, display: &Display, tools: &Path) -> ExitStatus {
+    let directories = Directories::rooted_at(root);
+    directories.create().expect("a usable directory");
+    // Not even an administrator reads a directory as if it were a file.
+    fs::create_dir(directories.documents().join("settings.json")).expect("a free name");
+    let mut browser = Running::start_with(root, display, "https://example.com/", |command| {
+        command
+            .env("PATH", tools)
+            .env("LC_ALL", "fr_FR.UTF-8")
+            .env_remove("DBUS_SESSION_BUS_ADDRESS")
+            .env_remove("XDG_RUNTIME_DIR");
+    });
+    browser.end()
+}
+
+#[test]
+fn a_refused_launch_says_why_in_a_window_of_the_desktop() {
+    let Some(display) = Display::start() else {
+        eprintln!("skipped: Xvfb is not installed");
+        return;
+    };
+    let root = tempfile::tempdir().expect("a directory");
+    let tools = tempfile::tempdir().expect("a directory");
+    let zenity = tools.path().join("zenity");
+    fs::write(&zenity, ZENITY).expect("a script");
+    fs::set_permissions(&zenity, Permissions::from_mode(0o755)).expect("our own file");
+    let end = start_on_unreadable_settings(root.path(), &display, tools.path());
+    assert!(!end.success());
+    let said = fs::read_to_string(tools.path().join("zenity.said")).expect("a message");
+    assert!(said.contains("Solstice ne peut pas démarrer"), "{said}");
+    assert!(said.contains("settings.json"), "{said}");
+}
+
+#[test]
+fn a_refused_launch_that_nobody_can_show_is_written_down() {
+    let Some(display) = Display::start() else {
+        eprintln!("skipped: Xvfb is not installed");
+        return;
+    };
+    let root = tempfile::tempdir().expect("a directory");
+    let nothing = tempfile::tempdir().expect("a directory");
+    let end = start_on_unreadable_settings(root.path(), &display, nothing.path());
+    assert!(!end.success());
+    let data = Directories::rooted_at(root.path()).data().to_owned();
+    let written = fs::read_to_string(data.join("refused-launch.txt")).expect("a trace");
+    assert!(written.contains("settings.json"), "{written}");
 }

@@ -14,6 +14,7 @@ mod boards;
 mod command_bar;
 mod glyphs;
 mod keys;
+mod launch;
 mod library;
 mod menus;
 mod messages;
