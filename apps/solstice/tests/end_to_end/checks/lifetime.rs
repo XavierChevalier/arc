@@ -5,7 +5,7 @@ use crate::elements::{button, tab};
 use crate::page::{Color, paper, sheet};
 use crate::session::Session;
 use solstice_application::state::WindowKind;
-use solstice_testkit::web_server::Site;
+use solstice_testkit::web_server::{Response, Site};
 use solstice_ui::input::Modifiers;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -112,8 +112,10 @@ fn files_under(directory: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// The files that speak of something.
+/// The files that speak of something. Chromium writes some texts with two bytes per letter.
 fn files_about(directory: &Path, words: &str) -> Vec<PathBuf> {
+    let narrow = words.as_bytes().to_vec();
+    let wide: Vec<u8> = words.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let mut files = Vec::new();
     files_under(directory, &mut files);
     files.retain(|file| {
@@ -140,17 +142,45 @@ fn open_private_window(session: &mut Session) {
     });
 }
 
+/// An icon that can be recognised in a file.
+fn signed_icon(name: &str) -> Response {
+    let drawing = format!(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><!-- {name} -->
+        <rect width='9' height='9' fill='rgb(255 0 255)'/></svg>"
+    );
+    Response::bytes("image/svg+xml", drawing)
+}
+
 pub(crate) fn a_private_window_leaves_no_trace(directory: &Path) {
-    let script = "<script>localStorage.setItem('seen', document.title);
-        document.cookie = `seen=${document.title}; max-age=100000`</script>";
+    // Everything a page can have written somewhere.
+    let habits = |icon: &str| {
+        format!(
+            "<link rel=icon href={icon}><script>const name = document.title;
+            localStorage.setItem('seen', name); console.error(name);
+            document.cookie = `seen=${{name}}; max-age=100000`;
+            caches.open(name).then(cache => cache.put('/', new Response(name)));
+            indexedDB.open(name).onupgradeneeded = event =>
+                event.target.result.createObjectStore(name)</script>"
+        )
+    };
     let site = Site::new()
-        .page("/ordinary-visit", paper("Ordinary", HARBOR, script))
-        .page("/discreet-visit", paper("Discreet", ORCHARD, script));
+        .fixed("/ordinary.svg", signed_icon("Ordinary"))
+        .fixed("/discreet.svg", signed_icon("Discreet"))
+        .page(
+            "/ordinary-visit",
+            paper("Ordinary", HARBOR, &habits("/ordinary.svg")),
+        )
+        .page(
+            "/discreet-visit",
+            paper("Discreet", ORCHARD, &habits("/discreet.svg")),
+        );
     let mut session = launch(directory, site);
     session.visit("/ordinary-visit", "Ordinary");
+    session.wait_for_icon("Ordinary");
     open_private_window(&mut session);
     session.visit("/discreet-visit", "Discreet");
     session.wait_for_color(ORCHARD);
+    session.wait_for_icon("Discreet");
     session.press(
         Modifiers {
             shift: true,
@@ -165,7 +195,7 @@ pub(crate) fn a_private_window_leaves_no_trace(directory: &Path) {
     let data = directory.join("data");
     // The search would find something if it was there.
     assert!(!files_about(&data, "ordinary-visit").is_empty());
-    for words in ["discreet-visit", "Discreet"] {
+    for words in ["discreet", "Discreet"] {
         let traces = files_about(&data, words);
         assert!(traces.is_empty(), "{words} is still in {traces:?}");
     }

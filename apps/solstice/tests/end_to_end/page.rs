@@ -3,7 +3,7 @@
 //! Pages of the scenarios speak through their title: it is all that comes out of a page without
 //! asking the engine for more than a person would get.
 
-use crate::elements::{Query, role, sidebar};
+use crate::elements::{Query, role, sidebar, tab};
 use crate::session::Session;
 use solstice_application::state::LivePage;
 use solstice_domain::geometry::Rect;
@@ -11,6 +11,9 @@ use solstice_ui::accesskit::Role;
 use solstice_ui::input::{Key, Modifiers, PointerButton};
 
 pub(crate) type Color = [u8; 3];
+
+/// The colour of icons: nothing else in the browser has it.
+pub(crate) const MAGENTA: Color = [255, 0, 255];
 
 /// A page of a single colour, so that it can be recognised by its pixels.
 pub(crate) fn sheet(title: &str, color: Color) -> String {
@@ -108,6 +111,14 @@ impl Session {
             let mut columns = columns.clone();
             columns.any(|x| is_close(self.color_at(x as f32, y as f32), color))
         })
+    }
+
+    /// Waits for the icon of a site in the row of its tab.
+    pub(crate) fn wait_for_icon(&mut self, title: &str) {
+        let row = self.find(tab(title)).bounds;
+        self.wait("an icon in the sidebar", |session| {
+            session.shows_color(row, MAGENTA).then_some(())
+        });
     }
 
     /// The address shown in the sidebar.

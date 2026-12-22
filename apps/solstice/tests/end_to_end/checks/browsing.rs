@@ -2,7 +2,7 @@
 
 use crate::act::launch;
 use crate::elements::{button, role, tab};
-use crate::page::{Color, page, paper, sheet};
+use crate::page::{Color, MAGENTA, page, paper, sheet};
 use crate::session::Session;
 use solstice_testkit::web_server::{Response, Site, WebServer};
 use solstice_ui::accesskit::Role;
@@ -12,7 +12,6 @@ use std::path::Path;
 
 const LAGOON: Color = [0, 160, 170];
 const MEADOW: Color = [90, 170, 40];
-const MAGENTA: Color = [255, 0, 255];
 
 pub(crate) fn an_address_typed_in_the_command_bar_shows_the_page(directory: &Path) {
     let site = Site::new().page("/", sheet("Lagoon", LAGOON));
@@ -91,10 +90,7 @@ pub(crate) fn the_icon_of_a_site_appears_in_its_row(directory: &Path) {
         .fixed("/icon.png", Response::bytes("image/png", icon(MAGENTA)));
     let mut session = launch(directory, site);
     session.visit("/", "Lagoon");
-    let row = session.find(tab("Lagoon")).bounds;
-    session.wait("the icon in the sidebar", |session| {
-        session.shows_color(row, MAGENTA).then_some(())
-    });
+    session.wait_for_icon("Lagoon");
     session.quit();
 }
 
