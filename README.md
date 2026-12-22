@@ -66,7 +66,8 @@ nobody while it runs.
 Besides the pages you open, the browser contacts:
 
 - the default search engine, with what you type in the command bar, to suggest searches. This can be
-  turned off;
+  turned off. What looks like an address, a path or a secret is not sent, nor anything typed in a
+  private window;
 - `easylist.to`, every few days, for the lists of trackers to block;
 - the sites themselves for their icons, and for the feeds of your live folders.
 
