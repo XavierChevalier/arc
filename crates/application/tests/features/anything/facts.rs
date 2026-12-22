@@ -3,7 +3,7 @@
 use super::Deed;
 use super::deeds::DISPOSITIONS;
 use super::world::{Pick, SECRET, World};
-use solstice_application::event::WindowEvent;
+use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::features::downloads::DownloadCommand;
 use solstice_application::ports::engine::{ContextTarget, EngineEvent, Secret, TransferState};
 use solstice_application::ports::system::{Fetched, SystemEvent};
@@ -92,6 +92,10 @@ facts! {
             mime_type: "text/plain".into(),
             total_bytes: Some(1_000),
         });
+    };
+    "a directory is read" => |w, _p| for ask in std::mem::take(&mut w.directories) {
+        let names = Vec::new();
+        w.browser.storage(StorageEvent::DirectoryListed { ask, names });
     };
     "a file arrives" => |w, p| {
         let state = if p.1 % 2 == 0 { TransferState::Running } else { TransferState::Completed };

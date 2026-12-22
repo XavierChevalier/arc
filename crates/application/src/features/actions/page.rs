@@ -47,7 +47,7 @@ const fn reload(ignore_cache: bool) -> PageCommand {
 
 fn on_document(page: &Page, id: &str) -> Option<Command> {
     let on_page = |command| Some(Command::Page(page.tab, command));
-    let is_searched = page.find.is_some();
+    let is_searched = page.find.as_ref().is_some_and(|it| !it.query.is_empty());
     match id {
         ids::PRINT => on_page(PageCommand::Print),
         ids::SAVE_PDF => on_page(PageCommand::SavePdf),

@@ -136,6 +136,17 @@ fn the_only_tab_has_no_neighbour() {
 }
 
 #[test]
+fn the_tabs_of_other_spaces_are_not_recent_here() {
+    let mut browser = Browser::new();
+    browser.open("https://one.example/");
+    browser.open("https://two.example/");
+    assert!(command(&browser, ids::SWITCH_TAB).is_some());
+    add_space(&mut browser);
+    browser.open("https://three.example/");
+    assert_eq!(command(&browser, ids::SWITCH_TAB), None);
+}
+
+#[test]
 fn numbers_and_neighbours_follow_the_sidebar() {
     let mut browser = Browser::new();
     let bottom = browser.open("https://one.example/");

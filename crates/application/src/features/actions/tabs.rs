@@ -6,7 +6,7 @@ use crate::features::command_bar::CommandBarCommand;
 use crate::features::preview::PreviewCommand;
 use crate::features::settings::SettingsCommand;
 use crate::features::sidebar::{Renaming, SidebarCommand};
-use crate::features::switcher::SwitcherCommand;
+use crate::features::switcher::{self, SwitcherCommand};
 use crate::features::tabs::TabCommand;
 use crate::features::windows::WindowCommand;
 use solstice_domain::ids::ItemId;
@@ -130,7 +130,7 @@ fn around(here: &Situation<'_>, id: &str) -> Option<Command> {
 }
 
 fn has_several_tabs(here: &Situation<'_>) -> bool {
-    here.workspace.tab_count() > 1
+    switcher::can_open(here.state, here.window)
 }
 
 /// Titles are tidied for good, or not at all: once they are, there is nothing left to do.

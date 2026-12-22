@@ -35,6 +35,17 @@ fn only_what_the_page_can_do_is_offered() {
 }
 
 #[test]
+fn there_is_no_next_match_before_something_is_looked_for() {
+    let mut browser = Browser::new();
+    browser.open("https://example.com/");
+    browser.send(FindCommand::Open);
+    assert_eq!(command(&browser, ids::FIND_NEXT), None);
+    browser.send(FindCommand::SetQuery("bread".into()));
+    let next = FindCommand::Next.into();
+    assert_eq!(command(&browser, ids::FIND_NEXT), Some(next));
+}
+
+#[test]
 fn zoom_stops_at_its_limits() {
     let mut browser = Browser::new();
     browser.open("https://example.com/");

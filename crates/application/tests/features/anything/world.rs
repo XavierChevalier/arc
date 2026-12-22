@@ -1,13 +1,14 @@
 //! A browser in use, and what can be picked in it.
 
+use solstice_application::effect::{FileRequest, SystemRequest};
 use solstice_application::event::WindowEvent;
 use solstice_application::features::downloads::DownloadCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, RequestId};
-use solstice_application::ports::system::{AskId, SystemEvent};
+use solstice_application::ports::system::{AskId, FetchPurpose, SystemEvent};
 use solstice_application::state::{LivePage, State, Window, WindowKind};
-use solstice_application::{Command, Documents, Event};
+use solstice_application::{Command, Documents, Effect, Event};
 use solstice_domain::ids::{DownloadId, FolderId, ItemId, ProfileId, SpaceId, SplitId, TabId};
 use solstice_domain::page::Disposition;
 use solstice_domain::shortcuts::{Platform, ids};
@@ -36,6 +37,8 @@ pub(super) struct World {
     pub(super) browser: Browser,
     /// Feeds asked for and not answered yet, with their address.
     pub(super) feeds: Vec<(AskId, String)>,
+    /// Directories whose content is wanted.
+    pub(super) directories: Vec<AskId>,
     questions: u64,
 }
 
@@ -50,6 +53,7 @@ impl World {
         let mut world = Self {
             browser,
             feeds: Vec::new(),
+            directories: Vec::new(),
             questions: 0,
         };
         match front {
@@ -96,6 +100,23 @@ impl World {
 
     pub(super) fn report(&mut self, fact: EngineEvent) {
         self.browser.report(fact);
+    }
+
+    /// What the browser asked for since the last time. Some of it is answered later.
+    pub(super) fn listen(&mut self) -> Vec<Effect> {
+        let effects = self.browser.take_effects();
+        for effect in &effects {
+            match effect {
+                Effect::System(SystemRequest::Fetch { ask, request })
+                    if request.purpose == FetchPurpose::Feed =>
+                {
+                    self.feeds.push((*ask, request.url.clone()));
+                }
+                Effect::File(FileRequest::ListDirectory { ask, .. }) => self.directories.push(*ask),
+                _ => {}
+            }
+        }
+        effects
     }
 
     pub(super) fn window_event(&mut self, pick: Pick, event: WindowEvent) {

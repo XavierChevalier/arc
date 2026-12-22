@@ -13,11 +13,33 @@ mod world;
 
 use proptest::prelude::*;
 use proptest::sample::select;
+use solstice_application::Command;
+use solstice_application::features::actions::is_available;
 use solstice_application::state::WindowKind;
-use solstice_domain::shortcuts::Platform;
+use solstice_domain::shortcuts::{Platform, catalogue, ids};
 use solstice_testkit::browser::Browser;
 use std::fmt;
 use world::{Pick, World};
+
+/// These show something, which may be there already.
+const SHOWS: [&str; 16] = [
+    ids::EDIT_ADDRESS,
+    ids::NEW_TAB,
+    ids::SHOW_ACTIONS,
+    ids::FIND,
+    ids::RENAME_TAB,
+    ids::NEW_SPACE,
+    ids::EDIT_SPACE,
+    ids::NEW_LIVE_FOLDER,
+    ids::NEW_TWEAK,
+    ids::SETTINGS,
+    ids::IMPORT_DATA,
+    ids::CLEAR_BROWSING_DATA,
+    ids::LIBRARY,
+    ids::ARCHIVE,
+    ids::HISTORY,
+    ids::DOWNLOADS,
+];
 
 /// Something the user, a page or the system does. What it is done to is picked among what exists
 /// when its turn comes.
@@ -64,6 +86,7 @@ proptest! {
         let mut world = World::new(platform, front);
         for (deed, pick) in &story {
             (deed.run)(&mut world, *pick);
+            world.listen();
         }
         let before = promises::Kept::of(&world.browser);
         let browser: Browser = world.browser.relaunch();
@@ -72,5 +95,28 @@ proptest! {
         let again = browser.relaunch();
         prop_assert_eq!(&promises::Kept::of(&again), &before);
         prop_assert_eq!(&again.documents().session, &saved.session);
+    }
+
+    #[test]
+    fn an_action_that_is_offered_does_something(
+        story in story(),
+        (platform, front) in scene(),
+        choice in any::<prop::sample::Index>(),
+    ) {
+        let mut world = World::new(platform, front);
+        for (deed, pick) in &story {
+            (deed.run)(&mut world, *pick);
+        }
+        let Some(window) = world.window() else {
+            return Ok(());
+        };
+        let offered = |id: &&str| is_available(world.state(), window, id);
+        let offered: Vec<_> = catalogue().map(|action| action.id).filter(offered).collect();
+        let action = *choice.get(&offered);
+        world.listen();
+        let before = promises::seen(&world.browser);
+        world.send(Command::Action(action));
+        let did_nothing = world.listen().is_empty() && promises::seen(&world.browser) == before;
+        prop_assert!(!did_nothing || SHOWS.contains(&action), "{} does nothing", action);
     }
 }

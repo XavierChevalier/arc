@@ -2,9 +2,7 @@
 
 use super::world::{SECRET, World};
 use solstice_application::Effect;
-use solstice_application::effect::SystemRequest;
 use solstice_application::ports::engine::StorageKind;
-use solstice_application::ports::system::FetchPurpose;
 use solstice_application::state::{SavedWindow, State, Window, WindowKind};
 use solstice_domain::ids::TabId;
 use solstice_domain::workspace::Workspace;
@@ -13,14 +11,8 @@ use std::collections::BTreeSet;
 
 /// The promises that are not kept.
 pub(super) fn broken(world: &mut World) -> Vec<String> {
-    let effects = world.browser.take_effects();
     let mut broken = Vec::new();
-    for effect in effects {
-        if let Effect::System(SystemRequest::Fetch { ask, request }) = &effect
-            && request.purpose == FetchPurpose::Feed
-        {
-            world.feeds.push((*ask, request.url.clone()));
-        }
+    for effect in world.listen() {
         if matches!(effect, Effect::History(_)) && has_secret(&effect) {
             broken.push(format!("the history learns {effect:?}"));
         }
@@ -209,4 +201,13 @@ impl Kept {
         }
         Self { workspace, windows }
     }
+}
+
+/// Everything that can be drawn or saved, to tell whether something changed.
+pub(super) fn seen(browser: &Browser) -> String {
+    let state = browser.state();
+    let screen = (&state.windows, &state.focus_order, &state.mini_player);
+    let tabs = (&state.pages, &state.private, &state.prompts);
+    let pages = (&state.library, &state.settings_form, &state.import);
+    format!("{screen:?}{tabs:?}{pages:?}{:?}", browser.documents())
 }

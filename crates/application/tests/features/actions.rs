@@ -12,6 +12,7 @@ use solstice_application::effect::SystemRequest;
 use solstice_application::features::actions::{command_for, is_available};
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
+use solstice_application::features::find::FindCommand;
 use solstice_application::features::folders::FolderCommand;
 use solstice_application::features::library::LibraryCommand;
 use solstice_application::features::media::{MiniPlayer, MiniPlayerCommand};
@@ -139,7 +140,10 @@ fn busy() -> Browser {
         page.can_go_forward = true;
         page.loading = true;
         page.zoom = 1.5;
-        page.find = Some(FindState::default());
+        page.find = Some(FindState {
+            query: "bread".into(),
+            ..FindState::default()
+        });
         page.media = Some(MediaState {
             has_video: true,
             ..MediaState::default()
