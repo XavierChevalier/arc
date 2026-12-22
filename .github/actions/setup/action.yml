@@ -81,5 +81,6 @@ runs:
           cargo build --locked --package cef-dll-sys && break
           sleep "$pause"
         done
-        test -d "$CEF_PATH"/*/cef_*
-        rm -f "$CEF_PATH"/*/*.tar.bz2
+        # The archive first: its name starts like that of the directory.
+        rm -f "${CEF_PATH:?}"/*/*.tar.bz2
+        test -d "${CEF_PATH:?}"/*/cef_*

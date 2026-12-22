@@ -72,12 +72,11 @@ impl Sites {
     /// What was taken is cleared: nothing on the disk names it any more.
     pub(crate) fn settle(&self, storage: StorageKind) {
         let mut known = lock(&self.known);
-        let list = self.keys(&mut known, storage).iter();
-        let list: String = list.map(|key| format!("{key}\n")).collect();
+        let keys: Vec<_> = self.keys(&mut known, storage).iter().map(line).collect();
         let Some(path) = self.path(storage) else {
             return;
         };
-        if let Err(error) = std::fs::write(path, list) {
+        if let Err(error) = std::fs::write(path, keys.concat()) {
             tracing::warn!(%error, "the names of cleared sites remain");
         }
     }
@@ -117,7 +116,7 @@ impl Sites {
             return Ok(());
         };
         let mut list = OpenOptions::new().create(true).append(true).open(path)?;
-        list.write_all(format!("{key}\n").as_bytes())
+        list.write_all(line(key).as_bytes())
     }
 
     fn path(&self, storage: StorageKind) -> Option<PathBuf> {
@@ -147,6 +146,10 @@ impl Key {
             partition: partition.to_owned(),
         })
     }
+}
+
+fn line(key: &Key) -> String {
+    format!("{key}\n")
 }
 
 impl fmt::Display for Key {
