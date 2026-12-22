@@ -4,6 +4,7 @@
 //! A storage has a key: `https://shop.example/` for a site, `https://ads.example/^0https://shop.example`
 //! for what it keeps when another one shows it.
 
+use super::holders::holders;
 use super::storage::directory_of;
 use crate::locks::lock;
 use solstice_application::ports::engine::StorageKind;
@@ -12,11 +13,14 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::fs::OpenOptions;
 use std::io::{self, ErrorKind, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// One key per line, in the directory of the profile.
 const LIST: &str = "Sites with storage";
+/// Asks for the sites that keep nothing to leave the list, which would tell where the user went. A
+/// file, so that it holds even if the browser is killed first.
+const SHORTEN: &str = "Forget sites without storage";
 
 type Keys = BTreeSet<Key>;
 
@@ -101,14 +105,8 @@ impl Sites {
     }
 
     fn read(&self, storage: StorageKind) -> io::Result<Keys> {
-        let Some(path) = self.path(storage) else {
-            return Ok(Keys::new());
-        };
-        match std::fs::read_to_string(path) {
-            Ok(list) => Ok(list.lines().filter_map(Key::parse).collect()),
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Keys::new()),
-            Err(error) => Err(error),
-        }
+        self.path(storage)
+            .map_or_else(|| Ok(Keys::new()), |path| read(&path))
     }
 
     fn append(&self, storage: StorageKind, key: &Key) -> io::Result<()> {
@@ -124,6 +122,33 @@ impl Sites {
     }
 }
 
+fn read(list: &Path) -> io::Result<Keys> {
+    match std::fs::read_to_string(list) {
+        Ok(list) => Ok(list.lines().filter_map(Key::parse).collect()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(Keys::new()),
+        Err(error) => Err(error),
+    }
+}
+
+/// The visits are forgotten, but not what sites keep.
+pub(super) fn ask_to_shorten(profile: &Path) -> io::Result<()> {
+    std::fs::write(profile.join(SHORTEN), [])
+}
+
+/// To be called when Chromium does not run: see [`holders`].
+pub(super) fn shorten_if_asked(profile: &Path) -> io::Result<()> {
+    if !profile.join(SHORTEN).exists() {
+        return Ok(());
+    }
+    let list = profile.join(LIST);
+    let known: BTreeSet<String> = read(&list)?.iter().map(Key::to_string).collect();
+    if !known.is_empty() {
+        let kept: Vec<_> = holders(profile, &known)?.iter().map(line).collect();
+        std::fs::write(list, kept.concat())?;
+    }
+    std::fs::remove_file(profile.join(SHORTEN))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Key {
     origin: String,
@@ -135,7 +160,8 @@ struct Key {
 const FLEETING: &str = "^1";
 
 impl Key {
-    /// Nothing for a document that cannot keep anything.
+    /// Nothing for a document that cannot keep anything, or that is not from a site: what a local
+    /// file keeps goes every time, without being noted.
     fn parse(key: &str) -> Option<Self> {
         let (origin, partition) = key.split_at(key.find('^').unwrap_or(key.len()));
         if partition.starts_with(FLEETING) {
@@ -148,7 +174,7 @@ impl Key {
     }
 }
 
-fn line(key: &Key) -> String {
+fn line(key: &impl fmt::Display) -> String {
     format!("{key}\n")
 }
 
@@ -194,9 +220,17 @@ mod tests {
     fn a_document_that_cannot_keep_anything_is_not_a_site() {
         let sites = sites(&place());
         let fleeting = "https://ads.example/^112^234";
-        for origin in ["", "null", "://", "about:blank", "file:///home", fleeting] {
+        for origin in ["", "null", "://", "about:blank", fleeting] {
             sites.note(PROFILE, origin);
         }
+        assert!(sites.take(PROFILE, None).is_empty());
+    }
+
+    #[test]
+    fn a_local_file_is_not_a_site() {
+        let sites = sites(&place());
+        sites.note(PROFILE, "file://");
+        sites.note(PROFILE, "file:///home/ada/taxes.html");
         assert!(sites.take(PROFILE, None).is_empty());
     }
 
@@ -238,6 +272,24 @@ mod tests {
         let taken = sites.take(PROFILE, Some("https://shop.example"));
         assert_eq!(taken, ["https://shop.example/", framed]);
         assert_eq!(sites.take(PROFILE, None), [around]);
+    }
+
+    #[test]
+    fn sites_that_keep_nothing_leave_the_list_when_asked_and_only_then() {
+        let place = place();
+        let profile = place.path().join("profile-1");
+        for origin in ["https://shop.example", "https://news.example"] {
+            sites(&place).note(PROFILE, origin);
+        }
+        std::fs::write(profile.join("LocalStorage"), "https://shop.example/").unwrap();
+        shorten_if_asked(&profile).unwrap();
+        assert_eq!(sites(&place).take(PROFILE, None).len(), 2);
+        ask_to_shorten(&profile).unwrap();
+        shorten_if_asked(&profile).unwrap();
+        assert_eq!(sites(&place).take(PROFILE, None), ["https://shop.example/"]);
+        sites(&place).note(PROFILE, "https://news.example");
+        shorten_if_asked(&profile).unwrap();
+        assert_eq!(sites(&place).take(PROFILE, None).len(), 2);
     }
 
     #[test]

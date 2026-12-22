@@ -3,6 +3,7 @@
 pub(crate) mod browser;
 mod clearing;
 pub(crate) mod drag;
+mod holders;
 mod input;
 pub(crate) mod leaflet;
 pub(crate) mod options;
@@ -68,7 +69,7 @@ struct Opening {
 
 enum Task {
     Show(String),
-    Clear(Clearing),
+    Clear(Clearing, Instant),
 }
 
 impl fmt::Debug for CefEngine {
@@ -91,12 +92,14 @@ impl CefEngine {
             return Err(StartError::AlreadyStarted);
         }
         process::initialize(options)?;
+        let storages = Storages::new(options.data_directory.clone());
+        storages.sweep();
         Ok(Self {
             shared: Shared::new(options),
             pages: HashMap::new(),
             others: Vec::new(),
             opening: Vec::new(),
-            storages: Storages::new(options.data_directory.clone()),
+            storages,
             #[cfg(target_os = "linux")]
             desktop: Desktop::new(options.wake.clone()),
             here: PhantomData,
@@ -203,7 +206,12 @@ impl CefEngine {
             if opening.page.life() == Life::Closed {
                 continue;
             }
-            let Some(mut context) = self.storages.get(opening.page.storage, &self.shared) else {
+            let context = if self.is_early(&opening) {
+                None
+            } else {
+                self.storages.get(opening.page.storage, &self.shared)
+            };
+            let Some(mut context) = context else {
                 self.opening.push(opening);
                 continue;
             };
@@ -212,23 +220,7 @@ impl CefEngine {
                 Task::Show(address) => {
                     browser::create(&page, &mut context, &address);
                 }
-                Task::Clear(clearing) => {
-                    clearing.start(&context);
-                    if browser::create(&page, &mut context, "about:blank") {
-                        let sites = self.shared.sites.take(page.storage, clearing.origin());
-                        self.note_open_sites(page.storage);
-                        clearing.finish(&page, sites);
-                    }
-                }
-            }
-        }
-    }
-
-    /// Documents that are still there can keep something again.
-    fn note_open_sites(&self, storage: StorageKind) {
-        for page in self.everyone().iter().filter(|it| it.storage == storage) {
-            for key in page.tools.storage_keys() {
-                self.shared.sites.note(storage, &key);
+                Task::Clear(clearing, _) => self.carry_out(&clearing, &page, &mut context),
             }
         }
     }
@@ -276,16 +268,20 @@ impl CefEngine {
     }
 
     fn shut_down(&mut self) {
-        let mut pages = self.everyone();
-        pages.extend(self.shared.popups.all());
-        self.opening.clear();
-        for page in &pages {
+        self.others.extend(self.shared.popups.all());
+        let pages = self.everyone();
+        // What was to be shown no longer matters. What was to be cleared still does.
+        self.opening
+            .retain(|opening| matches!(opening.task, Task::Clear(..)));
+        for page in pages.iter().filter(|page| !page.is_clearing()) {
             page.close_now();
         }
         let deadline = Instant::now() + FAREWELL;
         let closed = |page: &Arc<Page>| page.browser().is_none();
-        while !pages.iter().all(closed) && Instant::now() < deadline {
+        while !(self.opening.is_empty() && pages.iter().all(closed)) && Instant::now() < deadline {
             self.turn();
+            self.open_ready_pages();
+            self.forget_closed_pages();
             // The host no longer waits for us, so nothing tells when Chromium has work to do.
             std::thread::park_timeout(BREATH);
         }
@@ -293,6 +289,7 @@ impl CefEngine {
             tracing::warn!("a page did not close in time");
             page.closed();
         }
+        self.opening.clear();
         self.pages.clear();
         self.others.clear();
         self.storages.close();

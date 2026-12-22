@@ -144,15 +144,6 @@ impl CefEngine {
         }
     }
 
-    fn clear(&mut self, storage: StorageKind, clearing: Clearing) {
-        if clearing.origin.is_none() {
-            self.storages.forget_visits(storage);
-        }
-        let page = Page::new(&self.shared, Role::Errand, storage, None);
-        self.others.push(Arc::clone(&page));
-        self.begin(page, Task::Clear(clearing));
-    }
-
     /// The page a question comes from.
     fn asker(&self, request: RequestId, topic: Topic) -> Option<Arc<Page>> {
         let key = self.shared.questions.asker(request, topic)?;

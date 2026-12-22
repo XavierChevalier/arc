@@ -1,5 +1,6 @@
 use super::checks;
-use crate::session::{Outcome, Session, ensure};
+use crate::session::{Outcome, SKIPPED, Session, ensure};
+use std::io::ErrorKind;
 use std::process::Command;
 
 checks![
@@ -86,15 +87,26 @@ const UNUSUAL: &[(&str, &str)] = &[
     ),
 ];
 
-/// How many windows are on the screen, when there is a screen and a tool to look at it.
-fn windows() -> Option<usize> {
+/// How many windows are on the screen. Not being able to look is not the same as seeing none.
+fn windows() -> Result<usize, String> {
+    let is_set = |name| std::env::var_os(name).is_some();
+    // Where there are both, Chromium prefers Wayland, whose windows nobody else sees.
+    if !is_set("DISPLAY") || is_set("WAYLAND_DISPLAY") {
+        return Err(format!("{SKIPPED}: needs a screen of X alone"));
+    }
     let mut look = Command::new("xdotool");
-    let output = look
-        .args(["search", "--onlyvisible", "--name", ".*"])
-        .output()
-        .ok()?;
-    let list = String::from_utf8(output.stdout).ok()?;
-    crate::has_display().then(|| list.lines().count())
+    let look = look.args(["search", "--onlyvisible", "--name", ".*"]);
+    let seen = look.output().map_err(|error| match error.kind() {
+        ErrorKind::NotFound => format!("{SKIPPED}: needs xdotool"),
+        _ => error.to_string(),
+    })?;
+    // It also fails when it finds nothing, but then without a word.
+    let complaint = String::from_utf8_lossy(&seen.stderr);
+    ensure!(
+        seen.status.success() || complaint.is_empty(),
+        "xdotool cannot see the screen: {complaint}"
+    );
+    Ok(String::from_utf8_lossy(&seen.stdout).lines().count())
 }
 
 fn unusual_functions_neither_open_a_window_nor_stop_the_page(session: &mut Session) -> Outcome {
@@ -117,10 +129,14 @@ fn unusual_functions_neither_open_a_window_nor_stop_the_page(session: &mut Sessi
         session
             .title(tab, "alive")
             .map_err(|problem| format!("{name}: {problem}"))?;
-        ensure!(windows() == before, "{name}: a window opened");
+        if let Ok(before) = before {
+            let now = windows()?;
+            ensure!(now == before, "{name}: {now} windows instead of {before}");
+        }
         session.tidy();
     }
-    Ok(())
+    // The pages went on. Where nobody can look, that does not tell whether a window opened.
+    before.map(|_| ())
 }
 
 /// Without hardware to talk to the page is refused, or Chromium asks for the key in a small
@@ -140,7 +156,9 @@ fn a_security_key_can_be_asked_for(session: &mut Session) -> Outcome {
     session.click(tab, 400.0, 400.0);
     session.title(tab, "alive")?;
     session.tidy();
+    // The page went on, whether or not there is a way to see the window.
+    let before = before?;
     session.wait("the window to close", |_| {
-        (windows() == before).then_some(())
+        windows().is_ok_and(|now| now == before).then_some(())
     })
 }

@@ -165,6 +165,15 @@ impl Page {
         }
     }
 
+    /// Chromium has just given its sound back to the page, as it does for every new document: it
+    /// goes by its own settings about sites.
+    pub(crate) fn stay_muted(&self) {
+        let muted = lock(&self.view).muted;
+        if let Some(host) = self.host().filter(|_| muted) {
+            host.set_audio_muted(1);
+        }
+    }
+
     /// Asks again for a picture nobody was there to receive.
     pub(crate) fn repaint_if_missed(&self) {
         let missed = std::mem::take(&mut lock(&self.view).repaint);

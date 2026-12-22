@@ -4,6 +4,7 @@ mod documents;
 mod downloads;
 mod dragging;
 mod files;
+mod forgetting;
 mod hosting;
 mod input;
 mod keyboards;
@@ -23,6 +24,8 @@ mod swipes;
 mod theatre;
 mod windows;
 mod zoom;
+
+pub(crate) use media::hearing;
 
 use crate::session::{Outcome, Session};
 
@@ -59,6 +62,7 @@ pub(crate) fn all() -> Vec<Check> {
         scripts::checks(),
         logins::checks(),
         privacy::checks(),
+        forgetting::checks(),
         media::checks(),
         theatre::checks(),
         paper::checks(),

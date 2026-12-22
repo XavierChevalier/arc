@@ -15,12 +15,12 @@ const DIARY: &str = "<script>
     document.title = before;</script>";
 
 /// Runs an engine in another process. Gives its exit code and what it had to say.
-fn visit(
+pub(super) fn visit(
     session: &mut Session,
     directory: &Path,
-    url: &str,
+    steps: &[&str],
 ) -> Result<(Option<i32>, String), String> {
-    let mut child = visit::begin(directory, url)?;
+    let mut child = visit::begin(directory, steps)?;
     session.wait("the other process to end", |_| {
         child.try_wait().ok().flatten()
     })?;
@@ -34,13 +34,13 @@ fn visit(
 fn the_engine_stops_in_order_and_remembers_everything(session: &mut Session) -> Outcome {
     let url = session.server.page("/diary", DIARY);
     let directory = session.directory.join("another life");
-    let first = visit(session, &directory, &url)?;
+    let first = visit(session, &directory, &[&url])?;
     ensure!(
         first == (Some(0), "was [undefined] []".into()),
         "first {first:?}"
     );
     // It stopped right after the page wrote, without a chance to save at its own pace.
-    let second = visit(session, &directory, &url)?;
+    let second = visit(session, &directory, &[&url])?;
     ensure!(
         second == (Some(0), "was [here] [crumb=here]".into()),
         "then {second:?}"
@@ -51,7 +51,7 @@ fn the_engine_stops_in_order_and_remembers_everything(session: &mut Session) -> 
 fn two_engines_cannot_share_their_data(session: &mut Session) -> Outcome {
     let url = session.server.page("/diary", DIARY);
     let directory = session.directory.clone();
-    let (code, said) = visit(session, &directory, &url)?;
+    let (code, said) = visit(session, &directory, &[&url])?;
     ensure!(
         code == Some(2) && said.contains("did not start"),
         "{code:?}: {said}"

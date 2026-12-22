@@ -13,6 +13,7 @@ mod network_log;
 mod pictures;
 mod server;
 mod session;
+mod sound;
 mod traces;
 mod visit;
 
@@ -29,8 +30,11 @@ fn main() -> ExitCode {
     if let Some(code) = run_subprocess_if_needed() {
         return code;
     }
-    if let Some((directory, url)) = visit::asked() {
-        return visit::run(&directory, &url);
+    if let Some((directory, steps)) = visit::asked() {
+        return visit::run(&directory, &steps);
+    }
+    if let Some(name) = sound::asked() {
+        return checks::hearing(&name).map_or(ExitCode::FAILURE, sound::run);
     }
     let wanted: Vec<String> = std::env::args()
         .skip(1)
@@ -81,8 +85,11 @@ fn run(checks: &[checks::Check]) -> Result<usize, String> {
         println!("check nothing_leaves_this_machine ... FAILED\n    {strangers:#?}");
     }
     let engine = directory.path().join("engine");
-    let traces = traces::files_that_name(traces::FORGOTTEN_SITE, &engine)
-        .map_err(|error| error.to_string())?;
+    let mut traces = Vec::new();
+    for site in traces::CLEARED_SITES {
+        let files = traces::files_that_name(site, &engine).map_err(|error| error.to_string())?;
+        traces.extend(files.into_iter().map(|file| (site, file)));
+    }
     if traces.is_empty() {
         println!("check nothing_remains_of_what_was_cleared ... ok");
     } else {
