@@ -142,7 +142,7 @@ impl Workspace {
         Ok(split.axis)
     }
 
-    /// Moves a pane inside its split. It keeps its size.
+    /// Moves a pane inside its split, to a position counted before the move. It keeps its size.
     pub fn move_pane(&mut self, tab: TabId, index: usize) -> Result<(), WorkspaceError> {
         let (id, from) = self.pane(tab)?;
         let split = self.split_mut(id)?;

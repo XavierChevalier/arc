@@ -28,6 +28,7 @@ pub enum SplitCommand {
     },
     ToggleAxis(SplitId),
     FocusPane(TabId),
+    /// `index` is counted before the pane leaves its place.
     MovePane {
         tab: TabId,
         index: usize,

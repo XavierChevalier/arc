@@ -91,6 +91,7 @@ fn buttons(view: &View<'_>, split: &Split, tab: TabId) -> Element {
     let [before, after] = names;
     let control =
         |icon, label, command: Command| icon_button(view.tokens(), icon, label).on_click(command);
+    // Places are counted before the pane leaves its own: right after the next one is two further.
     let to = |index| SplitCommand::MovePane { tab, index }.into();
     let is_last = index + 1 >= split.panes.len();
     row()
@@ -99,7 +100,7 @@ fn buttons(view: &View<'_>, split: &Split, tab: TabId) -> Element {
         .centered()
         .gap(2.0)
         .child(control(icons[0], before, to(index.saturating_sub(1))).disabled(index == 0))
-        .child(control(icons[1], after, to(index + 1)).disabled(is_last))
+        .child(control(icons[1], after, to(index + 2)).disabled(is_last))
         .child(control(
             turn.0,
             turn.1,

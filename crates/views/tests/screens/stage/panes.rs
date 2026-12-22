@@ -125,7 +125,7 @@ fn the_bar_of_a_pane_moves_turns_detaches_and_closes_it() {
             "Move right",
             SplitCommand::MovePane {
                 tab: tabs[0],
-                index: 1,
+                index: 2,
             }
             .into(),
         ),
@@ -143,6 +143,19 @@ fn the_bar_of_a_pane_moves_turns_detaches_and_closes_it() {
         let mut screen = screen(two_panes().0);
         press(&mut screen, title, action);
         assert_eq!(screen.messages().last(), Some(&command), "{action}");
+    }
+}
+
+#[test]
+fn the_bar_of_a_pane_moves_it_past_its_neighbour() {
+    let pages = [(STORY, "One"), ("https://b.example/", "Two")];
+    for (side, onward) in [(SplitSide::Right, "right"), (SplitSide::Bottom, "down")] {
+        let mut screen = screen(split(side, &pages).0);
+        press(&mut screen, "One", &format!("Move {onward}"));
+        let (mut browser, tabs) = split(side, &pages);
+        browser.send(screen.messages().last().expect("a command").clone());
+        let moved = browser.state().workspace.split_of(tabs[0]);
+        assert_eq!(moved.expect("a split").panes, [tabs[1], tabs[0]]);
     }
 }
 
