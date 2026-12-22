@@ -17,6 +17,7 @@ use solstice_domain::shortcuts::Platform;
 use solstice_testkit::browser::{Browser, WINDOW};
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{Query, button, key, role};
+use solstice_views::shows_system_buttons;
 
 fn sidebar() -> Query {
     role(Role::Navigation).named("Sidebar")
@@ -95,6 +96,45 @@ fn on_macos_the_system_draws_its_own_buttons_and_nothing_is_under_them() {
     screen.set(|browser| *browser = on_the_right(std::mem::take(browser)));
     let start = screen.bounds(sidebar()).x;
     assert!(screen.bounds(toggle()).x < start + 10.0);
+}
+
+/// A window of a Mac, without a toolbar.
+fn on_a_mac() -> Browser {
+    let mut browser = Browser::new();
+    browser.arrange(|state| {
+        state.environment.platform = Platform::MacOs;
+        state.settings.show_toolbar = false;
+    });
+    browser
+}
+
+fn shows_theirs(browser: &Browser) -> bool {
+    shows_system_buttons(browser.state(), browser.window_id())
+}
+
+#[test]
+fn the_buttons_of_macos_never_cover_the_page() {
+    assert!(shows_theirs(&on_a_mac()));
+    let mut browser = hidden(on_a_mac());
+    assert!(!shows_theirs(&browser));
+    browser = with_sidebar(browser, |sidebar| sidebar.peeking = true);
+    assert!(shows_theirs(&browser));
+    // In full screen they are in the bar that slides in from the top.
+    let window = browser.window_id();
+    let mut browser = hidden(on_a_mac());
+    browser.arrange(|state| state.windows.get_mut(&window).unwrap().fullscreen = true);
+    assert!(shows_theirs(&browser));
+}
+
+#[test]
+fn on_a_mac_a_sidebar_on_the_right_has_buttons_when_the_system_shows_none() {
+    let mut browser = on_the_right(on_a_mac());
+    assert!(!shows_theirs(&browser));
+    let mut there = screen(std::mem::take(&mut browser));
+    assert!(there.exists(button("Close the window").within(sidebar())));
+    // Theirs come back with something to lie on, and one set is enough.
+    there.set(|browser| browser.arrange(|state| state.settings.show_toolbar = true));
+    assert!(!there.exists(button("Close the window").within(sidebar())));
 }
 
 #[test]

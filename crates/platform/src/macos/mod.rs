@@ -12,6 +12,9 @@ mod desktop;
 mod menu_bar;
 mod notifications;
 mod preferences;
+mod printing;
+mod text;
+mod view;
 mod window;
 
 pub use application::AddressReceiver;
@@ -19,4 +22,6 @@ pub use desktop::SystemDesktop;
 pub use menu_bar::SystemMenuBar;
 pub use notifications::SystemNotifier;
 pub use preferences::PreferencesWatcher;
-pub(crate) use window::place_traffic_lights;
+pub(crate) use preferences::swipes_turn_pages;
+pub use printing::SystemPrinter;
+pub(crate) use window::{complete, place_traffic_lights, pointer, show_traffic_lights};

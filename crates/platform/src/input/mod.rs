@@ -6,12 +6,14 @@ mod keys;
 mod pointer;
 
 pub use clicks::ClickCounter;
+#[cfg(any(target_os = "macos", test))]
+pub(crate) use key_codes::us_character;
 pub use keys::{page_key, page_modifiers, shortcut_press};
 pub(crate) use pointer::icon;
-pub use pointer::{page_button, page_cursor};
+pub use pointer::{page_button, page_cursor, swipes_turn_pages};
 
 use solstice_ui::geometry::Point;
-use solstice_ui::input::{Input, Modifiers};
+use solstice_ui::input::{Input, Modifiers, Platform};
 use std::path::PathBuf;
 use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
 
@@ -42,9 +44,16 @@ impl InputTranslator {
             }
             WindowEvent::CursorLeft { .. } => Some(Input::PointerLeft),
             WindowEvent::MouseInput { state, button, .. } => mouse_button(*state, *button),
-            WindowEvent::MouseWheel { delta, .. } => {
+            WindowEvent::MouseWheel { delta, phase, .. } => {
+                if let Some(resting) = pointer::fingers(*delta, *phase, Platform::CURRENT) {
+                    return Some(Input::FingersResting(resting));
+                }
                 let delta = pointer::wheel(*delta, self.scale, self.modifiers.shift);
                 Some(Input::Wheel(delta))
+            }
+            // The end of the gesture brings nothing.
+            WindowEvent::PinchGesture { delta, .. } if *delta != 0.0 => {
+                Some(Input::Pinch(*delta as f32))
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 self.modifiers = keys::modifiers(modifiers.state());
@@ -102,7 +111,7 @@ mod tests {
     use super::*;
     use solstice_ui::input::PointerButton;
     use winit::dpi::PhysicalPosition;
-    use winit::event::DeviceId;
+    use winit::event::{DeviceId, TouchPhase};
     use winit::keyboard::ModifiersState;
 
     #[test]
@@ -116,6 +125,20 @@ mod tests {
             translator.translate(&moved),
             Some(Input::PointerMoved(Point::new(15.0, 25.0)))
         );
+    }
+
+    #[test]
+    fn a_pinch_says_how_much_it_makes_things_grow() {
+        let mut translator = InputTranslator::new(2.0);
+        let mut pinch = |delta| {
+            translator.translate(&WindowEvent::PinchGesture {
+                device_id: DeviceId::dummy(),
+                delta,
+                phase: TouchPhase::Moved,
+            })
+        };
+        assert_eq!(pinch(0.25), Some(Input::Pinch(0.25)));
+        assert_eq!(pinch(0.0), None);
     }
 
     #[test]

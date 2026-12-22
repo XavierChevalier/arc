@@ -2,7 +2,7 @@
 
 use super::Signal;
 use super::graphics::Graphics;
-use super::window::{DesktopWindow, create};
+use super::window::{DesktopWindow, Presence, create};
 use crate::host::{Host, HostError, Painted, System, SystemClock, WindowInput};
 use solstice_application::effect::WindowRequest;
 use solstice_application::ports::system::{AskId, FileDialog, FileDialogs, WindowPlacement};
@@ -145,6 +145,26 @@ impl Stage<'_> {
         Ok(())
     }
 
+    /// To call when a window has something to show.
+    fn show(&mut self, id: WindowId) {
+        if let Some(native) = self.desktop.windows.get_mut(&id)
+            && native.presence == Presence::Hidden
+        {
+            native.presence = Presence::Ready;
+            self.show_in_order();
+        }
+    }
+
+    /// Windows that have their first picture appear in the order in which they were asked for, and
+    /// each comes to the front. At the start, a link opened from another application would
+    /// otherwise be covered by the window of the last time, which takes longer to draw.
+    fn show_in_order(&mut self) {
+        let windows = self.desktop.windows.values_mut();
+        windows
+            .take_while(|window| window.presence != Presence::Hidden)
+            .for_each(DesktopWindow::reveal);
+    }
+
     fn start_again(&mut self) -> Painted {
         match self.replace_graphics() {
             Ok(()) => Painted::Reset,
@@ -180,6 +200,7 @@ impl Host for Stage<'_> {
         if matches!(request, WindowRequest::Close) {
             self.desktop.dialogs.0.borrow_mut().attach_to(None);
             self.desktop.windows.remove(&id);
+            self.show_in_order();
             return Ok(());
         }
         let Some(native) = self.desktop.windows.get(&id) else {
@@ -232,6 +253,12 @@ impl Host for Stage<'_> {
         native.window.set_text_area(area.map(|area| area.caret));
     }
 
+    fn show_system_buttons(&mut self, id: WindowId, shown: bool) {
+        if let Some(native) = self.desktop.windows.get(&id) {
+            native.window.show_traffic_lights(shown);
+        }
+    }
+
     fn publish(&mut self, id: WindowId, describe: &mut dyn FnMut() -> TreeUpdate) {
         if let Some(native) = self.desktop.windows.get_mut(&id) {
             native.bridge.update(describe);
@@ -253,7 +280,12 @@ impl Host for Stage<'_> {
         }
         let frame = match graphics.frame(&mut native.surface) {
             Ok(Some(frame)) => frame,
-            Ok(None) => return Painted::Later,
+            Ok(None) => {
+                // macOS gives nothing to draw on to a window that is not on screen: one waiting
+                // for its first picture to appear would wait for ever.
+                self.show(id);
+                return Painted::Later;
+            }
             Err(error) => {
                 tracing::warn!(%error, "a window has nothing to draw on");
                 return self.start_again();
@@ -263,7 +295,10 @@ impl Host for Stage<'_> {
         let scale = native.window.scale_factor() as f32;
         match graphics.draw(frame, scene, scale, fonts) {
             Ok(()) => {
-                native.reveal();
+                self.show(id);
+                if let Some(native) = self.desktop.windows.get(&id) {
+                    native.place_buttons();
+                }
                 Painted::Shown
             }
             Err(error) => {

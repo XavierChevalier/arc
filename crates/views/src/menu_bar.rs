@@ -3,6 +3,7 @@
 use crate::words::Words;
 use solstice_application::State;
 use solstice_application::features::actions;
+use solstice_application::ports::engine::EditCommand;
 use solstice_application::ports::system::{Menu, MenuEntry, MenuRole, SystemItem};
 use solstice_application::state::{Window, WindowKind};
 use solstice_domain::shortcuts::{action, ids};
@@ -35,10 +36,6 @@ struct Bar<'a> {
 
 impl Bar<'_> {
     fn application(&self) -> Menu {
-        let system = |item, label: Cow<'static, str>| MenuEntry::System {
-            item,
-            label: label.into_owned(),
-        };
         let words = self.words;
         let hiding = vec![
             system(SystemItem::HideApplication, words.menu_hide_application()),
@@ -73,7 +70,20 @@ impl Bar<'_> {
     }
 
     fn edit(&self) -> Menu {
+        let words = self.words;
+        let edit = |command, label| system(SystemItem::Edit(command), label);
         let groups = [
+            vec![
+                edit(EditCommand::Undo, words.page_menu_undo()),
+                edit(EditCommand::Redo, words.page_menu_redo()),
+            ],
+            vec![
+                edit(EditCommand::Cut, words.page_menu_cut()),
+                edit(EditCommand::Copy, words.page_menu_copy()),
+                edit(EditCommand::Paste, words.page_menu_paste()),
+                edit(EditCommand::PasteAsPlainText, words.page_menu_paste_plain()),
+                edit(EditCommand::SelectAll, words.page_menu_select_all()),
+            ],
             self.actions(&[
                 ids::COPY_ADDRESS,
                 ids::COPY_CLEAN_ADDRESS,
@@ -160,14 +170,11 @@ impl Bar<'_> {
 
     fn windows(&self) -> Menu {
         let mut size = self.actions(&[ids::MINIMIZE_WINDOW]);
-        size.push(MenuEntry::System {
-            item: SystemItem::Zoom,
-            label: self.words.menu_zoom_window().into_owned(),
-        });
-        let front = MenuEntry::System {
-            item: SystemItem::BringAllToFront,
-            label: self.words.menu_bring_to_front().into_owned(),
-        };
+        size.push(system(SystemItem::Zoom, self.words.menu_zoom_window()));
+        let front = system(
+            SystemItem::BringAllToFront,
+            self.words.menu_bring_to_front(),
+        );
         let groups = [
             size,
             self.actions(&[ids::PROMOTE_PREVIEW, ids::CLOSE_PREVIEW]),
@@ -220,6 +227,13 @@ impl Bar<'_> {
             ids::FULL_SCREEN => Some(self.window.is_some_and(|window| window.fullscreen)),
             _ => None,
         }
+    }
+}
+
+fn system(item: SystemItem, label: Cow<'static, str>) -> MenuEntry {
+    MenuEntry::System {
+        item,
+        label: label.into_owned(),
     }
 }
 

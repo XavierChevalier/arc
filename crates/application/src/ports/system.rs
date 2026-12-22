@@ -3,6 +3,7 @@
 //! Nothing here makes the interface wait. What takes time is asked with an identifier chosen by
 //! the caller, and answered later by a [`SystemEvent`].
 
+use super::engine::EditCommand;
 use serde::{Deserialize, Serialize};
 use solstice_domain::geometry::Rect;
 use solstice_domain::shortcuts::Shortcut;
@@ -33,6 +34,11 @@ pub enum SystemEvent {
     DefaultBrowserChecked(DefaultBrowser),
     /// An entry of the native menu bar; carries the id of an action.
     MenuChosen(String),
+    /// An entry of the Edit menu, for whatever has the keyboard. The shell knows what it is.
+    EditChosen(EditCommand),
+    /// A character picked in a palette of the system, or words it heard: text that no key typed,
+    /// for whatever has the keyboard. The shell knows what it is.
+    TextChosen(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -278,6 +284,9 @@ pub enum MenuEntry {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SystemItem {
+    /// For the text that has the keyboard, be it in a dialog of the system. In our windows it is
+    /// answered by [`SystemEvent::EditChosen`].
+    Edit(EditCommand),
     Services,
     HideApplication,
     HideOthers,

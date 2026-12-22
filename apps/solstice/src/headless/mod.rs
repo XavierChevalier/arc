@@ -83,6 +83,8 @@ pub struct HeadlessWindow {
     pub scale: f32,
     pub cursor: Cursor,
     pub text_area: Option<TextInputArea>,
+    /// Those that only macOS draws.
+    pub system_buttons: bool,
     /// The last picture; `None` without a graphics device.
     pub picture: Option<Image>,
     pub scene: Scene,
@@ -166,6 +168,7 @@ impl HeadlessHost {
                 scale,
                 cursor: Cursor::Default,
                 text_area: None,
+                system_buttons: true,
                 picture: None,
                 scene: Scene::default(),
                 paints: 0,
@@ -261,6 +264,12 @@ impl Host for HeadlessHost {
     fn show_cursor(&mut self, id: WindowId, cursor: Cursor) {
         if let Some(window) = self.windows.get_mut(&id) {
             window.cursor = cursor;
+        }
+    }
+
+    fn show_system_buttons(&mut self, id: WindowId, shown: bool) {
+        if let Some(window) = self.windows.get_mut(&id) {
+            window.system_buttons = shown;
         }
     }
 

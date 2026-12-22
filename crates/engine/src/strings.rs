@@ -33,6 +33,7 @@ mod tests {
 
     #[test]
     fn a_list_gives_its_texts_in_order() {
+        crate::process::load_for_a_test();
         let mut texts = CefStringList::new();
         texts.append("a");
         texts.append("é");

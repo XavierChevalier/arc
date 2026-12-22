@@ -84,6 +84,18 @@ impl<M: Clone + 'static> Ui<M> {
         }
     }
 
+    /// Pages and boards know the touchpads of every system by the same sign: a wheel turned with
+    /// Control, whose hundred pixels multiply the size by 2.7.
+    pub(in crate::ui) fn pinch(&mut self, growth: f32, out: &mut Outcome<M>) {
+        const PIXELS: f32 = 100.0;
+        // Fingers brought together cannot make anything vanish at once.
+        let turn = PIXELS * growth.max(-0.9).ln_1p();
+        let held = self.interaction.modifiers;
+        self.interaction.modifiers.control = true;
+        self.wheel(WheelDelta::Pixels { x: 0.0, y: turn }, out);
+        self.interaction.modifiers = held;
+    }
+
     /// Something has just scrolled: what follows belongs to the same gesture.
     pub(super) fn is_scrolling(&self) -> bool {
         self.latch

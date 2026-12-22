@@ -16,6 +16,13 @@ pub struct KeyPress {
     pub base: Option<Key>,
 }
 
+impl KeyPress {
+    /// Whether this press can trigger a shortcut, as read by [`Keymap::action_for`].
+    pub fn may_mean(self, shortcut: Shortcut) -> bool {
+        readings(self).any(|reading| reading == shortcut)
+    }
+}
+
 /// Two actions want the same keys; only `kept` gets them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Conflict {

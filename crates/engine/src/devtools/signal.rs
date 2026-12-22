@@ -50,6 +50,10 @@ pub(crate) enum Signal {
         x: i32,
         y: i32,
     },
+    /// A wheel went sideways: whether the page had a use for it.
+    Sideways {
+        used: bool,
+    },
     /// Classes and identifiers seen in the document, for generic cosmetic filters.
     Names {
         classes: Vec<String>,
@@ -94,6 +98,7 @@ pub(crate) fn read(payload: &str) -> Option<Signal> {
         Signal::LoginForm {} => Some(Signal::LoginForm {}),
         Signal::Print {} => Some(Signal::Print {}),
         Signal::Scrolled { x, y } => Some(Signal::Scrolled { x, y }),
+        Signal::Sideways { used } => Some(Signal::Sideways { used }),
         // Judged like any address a page asks for.
         Signal::Departure { url } => Some(Signal::Departure { url }),
         // Only ever shown to Chromium, in a page that cannot run anything.

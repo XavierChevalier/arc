@@ -250,6 +250,11 @@ fn page_input(event: SurfaceEvent) -> Option<PageInput> {
             precise,
             modifiers: page_modifiers(modifiers),
         },
+        SurfaceEvent::FingersResting(resting) => {
+            // Without its beginning, a gesture means nothing.
+            let wanted = !resting || solstice_platform::swipes_turn_pages();
+            return wanted.then_some(PageInput::FingersResting(resting));
+        }
         SurfaceEvent::KeyDown(input) => PageInput::Key(page_key(&input, true)),
         SurfaceEvent::KeyUp(input) => PageInput::Key(page_key(&input, false)),
         SurfaceEvent::ImePreedit { text, cursor } => PageInput::Compose { text, cursor },

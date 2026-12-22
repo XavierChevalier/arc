@@ -1,5 +1,6 @@
 //! Two fingers going sideways over a list that scrolls up and down.
 
+use solstice_ui::input::Input;
 use solstice_ui::prelude::*;
 use solstice_ui::testing::{Harness, key};
 
@@ -83,4 +84,45 @@ fn the_end_is_told_even_if_the_element_is_gone() {
     screen.take_messages();
     screen.set(|shown| *shown = false);
     assert_eq!(screen.take_messages(), [Msg::Swipe(Swipe::Ended(0.0))]);
+}
+
+#[test]
+fn a_swipe_ends_as_soon_as_the_fingers_are_known_to_leave() {
+    let mut screen = screen();
+    screen.input(Input::FingersResting(true));
+    screen.swipe(key("list"), -30.0, 0.0);
+    screen.take_messages();
+    screen.input(Input::FingersResting(false));
+    assert_eq!(screen.take_messages(), [Msg::Swipe(Swipe::Ended(0.0))]);
+}
+
+#[test]
+fn what_the_system_prolongs_after_a_swipe_moves_nothing() {
+    let mut screen = screen();
+    screen.swipe(key("list"), -30.0, 0.0);
+    screen.input(Input::FingersResting(false));
+    screen.take_messages();
+    for _ in 0..20 {
+        screen.advance(16.0);
+        screen.swipe(key("list"), -12.0, -3.0);
+    }
+    screen.advance(200.0);
+    assert_eq!(screen.take_messages(), []);
+    // Fingers that come back start another one, even at once.
+    screen.input(Input::FingersResting(false));
+    screen.input(Input::FingersResting(true));
+    screen.swipe(key("list"), -30.0, 0.0);
+    assert_eq!(screen.take_messages(), [Msg::Swipe(Swipe::Moved(30.0))]);
+}
+
+#[test]
+fn fingers_that_come_back_during_the_impetus_swipe_again() {
+    let mut screen = screen();
+    screen.swipe(key("list"), -30.0, 0.0);
+    screen.input(Input::FingersResting(false));
+    screen.swipe(key("list"), -12.0, 0.0);
+    screen.take_messages();
+    screen.input(Input::FingersResting(true));
+    screen.swipe(key("list"), -30.0, 0.0);
+    assert_eq!(screen.take_messages(), [Msg::Swipe(Swipe::Moved(30.0))]);
 }

@@ -2,6 +2,7 @@
 
 use super::{connection, frames, lettering};
 use crate::Element;
+use crate::frame::toolbar_has_system_buttons;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
@@ -29,12 +30,11 @@ pub(super) fn view(view: &View<'_>, area: Area) -> Element {
     let tab = view.state.active_tab(view.window);
     let is_mini = view.window.kind == WindowKind::Mini;
     let on_mac = view.state.environment.platform == Platform::MacOs;
-    let alone_on_top = view.layout.sidebar.is_none();
     let bar = row()
         .key(crate::TOOLBAR_KEY)
         .role(Role::Toolbar)
         .gap(2.0)
-        .when(on_mac && alone_on_top, |bar| {
+        .when(toolbar_has_system_buttons(view), |bar| {
             bar.padding_left(SYSTEM_BUTTONS)
         })
         .children(navigation(view, tab))

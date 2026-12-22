@@ -9,13 +9,15 @@ use objc2::{MainThreadMarker, sel};
 use objc2_app_kit::{NSApplication, NSApplicationDelegate};
 use objc2_foundation::{NSArray, NSURL};
 use solstice_application::ports::system::{SystemError, SystemEvent};
+use solstice_domain::shortcuts::ids;
 use std::ffi::CString;
 use std::sync::{Mutex, PoisonError};
 
 /// Methods have no other way to reach what does not belong to their object.
 static REPORTER: Mutex<Option<Reporter>> = Mutex::new(None);
 
-/// Reports the addresses that the system gives to the default browser, until dropped.
+/// Reports what the system asks of the application, until dropped: to open the addresses given to
+/// the default browser, to quit, and to edit the text in use.
 #[derive(Debug)]
 pub struct AddressReceiver {
     /// Only [`Self::new`] makes one.
@@ -33,6 +35,7 @@ impl AddressReceiver {
             .delegate()
             .ok_or_else(|| failed("the event loop has to be built first"))?;
         teach(&delegate)?;
+        teach_to_quit(&application)?;
         listen_with(Some(reporter));
         // The system asks a delegate what it answers to when it is set, not later.
         application.setDelegate(None);
@@ -51,10 +54,10 @@ fn listen_with(reporter: Option<Reporter>) {
     *REPORTER.lock().unwrap_or_else(PoisonError::into_inner) = reporter;
 }
 
-fn report(addresses: Vec<String>) {
+pub(super) fn report(event: SystemEvent) {
     let reporter = REPORTER.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(reporter) = &*reporter {
-        reporter.report(SystemEvent::AddressesReceived(addresses));
+        reporter.report(event);
     }
 }
 
@@ -86,7 +89,30 @@ fn teach(delegate: &ProtocolObject<dyn NSApplicationDelegate>) -> Result<(), Sys
     )
 }
 
-fn add(
+/// The Dock, the end of the session and other applications end this one with `terminate:`, which
+/// leaves at once: no question about running downloads. Like the Quit menu, it becomes a wish that
+/// the browser grants. The application object is of a class of ours, without this method.
+fn teach_to_quit(application: &NSApplication) -> Result<(), SystemError> {
+    type Terminate = extern "C-unwind" fn(&AnyObject, Sel, Option<&AnyObject>);
+    let object: &AnyObject = application.as_ref();
+    let anything = <AnyObject as RefEncode>::ENCODING_REF;
+    // SAFETY: the type erased here is the one described to the runtime just below.
+    let terminate: Imp = unsafe { std::mem::transmute(terminate as Terminate) };
+    let name = sel!(terminate:);
+    add(
+        object.class(),
+        name,
+        terminate,
+        &Encoding::Void,
+        &[&anything],
+    )
+}
+
+extern "C-unwind" fn terminate(_: &AnyObject, _: Sel, _: Option<&AnyObject>) {
+    report(SystemEvent::MenuChosen(ids::QUIT.into()));
+}
+
+pub(super) fn add(
     class: &AnyClass,
     name: Sel,
     method: Imp,
@@ -116,7 +142,7 @@ extern "C-unwind" fn open_urls(_: &AnyObject, _: Sel, _: &NSApplication, urls: &
         .iter()
         .filter_map(|url| received(&url.absoluteString()?.to_string()))
         .collect();
-    report(addresses);
+    report(SystemEvent::AddressesReceived(addresses));
 }
 
 /// A click on our icon in the Dock.
@@ -127,7 +153,7 @@ extern "C-unwind" fn reopen(
     has_visible_windows: Bool,
 ) -> Bool {
     if !has_visible_windows.as_bool() {
-        report(Vec::new());
+        report(SystemEvent::AddressesReceived(Vec::new()));
     }
     // The system may bring back minimized windows.
     Bool::YES

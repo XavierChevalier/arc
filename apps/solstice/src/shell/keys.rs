@@ -5,12 +5,13 @@ use crate::host::Host;
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::switcher::SwitcherCommand;
+use solstice_application::ports::engine::EditCommand;
 use solstice_application::state::Window;
 use solstice_application::{Command, Event};
-use solstice_domain::ids::WindowId;
+use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::shortcuts::ids;
 use solstice_platform::shortcut_press;
-use solstice_ui::input::{Input, Key, KeyInput, Modifiers};
+use solstice_ui::input::{Input, Key, KeyInput, Modifiers, Platform};
 
 /// What makes sense to do again and again while the keys are held.
 const REPEATED: [&str; 13] = [
@@ -55,6 +56,23 @@ impl Shell {
         let consumed = self.forward(host, id, Input::KeyDown(input));
         if is_escape && !consumed {
             self.dispatch(host, Event::Command(id, Command::Dismiss));
+        }
+    }
+
+    /// A choice of the Edit menu is for whatever has the keyboard: a page, or a field of ours.
+    pub(super) fn edit(&mut self, host: &mut dyn Host, command: EditCommand) {
+        let Some(id) = self.core.state().front_window() else {
+            return;
+        };
+        let view = self.windows.get(&id);
+        let page = view.and_then(|view| view.ui.focused_surface()).map(TabId);
+        if let Some(tab) = page {
+            let command = Command::Page(tab, PageCommand::Edit(command));
+            self.dispatch(host, Event::Command(id, command));
+        } else {
+            // The toolkit knows these commands by their keys.
+            let keys = KeyInput::new(keys_of(command, Platform::CURRENT));
+            self.forward(host, id, Input::KeyDown(keys));
         }
     }
 
@@ -117,6 +135,27 @@ impl Shell {
                 view.switching = None;
             }
         }
+    }
+}
+
+fn keys_of(command: EditCommand, platform: Platform) -> (Modifiers, Key) {
+    let held = match platform {
+        Platform::MacOs => Modifiers::META,
+        Platform::Linux => Modifiers::CONTROL,
+    };
+    let with_shift = Modifiers {
+        shift: true,
+        ..held
+    };
+    match command {
+        EditCommand::Undo => (held, 'z'.into()),
+        EditCommand::Redo => (with_shift, 'z'.into()),
+        EditCommand::Cut => (held, 'x'.into()),
+        EditCommand::Copy => (held, 'c'.into()),
+        EditCommand::Paste => (held, 'v'.into()),
+        EditCommand::PasteAsPlainText => (with_shift, 'v'.into()),
+        EditCommand::Delete => (Modifiers::NONE, Key::Delete),
+        EditCommand::SelectAll => (held, 'a'.into()),
     }
 }
 

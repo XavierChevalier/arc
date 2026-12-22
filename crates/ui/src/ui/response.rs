@@ -105,6 +105,8 @@ pub enum SurfaceEvent {
         precise: bool,
         modifiers: Modifiers,
     },
+    /// Fingers rest on the touchpad, or have left it.
+    FingersResting(bool),
     KeyDown(KeyInput),
     KeyUp(KeyInput),
     ImePreedit {

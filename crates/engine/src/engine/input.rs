@@ -1,4 +1,6 @@
+use crate::devtools::{Command, Session};
 use crate::locks::lock;
+use crate::mapping::editing;
 use crate::mapping::input::{Press, flags, mouse, precise_wheel, press, set_held, whole_pixels};
 use crate::mapping::keys::stroke;
 use crate::mapping::text::utf16_offset;
@@ -6,8 +8,15 @@ use crate::page::Page;
 use cef::{CefString, CompositionUnderline, ImplBrowser, ImplBrowserHost, MouseButtonType, Range};
 use solstice_application::ports::engine::{Button, KeyInput, Modifiers, PageInput};
 use solstice_domain::geometry::Point;
+use solstice_domain::shortcuts::Platform;
+use std::sync::Arc;
 use std::time::Instant;
 
+const PLATFORM: Platform = if cfg!(target_os = "macos") {
+    Platform::MacOs
+} else {
+    Platform::Linux
+};
 const ESCAPE: u16 = 0x1b;
 /// Tells Chromium to compose at the current selection.
 const HERE: Range = Range {
@@ -16,7 +25,7 @@ const HERE: Range = Range {
 };
 
 impl Page {
-    pub(crate) fn input(&self, input: PageInput) {
+    pub(crate) fn input(self: &Arc<Self>, input: PageInput) {
         match input {
             PageInput::PointerMoved {
                 position,
@@ -54,6 +63,10 @@ impl Page {
                 modifiers,
             } => {
                 self.wheel(position, delta, precise, modifiers);
+            }
+            PageInput::FingersResting(resting) => {
+                let turn = lock(&self.view).turning.rest(resting);
+                self.turn(turn);
             }
             PageInput::Key(key) => self.key(&key),
             PageInput::DropFiles { position, paths } => self.drop_files(position, &paths),
@@ -124,6 +137,13 @@ impl Page {
         }
     }
 
+    /// Follows two fingers that went sideways, if they mean anything.
+    pub(crate) fn turn(&self, direction: Option<i8>) {
+        if let Some(direction) = direction {
+            self.go(direction);
+        }
+    }
+
     pub(crate) fn go(&self, direction: i8) {
         let Some(browser) = self.browser() else {
             return;
@@ -149,6 +169,9 @@ impl Page {
         let Some(host) = self.host() else { return };
         let (x, y, held) = {
             let mut view = lock(&self.view);
+            if precise && !view.turning.travel(delta) {
+                return;
+            }
             let (x, rest_x) = whole_pixels(view.wheel_rest.x + delta.x);
             let (y, rest_y) = whole_pixels(view.wheel_rest.y + delta.y);
             view.wheel_rest = Point::new(rest_x, rest_y);
@@ -164,7 +187,7 @@ impl Page {
         }
     }
 
-    fn key(&self, key: &KeyInput) {
+    fn key(self: &Arc<Self>, key: &KeyInput) {
         if key.pressed && key.virtual_key == ESCAPE && self.is_dragging() {
             self.abandon_drag();
             return;
@@ -172,8 +195,12 @@ impl Page {
         if key.pressed && key.virtual_key != ESCAPE {
             lock(&self.visit).touched(Instant::now());
         }
+        if let Some(command) = editing::command(key, PLATFORM) {
+            let command = Command::new("Input.dispatchKeyEvent", command);
+            return self.tell(&Session::Page, &command);
+        }
         let Some(host) = self.host() else { return };
-        let stroke = stroke(key);
+        let stroke = stroke(key, PLATFORM);
         if let Some(foreign) = stroke.foreign
             && self.strike(foreign)
         {

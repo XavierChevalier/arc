@@ -184,8 +184,7 @@ pub enum EngineEvent {
         extensions: Vec<String>,
     },
     /// The page as a PDF ready to be handed to the print dialog of the system. The receiver
-    /// deletes the file. On Linux it also comes unasked, when a page or one of its frames calls
-    /// `print()`; on macOS such a call shows the dialog by itself.
+    /// deletes the file. It also comes unasked, when a page or one of its frames calls `print()`.
     PrintReady {
         tab: TabId,
         path: PathBuf,

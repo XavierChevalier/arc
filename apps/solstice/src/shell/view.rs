@@ -56,6 +56,7 @@ pub(super) struct WindowView {
     pub(super) shown_cursor: Cursor,
     pub(super) told_text_area: Option<TextInputArea>,
     pub(super) audience: Audience,
+    pub(super) system_buttons: bool,
 }
 
 impl std::fmt::Debug for WindowView {
@@ -95,6 +96,7 @@ impl WindowView {
             shown_cursor: Cursor::Default,
             told_text_area: None,
             audience: Audience::default(),
+            system_buttons: true,
         }
     }
 

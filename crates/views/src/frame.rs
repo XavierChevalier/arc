@@ -2,7 +2,8 @@
 
 mod controls;
 
-pub(crate) use controls::window_controls;
+pub use controls::shows_system_buttons;
+pub(crate) use controls::{toolbar_has_system_buttons, window_controls};
 
 use crate::images::Images;
 use crate::look::Look;

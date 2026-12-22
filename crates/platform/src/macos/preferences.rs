@@ -6,7 +6,7 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSWorkspace,
+    NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSEvent, NSWorkspace,
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
 use objc2_foundation::{
@@ -145,4 +145,9 @@ fn is_dark(thread: MainThreadMarker) -> bool {
 
 fn wants_less_motion() -> bool {
     NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+}
+
+/// "Swipe between pages" with two fingers, in the settings of the touchpad.
+pub(crate) fn swipes_turn_pages() -> bool {
+    NSEvent::isSwipeTrackingFromScrollEventsEnabled()
 }

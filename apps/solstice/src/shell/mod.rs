@@ -29,7 +29,7 @@ use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::shortcuts::Platform;
 use solstice_platform::UserFolders;
 use solstice_storage::{Directories, DiskCache, FileAssets, JsonDocuments, SqliteHistory, Vault};
-use solstice_ui::{Fonts, Time, Wake};
+use solstice_ui::{Fonts, Input, Time, Wake};
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::io;
@@ -248,7 +248,15 @@ impl Shell {
                 || self.filters.downloaded(*ask, result, now);
             return;
         }
-        self.dispatch(host, Event::System(event));
+        match event {
+            SystemEvent::EditChosen(command) => self.edit(host, command),
+            SystemEvent::TextChosen(text) => {
+                if let Some(id) = self.core.state().front_window() {
+                    self.forward(host, id, Input::ImeCommit(text));
+                }
+            }
+            event => self.dispatch(host, Event::System(event)),
+        }
     }
 
     fn hear_answer(&mut self, host: &mut dyn Host, answer: Answer) {

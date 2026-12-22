@@ -2,7 +2,6 @@
 
 use super::situations::{on_page, on_stage, on_window, reading, window_of};
 use crate::support::{Screen, screen};
-use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::permissions::SiteCommand;
@@ -11,8 +10,10 @@ use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::SettingsSection;
 use solstice_application::state::WindowKind;
-use solstice_domain::ids::{IdSequence, TabId};
+use solstice_application::{Command, State};
+use solstice_domain::ids::{IdSequence, TabId, WindowId};
 use solstice_domain::omnibox::CommandBarMode;
+use solstice_domain::settings::SidebarSide;
 use solstice_domain::shortcuts::Platform;
 use solstice_domain::workspace::NewSpace;
 use solstice_testkit::browser::Browser;
@@ -182,6 +183,37 @@ fn on_a_mac_the_buttons_of_the_system_have_their_room() {
     let screen = screen(browser);
     let start = screen.bounds(role(Role::Toolbar)).x;
     assert!(screen.bounds(button("Back")).x - start > 60.0);
+}
+
+/// How far the first button is from the start of the toolbar of a Mac.
+fn room_on_a_mac(arrange: impl FnOnce(&mut State, WindowId)) -> f32 {
+    let (mut browser, _) = with_toolbar();
+    let window = browser.window_id();
+    browser.arrange(|state| {
+        state.environment.platform = Platform::MacOs;
+        arrange(state, window);
+    });
+    let screen = screen(browser);
+    let start = screen.bounds(role(Role::Toolbar)).x;
+    screen.bounds(on_stage(button("Back"))).x - start
+}
+
+#[test]
+fn on_a_mac_the_toolbar_makes_room_only_when_the_buttons_of_the_system_are_over_it() {
+    let docked = |state: &mut State, _| state.settings.sidebar_side = SidebarSide::Left;
+    assert!(room_on_a_mac(docked) < 20.0);
+    let opposite = |state: &mut State, _| state.settings.sidebar_side = SidebarSide::Right;
+    assert!(room_on_a_mac(opposite) > 60.0);
+    let alone = |state: &mut State, id| {
+        state.windows.get_mut(&id).unwrap().sidebar.docked = false;
+    };
+    assert!(room_on_a_mac(alone) > 60.0);
+    let everywhere = |state: &mut State, id| {
+        let window = state.windows.get_mut(&id).unwrap();
+        window.sidebar.docked = false;
+        window.fullscreen = true;
+    };
+    assert!(room_on_a_mac(everywhere) < 20.0);
 }
 
 #[test]

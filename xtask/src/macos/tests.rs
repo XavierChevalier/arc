@@ -103,8 +103,14 @@ impl Value {
 fn made() -> Tree {
     let place = tempfile::tempdir().unwrap();
     let framework = place.path().join(FRAMEWORK);
-    fs::create_dir_all(framework.join("Libraries")).unwrap();
-    for name in ["Chromium Embedded Framework", "Libraries/libEGL.dylib"] {
+    for directory in ["Libraries", "Resources"] {
+        fs::create_dir_all(framework.join(directory)).unwrap();
+    }
+    for name in [
+        "Chromium Embedded Framework",
+        "Libraries/libEGL.dylib",
+        "Resources/Info.plist",
+    ] {
         fs::write(framework.join(name), "").unwrap();
     }
     application::application(Parts {
@@ -198,6 +204,38 @@ fn the_five_helpers_bear_the_names_that_chromium_builds() {
     identifiers.dedup();
     assert_eq!(identifiers.len(), HELPERS.len());
     assert!(identifiers.iter().all(|name| name.starts_with(IDENTIFIER)));
+}
+
+/// Chromium looks for its files at the top of the framework, but the system signs a version of it.
+#[test]
+fn the_framework_is_a_version_with_links_to_it() {
+    let tree = made();
+    let framework = format!("Contents/Frameworks/{FRAMEWORK}");
+    let link = |name: &str| match content(&tree, &format!("{framework}/{name}")) {
+        Content::Link(target) => target,
+        other => panic!("{name} is {other:?}"),
+    };
+    assert_eq!(link("Versions/Current"), Path::new("A"));
+    for name in ["Chromium Embedded Framework", "Libraries", "Resources"] {
+        assert_eq!(link(name), Path::new("Versions/Current").join(name));
+    }
+    for name in [
+        "Chromium Embedded Framework",
+        "Libraries/libEGL.dylib",
+        "Resources/Info.plist",
+    ] {
+        content(&tree, &format!("{framework}/Versions/A/{name}"));
+    }
+    let versions = format!("{framework}/Versions");
+    let loose = tree.entries().filter(|(path, entry)| {
+        let beside = path.starts_with(&framework) && !path.starts_with(&versions);
+        beside && !matches!(entry.content, Content::Link(_))
+    });
+    assert_eq!(
+        loose.count(),
+        0,
+        "a file beside the versions breaks the signature"
+    );
 }
 
 /// macOS ends a program that asks for a device without saying why.

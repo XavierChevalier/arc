@@ -16,6 +16,8 @@ mod linux;
 mod local_time;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(target_os = "macos", test))]
+mod menu_keys;
 mod preferences;
 mod reporter;
 mod single_instance;
@@ -30,7 +32,7 @@ pub use fetch::WebFetcher;
 pub use folders::UserFolders;
 pub use input::{
     ClickCounter, InputTranslator, page_button, page_cursor, page_key, page_modifiers,
-    shortcut_press,
+    shortcut_press, swipes_turn_pages,
 };
 pub use installed_browsers::installed_browsers;
 #[cfg(target_os = "linux")]
@@ -39,6 +41,7 @@ pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{
     AddressReceiver, PreferencesWatcher, SystemDesktop, SystemMenuBar, SystemNotifier,
+    SystemPrinter,
 };
 pub use reporter::Reporter;
 pub use single_instance::{InstanceListener, hand_over};

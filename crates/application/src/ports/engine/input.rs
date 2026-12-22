@@ -29,6 +29,9 @@ pub enum PageInput {
         precise: bool,
         modifiers: Modifiers,
     },
+    /// Fingers rest on the touchpad, or have left it. If they went sideways in between and the
+    /// page had no use for it, they turn back or forward.
+    FingersResting(bool),
     Key(KeyInput),
     /// Files dropped on the page from another application.
     DropFiles {
