@@ -7,7 +7,7 @@ mod home;
 mod opening;
 mod titles;
 
-pub(crate) use arranging::{add, belongs_to, space_with_profile};
+pub(crate) use arranging::{add, belongs_to, used_before};
 pub(crate) use closing::{Farewell, ask_to_close, closed, forget_closing, keep, spares};
 pub(crate) use home::title_of;
 pub(crate) use opening::{
@@ -18,7 +18,7 @@ pub(crate) use titles::{name_internal_pages, row_title, tell as tell_title, tell
 
 use crate::core::Context;
 use crate::state::State;
-use solstice_domain::ids::{IdSequence, ItemId, SpaceId, TabId};
+use solstice_domain::ids::{ItemId, SpaceId, TabId};
 use solstice_domain::page::Disposition;
 use solstice_domain::workspace::{Destination, Workspace};
 
@@ -119,15 +119,4 @@ pub(crate) fn workspace_of(state: &mut State, tab: TabId) -> Option<&mut Workspa
         .private
         .as_mut()
         .filter(|private| private.tab(tab).is_some())
-}
-
-/// Changes the tabs of the current window in a way that creates new things.
-pub(crate) fn with_ids<T>(
-    ctx: &mut Context<'_>,
-    change: impl FnOnce(&mut Workspace, &mut IdSequence) -> T,
-) -> T {
-    let mut ids = std::mem::take(&mut ctx.state.ids);
-    let outcome = change(ctx.workspace_mut(), &mut ids);
-    ctx.state.ids = ids;
-    outcome
 }

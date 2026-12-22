@@ -27,11 +27,12 @@ pub(crate) fn dismiss(ctx: &mut Context<'_>) {
         return;
     }
     let sidebar = &mut window.sidebar;
-    if sidebar.renaming.take().is_some() {
+    if sidebar.renaming.is_some() {
+        sidebar.stop_renaming();
         return;
     }
-    sidebar.selection_anchor = None;
-    if !std::mem::take(&mut sidebar.selection).is_empty() {
+    if !sidebar.selection.is_empty() {
+        sidebar.clear_selection();
         return;
     }
     browsing::leave_fullscreen(ctx, id);

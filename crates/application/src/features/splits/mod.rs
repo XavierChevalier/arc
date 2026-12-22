@@ -118,10 +118,8 @@ pub(crate) fn join(ctx: &mut Context<'_>, target: ItemId, tab: TabId, side: Spli
         ItemId::Split(_) | ItemId::Folder(_) => target,
     };
     let tab = copy_of_favorite(ctx, tab);
-    let split = tabs::with_ids(ctx, |workspace, ids| {
-        workspace.split_with(ids, target, tab, side)
-    });
-    match split {
+    let (workspace, ids) = ctx.workspace_and_ids();
+    match workspace.split_with(ids, target, tab, side) {
         Ok(_) => {
             tabs::activate_tab(ctx, tab);
             true

@@ -2,7 +2,6 @@
 
 use super::situation::Situation;
 use crate::command::Command;
-use crate::features::browsing::PageCommand;
 use crate::features::command_bar::CommandBarCommand;
 use crate::features::preview::PreviewCommand;
 use crate::features::settings::SettingsCommand;
@@ -14,7 +13,6 @@ use solstice_domain::ids::ItemId;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::settings::Settings;
 use solstice_domain::shortcuts::ids;
-use solstice_domain::web_address::without_tracking;
 use solstice_domain::workspace::{ArchiveReason, Container, Destination, Section};
 
 pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
@@ -27,11 +25,11 @@ pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
 
 /// About the address looked at, wherever it is shown.
 fn on_address(here: &Situation<'_>, id: &str) -> Option<Command> {
-    let (tab, url) = (here.seen?, here.address()?);
+    let tab = here.seen.filter(|_| here.address().is_some())?;
     Some(match id {
         ids::COPY_ADDRESS => TabCommand::CopyAddress(tab).into(),
         ids::COPY_ADDRESS_AS_MARKDOWN => TabCommand::CopyMarkdown(tab).into(),
-        ids::COPY_CLEAN_ADDRESS => Command::Page(tab, PageCommand::CopyText(without_tracking(url))),
+        ids::COPY_CLEAN_ADDRESS => TabCommand::CopyCleanAddress(tab).into(),
         _ => return None,
     })
 }

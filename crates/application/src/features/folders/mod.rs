@@ -175,8 +175,7 @@ fn ask_to_delete(ctx: &mut Context<'_>, folder: FolderId, content: FolderContent
 
 fn delete(ctx: &mut Context<'_>, folder: FolderId, content: FolderContent) {
     let now = ctx.now;
-    if let Ok(tabs) = ctx.workspace_mut().delete_folder(folder, content, now) {
-        sidebar::tabs_left(ctx, &tabs);
-        live::forget_ordinary_folders(ctx);
-    }
+    // The folder may have left since the question.
+    let _ = ctx.workspace_mut().delete_folder(folder, content, now);
+    live::forget_ordinary_folders(ctx);
 }

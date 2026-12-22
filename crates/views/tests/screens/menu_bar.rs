@@ -95,19 +95,18 @@ fn entries_are_disabled_when_their_action_is_not_available() {
 }
 
 #[test]
-fn without_a_window_one_can_still_open_one_or_quit() {
+fn without_a_window_only_what_can_open_one_or_quit_is_enabled() {
     let mut browser = Browser::new();
     browser.arrange(|state| {
         state.windows.clear();
         state.focus_order.clear();
     });
-    let enabled: BTreeSet<_> = entries(&browser)
-        .into_iter()
-        .filter(|entry| entry.enabled)
-        .map(|entry| entry.id)
-        .collect();
-    let expected = [ids::NEW_WINDOW, ids::NEW_PRIVATE_WINDOW, ids::QUIT];
-    assert_eq!(enabled, expected.map(str::to_owned).into());
+    for entry in entries(&browser) {
+        let available = actions::is_available_without_window(&entry.id);
+        assert_eq!(entry.enabled, available, "{}", entry.id);
+    }
+    assert!(entry(&browser, ids::NEW_WINDOW).enabled);
+    assert!(!entry(&browser, ids::CLOSE_TAB).enabled);
 }
 
 #[test]

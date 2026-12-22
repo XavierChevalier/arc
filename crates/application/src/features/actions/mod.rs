@@ -10,7 +10,9 @@ mod tabs;
 
 use crate::command::Command;
 use crate::core::Context;
-use crate::state::{State, Window};
+use crate::features::windows;
+use crate::state::{State, Window, WindowKind};
+use application::Alone;
 use situation::Situation;
 
 /// What an action would do in a window right now; `None` when it makes no sense there.
@@ -29,8 +31,20 @@ pub fn is_available(state: &State, window: &Window, id: &str) -> bool {
     command_for(state, window, id).is_some()
 }
 
+/// The same when no window is open, which happens on macOS: its menu bar is always there.
+pub fn is_available_without_window(id: &str) -> bool {
+    application::without_window(id).is_some()
+}
+
 /// Does nothing when the action is not available.
 pub(crate) fn run(ctx: &mut Context<'_>, id: &'static str) {
+    if ctx.window().is_none() {
+        match application::without_window(id) {
+            Some(Alone::Runs(command)) => return ctx.run(command),
+            Some(Alone::OpensWindow) => windows::open(ctx, WindowKind::Main),
+            None => return,
+        };
+    }
     let command = ctx
         .window()
         .and_then(|window| command_for(ctx.state, window, id));

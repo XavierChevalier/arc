@@ -4,7 +4,6 @@
 use super::lifecycle::{self, ends_with_its_windows, first_space};
 use super::succession::{Glimpse, succeed};
 use crate::core::Context;
-use crate::features::sidebar::Renaming;
 use crate::features::{browsing, media, tabs};
 use crate::state::{LivePage, State, Window, WindowKind};
 use solstice_domain::ids::{TabId, WindowId};
@@ -164,7 +163,7 @@ fn settle_window(ctx: &mut Context<'_>, id: WindowId, before: Option<&Glimpse>) 
     }
 }
 
-/// Keeps the recent tabs and the selection of a window to what still exists.
+/// Keeps the recent tabs of a window to what still exists, the one on screen first.
 fn remember(state: &State, window: &mut Window) {
     let workspace = state.workspace_of(window);
     window.recent.retain(|tab| workspace.tab(*tab).is_some());
@@ -174,14 +173,6 @@ fn remember(state: &State, window: &mut Window) {
         window.recent.retain(|other| *other != tab);
         window.recent.insert(0, tab);
     }
-    let sidebar = &mut window.sidebar;
-    sidebar
-        .selection
-        .retain(|item| workspace.locate(*item).is_some());
-    sidebar.renaming.take_if(|renaming| match renaming {
-        Renaming::Item(item) => workspace.locate(*item).is_none(),
-        Renaming::Space(space) => workspace.space(*space).is_none(),
-    });
 }
 
 /// A page keeps its cookies to its profile: a tab that changes profile loads again in the new one.

@@ -2,7 +2,7 @@
 
 use super::{ImportCommand, WelcomeCommand, WelcomeStep};
 use crate::core::Context;
-use crate::features::{sidebar, tabs};
+use crate::features::tabs;
 use crate::internal_page::InternalPage;
 use solstice_domain::ids::TabId;
 
@@ -49,9 +49,8 @@ fn finish(ctx: &mut Context<'_>) {
         .filter(|tab| is_welcome(&tab.url))
         .map(|tab| tab.id)
         .collect();
-    for tab in &pages {
+    for tab in pages {
         // Each one was just found.
-        let _ = ctx.state.workspace.remove(*tab);
+        let _ = ctx.state.workspace.remove(tab);
     }
-    sidebar::tabs_left(ctx, &pages);
 }

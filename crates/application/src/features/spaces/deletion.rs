@@ -1,6 +1,5 @@
 use super::{SpaceCommand, switching};
 use crate::core::Context;
-use crate::features::sidebar;
 use crate::state::{Question, WindowKind};
 use solstice_domain::ids::{SpaceId, WindowId};
 use solstice_domain::workspace::WorkspaceError;
@@ -34,9 +33,7 @@ pub(super) fn delete(ctx: &mut Context<'_>, space: SpaceId) {
     };
     leave(ctx, space, neighbour);
     // It exists and is not the last one: nothing to refuse.
-    if let Ok(tabs) = ctx.state.workspace.delete_space(space, ctx.now) {
-        sidebar::tabs_left(ctx, &tabs);
-    }
+    let _ = ctx.state.workspace.delete_space(space, ctx.now);
 }
 
 fn leave(ctx: &mut Context<'_>, space: SpaceId, neighbour: SpaceId) {

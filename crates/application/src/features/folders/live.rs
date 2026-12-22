@@ -5,7 +5,6 @@ use super::{Attempt, FeedProblem};
 use crate::asks::Purpose;
 use crate::core::Context;
 use crate::effect::SystemRequest;
-use crate::features::sidebar;
 use crate::ports::system::{FetchError, FetchPurpose, FetchRequest, Fetched};
 use solstice_domain::feeds::{Feed, FeedEntry, parse_feed};
 use solstice_domain::ids::FolderId;
@@ -114,7 +113,8 @@ pub(super) fn read(page: &Fetched) -> Result<Feed, FeedProblem> {
 pub(super) fn update(ctx: &mut Context<'_>, folder: FolderId, entries: &[FeedEntry]) {
     let now = ctx.now;
     let state = &mut *ctx.state;
-    let sync = state
+    // Refused when the folder is not live any more, and then forgotten at the next tick.
+    let _ = state
         .workspace
         .sync_live_folder(&mut state.ids, folder, entries, now);
     let status = state.feeds.entry(folder).or_default();
@@ -126,10 +126,6 @@ pub(super) fn update(ctx: &mut Context<'_>, folder: FolderId, entries: &[FeedEnt
         failures: 0,
     };
     state.feed_attempts.insert(folder, attempt);
-    // Refused when the folder is not live any more, and then forgotten at the next tick.
-    if let Ok(sync) = sync {
-        sidebar::tabs_left(ctx, &sync.removed);
-    }
 }
 
 pub(super) fn stop(ctx: &mut Context<'_>, folder: FolderId) {

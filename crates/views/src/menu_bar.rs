@@ -8,9 +8,6 @@ use solstice_application::state::{Window, WindowKind};
 use solstice_domain::shortcuts::{action, ids};
 use std::borrow::Cow;
 
-/// What a browser without any window can still do.
-const WITHOUT_WINDOW: [&str; 3] = [ids::NEW_WINDOW, ids::NEW_PRIVATE_WINDOW, ids::QUIT];
-
 pub fn menu_bar(state: &State) -> Vec<Menu> {
     let bar = Bar {
         state,
@@ -204,7 +201,7 @@ impl Bar<'_> {
         let label = label.unwrap_or_else(|| self.words.action(action.label_key, action.number));
         let enabled = match self.window {
             Some(window) => actions::is_available(self.state, window, id),
-            None => WITHOUT_WINDOW.contains(&id),
+            None => actions::is_available_without_window(id),
         };
         Some(MenuEntry::Action {
             id: id.to_owned(),

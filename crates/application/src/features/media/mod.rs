@@ -58,7 +58,11 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: MiniPlayerCommand) {
     }
 }
 
+/// A page is in one place at a time: one that is on screen leaves it to the tab used before.
 fn show(ctx: &mut Context<'_>, tab: TabId) {
+    if ctx.state.workspace_with(tab).is_none() {
+        return;
+    }
     let Some(live) = ctx.state.pages.get_mut(&tab) else {
         return;
     };
@@ -68,6 +72,13 @@ fn show(ctx: &mut Context<'_>, tab: TabId) {
     // Shown on purpose: it stays even if nothing plays yet.
     live.paused = !media.playing;
     windows::stand_by(ctx, tab);
+    if ctx.state.shown_in(tab).is_some() {
+        let window = ctx.window();
+        let Some(other) = window.and_then(|window| tabs::used_before(ctx.state, window)) else {
+            return;
+        };
+        tabs::activate_tab(ctx, other);
+    }
     following::put(ctx.state, tab, ctx.window);
 }
 

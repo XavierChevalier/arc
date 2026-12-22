@@ -4,6 +4,7 @@ use super::PAGE;
 use solstice_application::effect::WindowRequest;
 use solstice_application::event::WindowEvent;
 use solstice_application::features::browsing::PageCommand;
+use solstice_application::features::tabs::TabCommand;
 use solstice_application::ports::engine::{ContextTarget, EngineEvent, EngineRequest};
 use solstice_application::ports::system::WindowPlacement;
 use solstice_application::state::LivePage;
@@ -315,4 +316,15 @@ fn facts_about_a_page_that_is_gone_are_ignored() {
         fullscreen: false,
     });
     assert_eq!(browser.take_effects(), []);
+}
+
+#[test]
+fn a_page_that_falls_while_it_closes_takes_its_tab_along() {
+    let mut browser = Browser::new();
+    let tab = browser.open(PAGE);
+    browser.leave_unsaved(tab);
+    browser.send(TabCommand::Close(tab.into()));
+    browser.open("https://example.org/");
+    browser.report(EngineEvent::Crashed { tab });
+    assert!(browser.state().workspace.tab(tab).is_none());
 }

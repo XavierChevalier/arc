@@ -67,12 +67,19 @@ fn a_kept_tab_returns_home_only_when_it_is_away() {
 #[test]
 fn a_clean_address_has_lost_its_trackers() {
     let mut browser = Browser::new();
-    let tab = browser.open("https://example.com/?id=7&utm_source=letter");
-    let clean = PageCommand::CopyText("https://example.com/?id=7".into());
-    assert_eq!(
-        command(&browser, ids::COPY_CLEAN_ADDRESS),
-        sent_to(tab, clean)
-    );
+    browser.open("https://example.com/?id=7&utm_source=letter");
+    browser.take_effects();
+    browser.send(Command::Action(ids::COPY_CLEAN_ADDRESS));
+    let address = ClipboardContent::Text("https://example.com/?id=7".into());
+    let copy = SystemRequest::Copy(address);
+    assert_eq!(browser.take_system_requests(), [copy]);
+    let said: Vec<_> = browser
+        .window()
+        .toasts
+        .iter()
+        .map(|it| &it.message)
+        .collect();
+    assert_eq!(said, [&Message::AddressCopied]);
 }
 
 #[test]

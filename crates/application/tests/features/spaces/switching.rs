@@ -101,3 +101,20 @@ fn a_mini_window_stays_out_of_spaces() {
     assert_eq!(browser.window().space, before);
     assert_eq!(browser.window().sidebar.swipe, None);
 }
+
+#[test]
+fn a_film_that_covered_the_window_gives_it_back_to_the_next_space() {
+    let (mut browser, [home, work, _], [home_tab, ..]) = three_spaces();
+    browser.send(SpaceCommand::Switch(home));
+    let window = browser.window_id();
+    browser.report(EngineEvent::FullscreenChanged {
+        tab: home_tab,
+        fullscreen: true,
+    });
+    browser.take_effects();
+    browser.send(SpaceCommand::Switch(work));
+    let effects = browser.take_effects();
+    let exit = Effect::Engine(EngineRequest::ExitFullscreen { tab: home_tab });
+    let restore = Effect::Window(window, WindowRequest::SetFullscreen(false));
+    assert!(effects.contains(&exit) && effects.contains(&restore));
+}

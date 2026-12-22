@@ -174,11 +174,7 @@ fn a_private_window_shows_no_history() {
             .iter()
             .any(|effect| matches!(effect, Effect::History(_)))
     );
-    // It is not the profile of the history that is loaded: the view has nothing to show.
-    assert_ne!(
-        browser.state().library.history.profile,
-        Some(profile(&browser))
-    );
+    assert_eq!(listed(&browser), [0; 0]);
 }
 
 #[test]

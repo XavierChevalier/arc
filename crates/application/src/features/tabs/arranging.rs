@@ -3,18 +3,26 @@
 use super::TabCommand;
 use crate::core::Context;
 use crate::features::toasts::{self, Message, Offer};
+use crate::state::{State, Window};
 use solstice_domain::ids::{ItemId, ProfileId, SpaceId, TabId};
 use solstice_domain::titles::{TidyTab, group_by_site};
 use solstice_domain::workspace::{Container, Destination, Section, Tab, Workspace, WorkspaceError};
 
-/// Whether a space can show a tab: it is one of its own, or a favourite of its profile.
-pub(crate) fn belongs_to(workspace: &Workspace, tab: TabId, space: SpaceId) -> bool {
+/// Whether a space can show an item: it is one of its own, or a favourite of its profile.
+pub(crate) fn belongs_to(workspace: &Workspace, item: impl Into<ItemId>, space: SpaceId) -> bool {
     let profile = workspace.space(space).map(|space| space.profile);
-    workspace.locate(tab).is_some_and(|location| {
+    workspace.locate(item).is_some_and(|location| {
         location
             .space
             .map_or(Some(location.profile) == profile, |own| own == space)
     })
+}
+
+/// The tab a window showed before those on screen, in the same space.
+pub(crate) fn used_before(state: &State, window: &Window) -> Option<TabId> {
+    let (workspace, panes) = (state.workspace_of(window), state.active_panes(window));
+    let mut recent = window.recent.iter().copied();
+    recent.find(|tab| !panes.contains(tab) && belongs_to(workspace, *tab, window.space))
 }
 
 /// A space that shares the storage of a profile, preferably the current one.
@@ -53,8 +61,8 @@ pub(super) fn duplicate(ctx: &mut Context<'_>, item: ItemId) {
         return;
     }
     let now = ctx.now;
-    let copy = super::with_ids(ctx, |workspace, ids| workspace.duplicate(item, ids, now));
-    match copy {
+    let (workspace, ids) = ctx.workspace_and_ids();
+    match workspace.duplicate(item, ids, now) {
         Ok(copy) => super::activate(ctx, copy),
         Err(error) => ctx.explain(&error),
     }

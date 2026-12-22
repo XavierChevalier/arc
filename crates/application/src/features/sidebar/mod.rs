@@ -1,9 +1,6 @@
 //! The sidebar itself: shown or hidden, its width, rows being renamed, rows selected together.
 
-mod departures;
 mod selection;
-
-pub(crate) use departures::{belongs_to, tabs_left};
 
 use crate::command::Command;
 use crate::core::Context;
@@ -161,10 +158,11 @@ pub(crate) fn notice(ctx: &mut Context<'_>, command: &Command) {
 /// Forgets the rows that left, and a selection made while another tab was on screen.
 pub(crate) fn settle(ctx: &mut Context<'_>) {
     let state = &*ctx.state;
-    let busy = state
-        .windows
-        .values()
-        .filter(|window| !window.sidebar.selection.is_empty() || window.sidebar.renaming.is_some());
+    let busy = state.windows.values().filter(|window| {
+        let sidebar = &window.sidebar;
+        let was_selected = sidebar.selected_over != SelectedOver::Unnoticed;
+        !sidebar.selection.is_empty() || was_selected || sidebar.renaming.is_some()
+    });
     let settled: Vec<_> = busy
         .map(|window| {
             let keeps_name = window
