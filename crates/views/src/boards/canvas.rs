@@ -163,7 +163,7 @@ const fn cursor(tool: Tool, gesture: Option<&Gesture>) -> Cursor {
     }
 }
 
-pub(super) const fn cursor_of(handle: Handle) -> Cursor {
+pub(crate) const fn cursor_of(handle: Handle) -> Cursor {
     match handle {
         Handle::TopLeft | Handle::BottomRight => Cursor::ResizeDiagonalDown,
         Handle::TopRight | Handle::BottomLeft => Cursor::ResizeDiagonalUp,

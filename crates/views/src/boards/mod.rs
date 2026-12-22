@@ -15,6 +15,9 @@ mod style_bar;
 mod tools;
 mod writing;
 
+pub(crate) use canvas::cursor_of;
+pub(crate) use marks::knob;
+
 use crate::Element;
 use crate::view::View;
 use solstice_application::Command;

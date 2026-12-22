@@ -69,7 +69,11 @@ fn outline(frame: Area, viewport: Viewport, color: Color) -> Element {
 }
 
 fn handle(at: Spot, viewport: Viewport, accent: Color) -> Element {
-    let at = viewport.to_screen(at);
+    knob(viewport.to_screen(at), accent)
+}
+
+/// What is pulled to change a frame, around a point of the parent.
+pub(crate) fn knob(at: Spot, accent: Color) -> Element {
     row()
         .absolute()
         .left(at.x - HANDLE / 2.0)

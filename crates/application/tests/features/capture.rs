@@ -296,7 +296,7 @@ fn pages_of_the_browser_have_no_picture() {
         assert_eq!(browser.window().overlay, None);
         assert!(captures(&mut browser).is_empty());
     }
-    let problem = Message::Problem(Problem::CaptureFailed);
+    let problem = Message::Problem(Problem::NothingToCapture);
     assert_eq!(last_message(&browser), Some(&problem));
 }
 

@@ -41,6 +41,20 @@ words! {
     one_word(count: usize) => "{count} word" | "{count} mot";
     many_words(count: usize) => "{count} words" | "{count} mots";
 
+    capture => "Capture" | "Capture";
+    capture_page => "Draw an area of the page" | "Tracez une zone de la page";
+    capture_hint => "Drag over what you want to keep, or press an arrow key."
+        | "Faites glisser le pointeur sur ce que vous voulez garder, ou appuyez sur une flèche.";
+    capture_area => "This area" | "Cette zone";
+    capture_visible => "Visible part" | "Partie visible";
+    capture_whole_page => "Whole page" | "Page entière";
+    close_capture => "Close without keeping anything" | "Fermer sans rien garder";
+    taking_picture => "Taking the picture…" | "Capture en cours…";
+    captured_picture => "Picture of the page" | "Image de la page";
+    copy_picture => "Copy" | "Copier";
+    save_picture => "Save" | "Enregistrer";
+    add_to_board => "Add to a board" | "Ajouter à un tableau";
+
     make_board => "New board" | "Nouveau tableau";
     no_boards => "No boards yet" | "Pas encore de tableau";
     boards_explained =>
