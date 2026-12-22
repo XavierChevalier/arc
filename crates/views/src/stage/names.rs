@@ -2,9 +2,8 @@
 
 use crate::Element;
 use crate::images::ImageKey;
-use crate::sidebar::face::initial_tile;
+use crate::sidebar::face::{icon_of_own_page, initial_tile};
 use crate::view::View;
-use solstice_application::internal_page::InternalPage;
 use solstice_domain::ids::TabId;
 use solstice_domain::web_address::{brief_address, display_host, host_of};
 use solstice_ui::prelude::*;
@@ -63,11 +62,7 @@ pub(crate) fn favicon(view: &View<'_>, tab: TabId, side: f32) -> Element {
 /// The picture of a page of the browser, or of a site that has none.
 fn stand_in(view: &View<'_>, tab: TabId, side: f32) -> Element {
     let name = match view.state.internal_page(tab) {
-        Some(InternalPage::Welcome) => "sun",
-        Some(InternalPage::Settings(_)) => "settings",
-        Some(InternalPage::Library(_)) => "library",
-        Some(InternalPage::Board(_)) => "board",
-        Some(InternalPage::Note(_)) => "note",
+        Some(page) => icon_of_own_page(&page),
         None => {
             let address = view.state.address(tab).unwrap_or_default();
             let tile = initial_tile(view.tokens(), address, side);
