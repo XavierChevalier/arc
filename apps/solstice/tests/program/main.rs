@@ -4,8 +4,6 @@
 
 #![expect(
     clippy::expect_used,
-    clippy::panic,
-    clippy::print_stderr,
     reason = "a test that goes wrong should stop at once"
 )]
 #![cfg(target_os = "linux")]

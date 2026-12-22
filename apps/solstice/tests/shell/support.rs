@@ -1,8 +1,3 @@
-#![expect(
-    clippy::expect_used,
-    reason = "a test that goes wrong should stop at once"
-)]
-
 use solstice_app::headless::{Clock, Desk, Headless, HeadlessHost, HeadlessWindow};
 use solstice_app::launch::Data;
 use solstice_app::{Engine, Outfit, Shell};

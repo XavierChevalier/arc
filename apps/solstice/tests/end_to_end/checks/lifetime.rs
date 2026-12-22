@@ -121,10 +121,8 @@ fn files_about(directory: &Path, words: &str) -> Vec<PathBuf> {
     files.retain(|file| {
         let content = fs::read(file).unwrap_or_default();
         let named = file.to_string_lossy().contains(words);
-        named
-            || content
-                .windows(words.len())
-                .any(|part| part == words.as_bytes())
+        let has = |letters: &[u8]| content.windows(letters.len()).any(|part| part == letters);
+        named || has(&narrow) || has(&wide)
     });
     files
 }

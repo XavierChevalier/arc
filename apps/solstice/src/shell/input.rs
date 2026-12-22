@@ -89,7 +89,7 @@ impl Shell {
                     self.abandon_switcher(host, id);
                 }
             }
-            Input::FilesDropped(paths) => self.files_dropped(host, id, paths),
+            Input::FilesDropped(paths) => self.files_dropped(host, id, &paths),
             input => {
                 self.forward(host, id, input);
             }
@@ -101,8 +101,8 @@ impl Shell {
     }
 
     /// Files nobody wants are opened, as they would be from the file manager.
-    fn files_dropped(&mut self, host: &mut dyn Host, id: WindowId, paths: Vec<PathBuf>) {
-        if self.forward(host, id, Input::FilesDropped(paths.clone())) {
+    fn files_dropped(&mut self, host: &mut dyn Host, id: WindowId, paths: &[PathBuf]) {
+        if self.forward(host, id, Input::FilesDropped(paths.to_vec())) {
             return;
         }
         let here = PathBuf::new();

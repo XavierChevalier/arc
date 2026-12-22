@@ -98,6 +98,10 @@ struct Screen {
 }
 
 /// Windows in memory.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one thing a test may ask for"
+)]
 pub struct HeadlessHost {
     pub clock: Clock,
     pub system: System,

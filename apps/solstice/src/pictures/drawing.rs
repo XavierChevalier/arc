@@ -30,7 +30,6 @@ pub(super) fn draw(text: &str, side: u32) -> Result<Bitmap, DecodeError> {
             resolve_data: Box::new(|_, _, _, _| None),
             resolve_string: Box::new(|_, _, _| None),
         },
-        ..Resolvers::default()
     };
     let tree = Tree::from_str(text, &Options::default(), &resolvers)
         .map_err(|error| DecodeError::Damaged(error.to_string()))?;
@@ -74,6 +73,7 @@ fn element_name(tag: &str) -> &str {
 mod tests {
     use super::super::decode::{DecodeError, decode};
     use super::*;
+    use std::fmt::Write as _;
 
     fn svg(content: &str) -> String {
         format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 5'>{content}</svg>")
@@ -99,7 +99,7 @@ mod tests {
         let mut content = "<g id='l0'><rect width='1' height='1'/></g>".to_owned();
         for level in 1..=10 {
             let copy = format!("<s:use href='#l{}'/>", level - 1).repeat(10);
-            content += &format!("<g id='l{level}'>{copy}</g>");
+            write!(content, "<g id='l{level}'>{copy}</g>").unwrap();
         }
         assert_eq!(
             decode(svg(&content).as_bytes(), 64),

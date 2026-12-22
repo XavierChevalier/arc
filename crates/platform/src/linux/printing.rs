@@ -130,6 +130,10 @@ impl Portal {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::used_underscore_binding,
+    reason = "the code made for the bus reads every argument"
+)]
 mod tests {
     use super::super::bus::testing::PrivateBus;
     use super::super::programs::testing::scripts;
@@ -163,6 +167,7 @@ mod tests {
             respond(connection, &header, &options, self.accepts, results).await
         }
 
+        #[expect(clippy::too_many_arguments, reason = "imposed by the protocol")]
         async fn print(
             &self,
             #[zbus(header)] header: Header<'_>,

@@ -10,6 +10,10 @@ use solstice_ui::{Fonts, SurfacePlacement, TextInputArea, Time, Ui, Wake};
 /// How long to wait when the system has nothing to draw on.
 const PATIENCE: f64 = 100.0;
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one independent reason to draw or not"
+)]
 pub(super) struct WindowView {
     pub(super) ui: Ui<Command>,
     /// The last picture made by the toolkit, without the drop-downs of pages.

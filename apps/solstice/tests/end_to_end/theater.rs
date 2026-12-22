@@ -8,7 +8,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 /// Long enough for a busy machine; a scenario takes a few seconds.
-const PATIENCE: Duration = Duration::from_secs(180);
+const PATIENCE: Duration = Duration::from_mins(3);
 const GLANCE: Duration = Duration::from_millis(20);
 /// Start of the lines that are of interest although the check passed.
 pub(crate) const NOTE: &str = "note: ";

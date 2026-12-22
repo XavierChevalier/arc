@@ -107,14 +107,13 @@ impl Stage<'_> {
         let desktop = &mut *self.desktop;
         let window = create(self.event_loop, kind, placement, desktop.icon.as_deref())
             .map_err(|error| HostError::Window(error.to_string()))?;
-        let surface = match &desktop.graphics {
-            Some(graphics) => graphics.surface(&window)?,
-            None => {
-                let display = self.event_loop.owned_display_handle();
-                let (graphics, surface) = Graphics::open(display, &window)?;
-                desktop.graphics = Some(graphics);
-                surface
-            }
+        let surface = if let Some(graphics) = &desktop.graphics {
+            graphics.surface(&window)?
+        } else {
+            let display = self.event_loop.owned_display_handle();
+            let (graphics, surface) = Graphics::open(display, &window)?;
+            desktop.graphics = Some(graphics);
+            surface
         };
         let signals = &desktop.signals;
         let mut window =

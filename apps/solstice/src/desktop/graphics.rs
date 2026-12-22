@@ -26,7 +26,9 @@ pub(super) struct Graphics {
 
 impl fmt::Debug for Graphics {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Graphics").field("gpu", &self.gpu).finish()
+        f.debug_struct("Graphics")
+            .field("gpu", &self.gpu)
+            .finish_non_exhaustive()
     }
 }
 

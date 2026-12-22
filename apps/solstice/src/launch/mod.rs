@@ -144,7 +144,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
             directories,
             folders,
             data,
-            open_vault: Box::new(move || Vault::open(&passwords, SystemKeychain::default())),
+            open_vault: Box::new(move || Vault::open(&passwords, SystemKeychain)),
             fonts: fonts.join().unwrap_or_else(|_| Fonts::embedded()),
             preferences,
             addresses: arguments.addresses,
