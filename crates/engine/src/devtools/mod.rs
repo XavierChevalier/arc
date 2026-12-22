@@ -16,6 +16,7 @@ mod mosaic;
 mod names;
 mod protocol;
 mod scripts;
+mod scrolls;
 mod session;
 mod signal;
 mod theatre;

@@ -128,7 +128,7 @@ impl Worlds {
             .filter(move |document| document.session == Session::Page && document.origin == origin)
     }
 
-    pub(crate) fn all(&self) -> impl Iterator<Item = &Document> {
+    pub(crate) fn all(&self) -> impl DoubleEndedIterator<Item = &Document> {
         self.documents.iter()
     }
 }

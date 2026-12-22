@@ -13,10 +13,12 @@ pub(crate) mod requests;
 pub(crate) mod sink;
 pub(crate) mod storage;
 
+use crate::access::{PageDescription, Telling};
 use crate::filter::RequestFilter;
 use crate::locks::lock;
 use crate::page::{Life, Page, Role, Shared};
 use crate::process::{self, Conversation, StartError};
+use accesskit::{ActionRequest, NodeId};
 use clearing::Clearing;
 use options::{EngineOptions, Wake};
 use solstice_application::ports::engine::{
@@ -100,6 +102,44 @@ impl CefEngine {
     /// Compile the lists on another thread: it takes a while.
     pub fn set_request_filter(&mut self, filter: Option<Arc<dyn RequestFilter>>) {
         self.shared.change_policy(|policy| policy.filter = filter);
+    }
+
+    /// Whether pages say what they show, for people who use assistive technologies. It costs
+    /// Chromium a lot: only while someone listens.
+    pub fn describe_pages(&mut self, wanted: bool) {
+        if self.shared.describe_pages(wanted) {
+            for page in self.everyone() {
+                page.describe(wanted);
+                page.follow_scrolls();
+            }
+        }
+    }
+
+    /// What a page says to assistive technologies. `None` when it has nothing to say, or nothing
+    /// new.
+    pub fn page_description(&mut self, tab: TabId, telling: Telling) -> Option<PageDescription> {
+        let page = self.pages.get(&tab)?;
+        let scale = f64::from(lock(&page.view).scale);
+        lock(&page.access).tell(telling, scale)
+    }
+
+    /// Whether [`Self::page_description`] has something to say.
+    pub fn has_news(&self, tab: TabId) -> bool {
+        let page = self.pages.get(&tab);
+        page.is_some_and(|page| lock(&page.access).has_news())
+    }
+
+    /// Whether a page was told to have this node.
+    pub fn is_in_page(&self, tab: TabId, node: NodeId) -> bool {
+        let page = self.pages.get(&tab);
+        page.is_some_and(|page| lock(&page.access).knows(node))
+    }
+
+    /// Does to a node of a page what an assistive technology asks.
+    pub fn act_on_page(&mut self, tab: TabId, request: &ActionRequest) {
+        if let Some(page) = self.pages.get(&tab) {
+            page.act_on(request);
+        }
     }
 
     fn work(&mut self) {

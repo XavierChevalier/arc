@@ -9,7 +9,7 @@ use crate::locks::{lock, read, write};
 use crate::mapping::paper::Paper;
 use crate::outbox::Outbox;
 use crate::questions::Questions;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 /// What every page needs, from any thread.
@@ -27,6 +27,9 @@ pub(crate) struct Shared {
     /// Script that applies the tweaks of the user, if there are any.
     tweaks: Mutex<Option<Arc<str>>>,
     pages: AtomicU64,
+    documents: AtomicU32,
+    /// Someone listens to what pages say to assistive technologies.
+    described: AtomicBool,
 }
 
 impl Shared {
@@ -43,11 +46,27 @@ impl Shared {
             policy: RwLock::default(),
             tweaks: Mutex::default(),
             pages: AtomicU64::new(0),
+            documents: AtomicU32::new(0),
+            described: AtomicBool::new(false),
         })
     }
 
     pub(crate) fn next_page(&self) -> PageKey {
         PageKey(self.pages.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// A number for a document described to assistive technologies.
+    pub(crate) fn next_document(&self) -> u32 {
+        self.documents.fetch_add(1, Ordering::Relaxed)
+    }
+
+    pub(crate) fn are_described(&self) -> bool {
+        self.described.load(Ordering::Relaxed)
+    }
+
+    /// Returns whether it changed.
+    pub(crate) fn describe_pages(&self, described: bool) -> bool {
+        self.described.swap(described, Ordering::Relaxed) != described
     }
 
     pub(crate) fn policy(&self) -> Arc<Policy> {

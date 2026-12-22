@@ -253,6 +253,18 @@ impl Page {
         });
     }
 
+    /// Who answers for a frame, once its document is there.
+    pub(crate) fn session_of(&self, frame: &str) -> Option<Session> {
+        let state = lock(&self.tools.state);
+        let mut documents = state
+            .worlds
+            .all()
+            .filter(|document| document.frame == frame);
+        documents
+            .next_back()
+            .map(|document| document.session.clone())
+    }
+
     /// Sends a command whose answer does not matter.
     pub(crate) fn tell(self: &Arc<Self>, session: &Session, command: &Command) {
         let method = command.method;

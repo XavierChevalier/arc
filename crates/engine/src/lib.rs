@@ -10,6 +10,7 @@
     reason = "written by the `wrap_*!` macros of the `cef` crate"
 )]
 
+mod access;
 mod devtools;
 mod engine;
 mod filter;
@@ -23,6 +24,7 @@ mod questions;
 mod strings;
 mod tasks;
 
+pub use access::{PageDescription, Telling};
 pub use engine::CefEngine;
 pub use engine::options::{Display, EngineOptions, Graphics, Sandbox, Wake};
 pub use filter::{
