@@ -52,6 +52,7 @@ pub(super) struct DesktopWindow {
     cursor: Cursor,
     is_pressed: bool,
     is_shown: bool,
+    starts_maximized: bool,
 }
 
 /// A window of the system without anything to draw on yet.
@@ -78,6 +79,7 @@ impl DesktopWindow {
         id: WindowId,
         window: Arc<Window>,
         surface: WindowSurface,
+        placement: Option<WindowPlacement>,
         signals: &EventLoopProxy<Signal>,
     ) -> Self {
         let signals = signals.clone();
@@ -96,6 +98,7 @@ impl DesktopWindow {
             cursor: Cursor::Default,
             is_pressed: false,
             is_shown: false,
+            starts_maximized: placement.is_some_and(|placement| placement.maximized),
         }
     }
 
@@ -119,6 +122,10 @@ impl DesktopWindow {
         if !self.is_shown {
             self.is_shown = true;
             self.window.set_visible(true);
+            // Window managers of X11 do not listen to windows that are still hidden.
+            if self.starts_maximized && !self.window.is_maximized() {
+                self.window.set_maximized(true);
+            }
             self.window.focus_window();
         }
     }

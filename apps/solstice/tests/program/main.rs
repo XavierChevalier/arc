@@ -112,7 +112,9 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
     };
     let [red, green, blue] = COLOR;
     let sheet = format!("<title>Sheet</title><body style='background: rgb({red} {green} {blue})'>");
-    let site = Site::new().page("/first", sheet).page("/second", "<title>Second</title>");
+    let site = Site::new()
+        .page("/first", sheet)
+        .page("/second", "<title>Second</title>");
     let server = WebServer::start(site).expect("a free port");
     let directory = tempfile::tempdir().expect("a directory");
     let directories = Directories::rooted_at(directory.path());

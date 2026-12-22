@@ -70,7 +70,9 @@ impl Session {
     }
 
     pub(crate) fn click_page_with(&mut self, x: f32, y: f32, button: PointerButton) {
-        let Rect { x: left, y: top, .. } = self.find(page()).bounds;
+        let Rect {
+            x: left, y: top, ..
+        } = self.find(page()).bounds;
         self.point_at(left + x, top + y);
         self.press_button(button);
     }
@@ -114,7 +116,10 @@ impl Session {
         let query = role(Role::Button).containing("Address: ").within(sidebar());
         let address = elements.all(&query);
         let address = address.first().map(|element| element.name.as_str());
-        address.unwrap_or_default().trim_start_matches("Address: ").to_owned()
+        address
+            .unwrap_or_default()
+            .trim_start_matches("Address: ")
+            .to_owned()
     }
 }
 

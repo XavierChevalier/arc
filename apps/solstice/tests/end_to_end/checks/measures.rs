@@ -23,12 +23,21 @@ const STILLNESS: Duration = Duration::from_secs(6);
 
 pub(crate) fn the_first_picture_comes_at_once(directory: &Path) {
     let start = Instant::now();
-    let mut session = launch(directory, Site::new().page("/", sheet("Lagoon", [0, 160, 170])));
-    println!("{NOTE}first picture after {} ms", start.elapsed().as_millis());
+    let mut session = launch(
+        directory,
+        Site::new().page("/", sheet("Lagoon", [0, 160, 170])),
+    );
+    println!(
+        "{NOTE}first picture after {} ms",
+        start.elapsed().as_millis()
+    );
     let start = Instant::now();
     session.visit("/", "Lagoon");
     session.wait_for_color([0, 160, 170]);
-    println!("{NOTE}a page typed and shown in {} ms", start.elapsed().as_millis());
+    println!(
+        "{NOTE}a page typed and shown in {} ms",
+        start.elapsed().as_millis()
+    );
     session.quit();
 }
 
@@ -38,10 +47,16 @@ fn many_tabs(data: &mut Data) {
     let space = workspace.spaces()[0].id;
     let now = Timestamp(1_760_000_000_000);
     for index in 0..TABS {
-        let mut tab = Tab::new(TabId(ids.allocate::<TabId>().0), format!("https://{index}.test/"), now);
+        let mut tab = Tab::new(
+            TabId(ids.allocate::<TabId>().0),
+            format!("https://{index}.test/"),
+            now,
+        );
         tab.title = format!("Page number {index} of a long reading list");
         let destination = Destination::Pinned { space, index };
-        workspace.insert_tab(tab, destination).expect("room for a tab");
+        workspace
+            .insert_tab(tab, destination)
+            .expect("room for a tab");
     }
     data.saved.workspace = Some(workspace);
     data.saved.session.welcomed = true;
@@ -82,18 +97,27 @@ fn work() -> u64 {
     let status = fs::read_to_string("/proc/self/stat").unwrap_or_default();
     let fields = status.rsplit(')').next().unwrap_or_default();
     let numbers = fields.split_whitespace().skip(11).take(2);
-    numbers.filter_map(|number| number.parse::<u64>().ok()).sum()
+    numbers
+        .filter_map(|number| number.parse::<u64>().ok())
+        .sum()
 }
 
 pub(crate) fn nothing_is_drawn_while_nothing_happens(directory: &Path) {
     let text = "<p>A page at rest.";
-    let mut session = launch(directory, Site::new().page("/", paper("Rest", [240; 3], text)));
+    let mut session = launch(
+        directory,
+        Site::new().page("/", paper("Rest", [240; 3], text)),
+    );
     session.visit("/", "Rest");
     session.run_for(STILLNESS);
     let (paints, before) = (session.frame().paints, work());
     session.run_for(STILLNESS);
     let work = (work() - before) as f64 / STILLNESS.as_secs_f64();
     println!("{NOTE}at rest with a page open: {work:.1} % of a processor");
-    assert_eq!(session.frame().paints, paints, "the window was drawn for nothing");
+    assert_eq!(
+        session.frame().paints,
+        paints,
+        "the window was drawn for nothing"
+    );
     session.quit();
 }

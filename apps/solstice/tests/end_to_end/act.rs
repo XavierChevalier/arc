@@ -54,7 +54,10 @@ impl Asked {
 }
 
 /// Serves the pages of a scenario at the same address in every act: the browser remembers it.
-pub(crate) fn serve(directory: &std::path::Path, site: solstice_testkit::web_server::Site) -> WebServer {
+pub(crate) fn serve(
+    directory: &std::path::Path,
+    site: solstice_testkit::web_server::Site,
+) -> WebServer {
     let note = directory.join("port");
     let known = fs::read_to_string(&note).ok();
     let port = known.and_then(|port| port.parse().ok()).unwrap_or(0);
@@ -64,7 +67,10 @@ pub(crate) fn serve(directory: &std::path::Path, site: solstice_testkit::web_ser
 }
 
 /// Launches the browser on the pages of `site`.
-pub(crate) fn launch(directory: &std::path::Path, site: solstice_testkit::web_server::Site) -> Session {
+pub(crate) fn launch(
+    directory: &std::path::Path,
+    site: solstice_testkit::web_server::Site,
+) -> Session {
     let server = serve(directory, site);
     Session::start(directory, server)
 }

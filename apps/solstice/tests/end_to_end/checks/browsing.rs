@@ -139,7 +139,8 @@ pub(crate) fn a_page_grows_and_comes_back_to_its_size(directory: &Path) {
 }
 
 pub(crate) fn what_is_typed_goes_to_the_field_of_the_page(directory: &Path) {
-    let form = "<form action=/found><input name=q autofocus oninput='document.title = value'></form>";
+    let form =
+        "<form action=/found><input name=q autofocus oninput='document.title = value'></form>";
     let site = Site::new()
         .page("/", paper("Search", LAGOON, form))
         .page("/found", sheet("Found", MEADOW));

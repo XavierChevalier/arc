@@ -117,7 +117,8 @@ impl Stage<'_> {
             }
         };
         let signals = &desktop.signals;
-        let mut window = DesktopWindow::new(self.event_loop, id, window, surface, signals);
+        let mut window =
+            DesktopWindow::new(self.event_loop, id, window, surface, placement, signals);
         window.resized();
         // Not every system tells the size a window starts with.
         let (size, scale) = window.size();

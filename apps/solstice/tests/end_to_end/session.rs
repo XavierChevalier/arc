@@ -172,7 +172,11 @@ impl Session {
     pub(crate) fn always(&mut self, what: &str, is_true: impl Fn(&Self) -> bool) {
         let end = Instant::now() + CAUTION;
         while Instant::now() < end {
-            assert!(is_true(self), "{what} is no longer true\n{}", self.elements());
+            assert!(
+                is_true(self),
+                "{what} is no longer true\n{}",
+                self.elements()
+            );
             self.rest();
             self.step();
         }

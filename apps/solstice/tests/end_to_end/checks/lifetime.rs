@@ -57,7 +57,11 @@ impl Process {
         let status = status.rsplit(')').next().unwrap_or_default();
         Self {
             number: number.to_owned(),
-            parent: status.split_whitespace().nth(1).unwrap_or_default().to_owned(),
+            parent: status
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_owned(),
             arguments: read("cmdline"),
         }
     }
@@ -115,13 +119,22 @@ fn files_about(directory: &Path, words: &str) -> Vec<PathBuf> {
     files.retain(|file| {
         let content = fs::read(file).unwrap_or_default();
         let named = file.to_string_lossy().contains(words);
-        named || content.windows(words.len()).any(|part| part == words.as_bytes())
+        named
+            || content
+                .windows(words.len())
+                .any(|part| part == words.as_bytes())
     });
     files
 }
 
 fn open_private_window(session: &mut Session) {
-    session.press(Modifiers { shift: true, ..Modifiers::CONTROL }, 'N');
+    session.press(
+        Modifiers {
+            shift: true,
+            ..Modifiers::CONTROL
+        },
+        'N',
+    );
     session.wait("a private window", |session| {
         (session.window().kind == WindowKind::Private).then_some(())
     });
@@ -138,7 +151,13 @@ pub(crate) fn a_private_window_leaves_no_trace(directory: &Path) {
     open_private_window(&mut session);
     session.visit("/discreet-visit", "Discreet");
     session.wait_for_color(ORCHARD);
-    session.press(Modifiers { shift: true, ..Modifiers::CONTROL }, 'W');
+    session.press(
+        Modifiers {
+            shift: true,
+            ..Modifiers::CONTROL
+        },
+        'W',
+    );
     session.wait("the end of the private window", |session| {
         (session.window().kind == WindowKind::Main).then_some(())
     });
@@ -157,7 +176,13 @@ pub(crate) fn a_tab_closed_by_mistake_comes_back(directory: &Path) {
     session.visit("/harbor", "Harbor");
     session.press(Modifiers::CONTROL, 'w');
     session.wait_until_gone(tab("Harbor"));
-    session.press(Modifiers { shift: true, ..Modifiers::CONTROL }, 'T');
+    session.press(
+        Modifiers {
+            shift: true,
+            ..Modifiers::CONTROL
+        },
+        'T',
+    );
     session.wait_for_page("Harbor");
     session.find(button("Back"));
     session.quit();

@@ -12,7 +12,10 @@ pub(crate) fn a_file_offered_by_a_page_arrives_in_the_downloads(directory: &Path
     let link = "<a class=all href=/list>take it</a>";
     let site = Site::new()
         .page("/", paper("Shop", [120, 120, 200], link))
-        .fixed("/list", Response::text("bread, cheese").download("list.txt"));
+        .fixed(
+            "/list",
+            Response::text("bread, cheese").download("list.txt"),
+        );
     let mut session = launch(directory, site);
     session.visit("/", "Shop");
     session.click_page(100.0, 100.0);

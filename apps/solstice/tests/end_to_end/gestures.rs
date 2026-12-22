@@ -20,7 +20,12 @@ impl Session {
     }
 
     pub(crate) fn hover(&mut self, query: impl Into<Query>) {
-        let Rect { x, y, width, height } = self.find(query).bounds;
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = self.find(query).bounds;
         self.point_at(x + width / 2.0, y + height / 2.0);
     }
 
@@ -96,7 +101,11 @@ fn virtual_key(key: &Key) -> u16 {
         Key::Character(text) => {
             let character = text.chars().next().unwrap_or_default();
             let letter = character.is_ascii_alphanumeric();
-            if letter { character.to_ascii_uppercase() as u16 } else { 0 }
+            if letter {
+                character.to_ascii_uppercase() as u16
+            } else {
+                0
+            }
         }
         _ => 0,
     }

@@ -170,7 +170,10 @@ impl fmt::Display for Elements {
             {
                 write!(f, " = {value:?}")?;
             }
-            let marks = [(element.is_selected, "selected"), (element.is_focused, "focused")];
+            let marks = [
+                (element.is_selected, "selected"),
+                (element.is_focused, "focused"),
+            ];
             for (_, mark) in marks.iter().filter(|(is_marked, _)| *is_marked) {
                 write!(f, " [{mark}]")?;
             }

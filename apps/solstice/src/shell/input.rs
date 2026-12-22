@@ -145,7 +145,12 @@ impl Shell {
         self.follow(host, id, response)
     }
 
-    pub(super) fn follow(&mut self, host: &mut dyn Host, id: WindowId, response: Response<Command>) -> bool {
+    pub(super) fn follow(
+        &mut self,
+        host: &mut dyn Host,
+        id: WindowId,
+        response: Response<Command>,
+    ) -> bool {
         if let Some(view) = self.windows.get_mut(&id) {
             view.cursor = response.cursor;
             view.wake = view.wake.or_sooner(response.wake);

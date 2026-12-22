@@ -166,7 +166,11 @@ fn the_keyboard_offered_to_a_page_does_not_take_it_from_the_command_bar() {
         open_command_bar(&mut bench);
         bench.browser.step();
         type_text(&mut bench, "tea");
-        assert_eq!(written(&bench).as_deref(), Some("tea"), "after {frames} frames");
+        assert_eq!(
+            written(&bench).as_deref(),
+            Some("tea"),
+            "after {frames} frames"
+        );
         bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Escape)));
         bench.run(16 * frames);
     }

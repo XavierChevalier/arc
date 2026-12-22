@@ -17,7 +17,8 @@ fn question(title: &str) -> Query {
 }
 
 pub(crate) fn a_page_gets_the_answer_typed_in_its_dialog(directory: &Path) {
-    let script = "<div class=all onclick=\"document.title = prompt('Your name?', 'Ada')\">ask</div>";
+    let script =
+        "<div class=all onclick=\"document.title = prompt('Your name?', 'Ada')\">ask</div>";
     let site = Site::new().page("/", paper("Dune", DUNE, script));
     let mut session = launch(directory, site);
     session.visit("/", "Dune");
@@ -51,9 +52,14 @@ pub(crate) fn a_permission_is_asked_once_and_remembered(directory: &Path) {
     }
     let script = "<div class=all onclick=\"Notification.requestPermission()
         .then(answer => document.title = answer)\">ask</div>";
-    let site = Site::new()
-        .page("/", paper("Dune", DUNE, script))
-        .page("/later", paper("", DUNE, "<script>document.title = Notification.permission</script>"));
+    let site = Site::new().page("/", paper("Dune", DUNE, script)).page(
+        "/later",
+        paper(
+            "",
+            DUNE,
+            "<script>document.title = Notification.permission</script>",
+        ),
+    );
     let mut session = launch(directory, site);
     session.visit("/", "Dune");
     session.click_page(200.0, 200.0);
@@ -77,7 +83,9 @@ pub(crate) fn a_page_with_unsaved_work_is_not_closed_without_asking(directory: &
     session.find(question("Close this tab?"));
     session.push("Stay");
     session.wait_until_gone(question("Close this tab?"));
-    session.always("the letter is open", |session| session.exists(tab("Letter")));
+    session.always("the letter is open", |session| {
+        session.exists(tab("Letter"))
+    });
     session.press(Modifiers::CONTROL, 'w');
     session.find(question("Close this tab?"));
     session.push("Close tab");
