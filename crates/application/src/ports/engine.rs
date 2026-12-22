@@ -5,6 +5,7 @@ use solstice_domain::ids::{CredentialId, DownloadId, ProfileId, TabId};
 use solstice_domain::page::{ConnectionSecurity, Disposition, MediaState};
 use solstice_domain::permissions::PermissionKind;
 use std::path::PathBuf;
+use zeroize::Zeroize;
 
 /// Which storage a page uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -14,7 +15,8 @@ pub enum StorageKind {
     Ephemeral(ProfileId),
 }
 
-/// Correlates a question of the engine with the answer of the user.
+/// Correlates a question of the engine with the answer of the user. A question is dropped when its
+/// page goes elsewhere or closes; an answer that comes later is ignored.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RequestId(pub u64);
 
@@ -31,7 +33,9 @@ pub enum CaptureArea {
     },
 }
 
-/// Styles and scripts injected in every document of a site.
+/// Styles and scripts injected in every document of a site and of its subdomains. Styles apply from
+/// the start of the document. The script runs once the document is complete, out of reach of the
+/// page's own scripts.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Injection {
     pub host: String,
@@ -56,6 +60,9 @@ pub enum EngineRequest {
         url: String,
         storage: StorageKind,
     },
+    /// Closes the page. One with unsaved changes asks first, with
+    /// [`EngineEvent::LeavePageAsked`]; closing it a second time does not ask.
+    /// [`EngineEvent::Closed`] tells when it is gone.
     Close {
         tab: TabId,
     },
@@ -107,9 +114,11 @@ pub enum EngineRequest {
     StopFinding {
         tab: TabId,
     },
+    /// Lays the page out for paper; answered by [`EngineEvent::PrintReady`].
     Print {
         tab: TabId,
     },
+    /// Answered by [`EngineEvent::PdfSaved`].
     SavePdf {
         tab: TabId,
         path: PathBuf,
@@ -145,9 +154,24 @@ pub enum EngineRequest {
     StopPicking {
         tab: TabId,
     },
+    /// Fills the login form of the page, only if it still shows `origin`.
     FillCredentials {
         tab: TabId,
         credential: CredentialId,
+        /// Where the credential belongs: `scheme://host[:port]`.
+        origin: String,
+        username: String,
+        password: Secret,
+    },
+    /// Applies an editing command to what is focused or selected in the page.
+    Edit {
+        tab: TabId,
+        command: EditCommand,
+    },
+    /// Replaces the misspelled word a context menu was opened on.
+    ReplaceMisspelled {
+        tab: TabId,
+        word: String,
     },
     AnswerPermission {
         request: RequestId,
@@ -171,6 +195,11 @@ pub enum EngineRequest {
         accept: bool,
         text: Option<String>,
     },
+    /// No path means that the user cancelled.
+    AnswerFiles {
+        request: RequestId,
+        paths: Vec<PathBuf>,
+    },
     AcceptDownload {
         download: DownloadId,
         path: PathBuf,
@@ -193,11 +222,34 @@ pub enum DialogKind {
     Prompt,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EditCommand {
+    Undo,
+    Redo,
+    Cut,
+    Copy,
+    Paste,
+    PasteAsPlainText,
+    Delete,
+    SelectAll,
+}
+
+/// What a page wants from the file system.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FileChoice {
+    One,
+    Several,
+    Folder,
+    Save { file_name: String },
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CertificateSummary {
     pub subject: String,
     pub issuer: String,
+    /// Seconds since the Unix epoch.
     pub valid_until: i64,
+    /// SHA-256 of the certificate, as upper-case pairs separated by colons.
     pub fingerprint: String,
 }
 
@@ -271,19 +323,25 @@ pub enum EngineEvent {
         tab: TabId,
         fullscreen: bool,
     },
+    /// `count` is the total for the current document.
     RequestBlocked {
         tab: TabId,
         count: u32,
     },
-    /// The page asked to open something; the application decides where, or not at all.
+    /// The page asked to open something; the application decides where, or not at all. Opening
+    /// `url` as is, in the same storage, keeps the new page linked to its opener.
     OpenRequested {
         opener: TabId,
         url: String,
         disposition: Disposition,
         user_gesture: bool,
     },
-    /// A top-level navigation started by the page is on hold until the application rules.
+    /// The page asked to be closed (`window.close()`); it lives on until [`EngineRequest::Close`].
     ClosedByPage {
+        tab: TabId,
+    },
+    /// The page is gone, whoever asked for it. Nothing more is reported about it.
+    Closed {
         tab: TabId,
     },
     ContextMenu {
@@ -322,6 +380,26 @@ pub enum EngineEvent {
         message: String,
         default_text: String,
     },
+    /// The page wants files, or a place to save one.
+    FilesAsked {
+        request: RequestId,
+        tab: TabId,
+        choice: FileChoice,
+        /// Accepted types as extensions with a leading dot; empty accepts everything.
+        extensions: Vec<String>,
+    },
+    /// The page as a PDF ready to be handed to the print dialog of the system. The receiver
+    /// deletes the file. On Linux it also comes unasked, when a page or one of its frames calls
+    /// `print()`; on macOS such a call shows the dialog by itself.
+    PrintReady {
+        tab: TabId,
+        path: PathBuf,
+    },
+    PdfSaved {
+        tab: TabId,
+        path: PathBuf,
+        succeeded: bool,
+    },
     LoginSubmitted {
         tab: TabId,
         origin: String,
@@ -338,6 +416,7 @@ pub enum EngineEvent {
     },
     Captured {
         tab: TabId,
+        /// Empty when the page could not be captured.
         png: Vec<u8>,
     },
     DownloadOffered {
@@ -383,6 +462,13 @@ impl Secret {
     }
 }
 
+/// Leaves no readable copy in freed memory.
+impl Drop for Secret {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
 impl std::fmt::Debug for Secret {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Secret(…)")
@@ -412,6 +498,7 @@ pub enum PageInput {
     },
     Wheel {
         position: Point,
+        /// Logical pixels; positive values move the content down and to the right.
         delta: Point,
         precise: bool,
         modifiers: Modifiers,
@@ -433,6 +520,7 @@ pub struct KeyInput {
     pub repeat: bool,
     /// Windows virtual key code, the vocabulary Chromium speaks on every platform.
     pub virtual_key: u16,
+    /// XKB key code on Linux, virtual key code on macOS; zero when unknown.
     pub native_key: u32,
     /// Text produced by the key, if any.
     pub text: Option<String>,
@@ -521,7 +609,12 @@ pub trait WebEngine {
     /// Kept apart from [`Self::request`]: input takes the shortest path to the page.
     fn input(&mut self, tab: TabId, input: PageInput);
     fn cursor(&self, tab: TabId) -> Cursor;
-    /// Lets Chromium work for a slice of time and returns what happened since the last call.
+    /// Where text is being composed, in page coordinates, to place the window of an input method.
+    fn composition_area(&self, _tab: TabId) -> Option<Rect> {
+        None
+    }
+    /// Lets Chromium work for a slice of time and returns what happened since the last call. To be
+    /// called when the engine asks for it, and at least about thirty times per second.
     fn pump(&mut self, frames: &mut dyn FrameSink) -> Vec<EngineEvent>;
 }
 

@@ -1,5 +1,9 @@
 //! User preferences.
 
+mod search;
+
+pub use search::{EngineDraft, EngineError, SuggestionsError, TemplateError, parse_suggestions};
+
 use crate::ids::ProfileId;
 use crate::theme::Appearance;
 use crate::workspace::ArchiveAfter;

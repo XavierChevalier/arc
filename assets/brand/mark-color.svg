@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Solstice</title>
+  <circle cx="32" cy="21" r="13" fill="#ff8a5c"/>
+  <rect x="7" y="36" width="50" height="7" rx="3.5" fill="#6c5ce0"/>
+  <rect x="19" y="49" width="26" height="7" rx="3.5" fill="#ffc27a"/>
+</svg>

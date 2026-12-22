@@ -25,6 +25,7 @@ serde_json = "1"
 thiserror = "2"
 url = { version = "2", features = ["serde"] }
 regex = "1"
+quick-xml = "0.41"
 
 # Interface
 cosmic-text = "0.19"
@@ -40,7 +41,10 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 # Adapters
 cef = { version = "=151.3.0", default-features = false }
-adblock = "0.13"
+# Without its default "single-thread" feature: requests are filtered on Chromium's network thread.
+adblock = { version = "0.13", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling", "css-validation"] }
+base64 = "0.23"
+sha2 = "0.11"
 rusqlite = { version = "0.44", features = ["bundled"] }
 keyring = "4"
 arboard = "3"
@@ -51,6 +55,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Tests
 proptest = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 insta = { version = "1", features = ["yaml"] }
 tempfile = "3"
 

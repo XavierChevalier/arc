@@ -1,0 +1,146 @@
+//! The wrapping rows of pebbles at the top of the sidebar.
+
+use super::metrics::{GAP, INSERTION_LINE, PEBBLE};
+use crate::geometry::{Point, Rect};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FavoritesGrid {
+    origin: Point,
+    columns: usize,
+    count: usize,
+}
+
+const STEP: f32 = PEBBLE + GAP;
+
+impl FavoritesGrid {
+    /// `count` pebbles laid from `origin`, as many per row as `width` allows.
+    pub fn new(origin: Point, width: f32, count: usize) -> Self {
+        let columns = ((width + GAP) / STEP).floor().max(1.0) as usize;
+        Self {
+            origin,
+            columns,
+            count,
+        }
+    }
+
+    pub fn columns(&self) -> usize {
+        self.columns
+    }
+
+    pub fn height(&self) -> f32 {
+        let rows = self.count.div_ceil(self.columns);
+        (rows as f32 * STEP - GAP).max(0.0)
+    }
+
+    pub fn pebbles(&self) -> impl Iterator<Item = Rect> + '_ {
+        (0..self.count).map(|index| self.pebble(index))
+    }
+
+    fn pebble(&self, index: usize) -> Rect {
+        let (row, column) = (index / self.columns, index % self.columns);
+        Rect::new(
+            self.origin.x + column as f32 * STEP,
+            self.origin.y + row as f32 * STEP,
+            PEBBLE,
+            PEBBLE,
+        )
+    }
+
+    /// The position a pebble dropped at `pointer` would take, and the line that shows it.
+    ///
+    /// The end of a row and the start of the next one are the same position: the line is drawn
+    /// next to the pebble under the pointer.
+    pub fn insertion(&self, pointer: Point) -> (usize, Rect) {
+        let Some(last) = self.count.checked_sub(1) else {
+            return (0, line_at(self.pebble(0), -GAP / 2.0));
+        };
+        let cell = |distance: f32| ((distance + GAP / 2.0) / STEP).floor().max(0.0) as usize;
+        let row = cell(pointer.y - self.origin.y).min(last / self.columns);
+        let column = cell(pointer.x - self.origin.x).min(self.columns - 1);
+        let nearest = (row * self.columns + column).min(last);
+        let pebble = self.pebble(nearest);
+        if pointer.x < pebble.center().x {
+            (nearest, line_at(pebble, -GAP / 2.0))
+        } else {
+            (nearest + 1, line_at(pebble, PEBBLE + GAP / 2.0))
+        }
+    }
+}
+
+fn line_at(pebble: Rect, offset: f32) -> Rect {
+    Rect::new(
+        pebble.x + offset - INSERTION_LINE / 2.0,
+        pebble.y,
+        INSERTION_LINE,
+        pebble.height,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    /// Four columns.
+    fn grid(count: usize) -> FavoritesGrid {
+        FavoritesGrid::new(Point::new(10.0, 20.0), 210.0, count)
+    }
+
+    #[test]
+    fn pebbles_wrap_when_the_row_is_full() {
+        let grid = grid(5);
+        assert_eq!(grid.columns(), 4);
+        let pebbles: Vec<_> = grid.pebbles().collect();
+        assert_eq!(pebbles[3], Rect::new(166.0, 20.0, 44.0, 44.0));
+        assert_eq!(pebbles[4], Rect::new(10.0, 72.0, 44.0, 44.0));
+        assert!((grid.height() - 96.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn an_empty_grid_takes_no_height_and_accepts_a_first_pebble() {
+        let grid = grid(0);
+        assert!(grid.height().abs() < f32::EPSILON);
+        assert_eq!(grid.insertion(Point::new(100.0, 25.0)).0, 0);
+    }
+
+    #[test]
+    fn dropping_past_the_end_of_the_last_row_appends() {
+        assert_eq!(grid(6).insertion(Point::new(200.0, 90.0)).0, 6);
+        assert_eq!(grid(6).insertion(Point::new(200.0, 900.0)).0, 6);
+    }
+
+    #[test]
+    fn the_line_stays_on_the_row_of_the_pointer() {
+        let (index, line) = grid(8).insertion(Point::new(205.0, 30.0));
+        assert_eq!(index, 4);
+        assert!((line.y - 20.0).abs() < f32::EPSILON);
+    }
+
+    proptest! {
+        #[test]
+        fn dropping_on_either_half_of_a_pebble_goes_before_or_after_it(
+            width in 0.0_f32..600.0,
+            count in 1_usize..=12,
+            pick in 0_usize..12,
+        ) {
+            let grid = FavoritesGrid::new(Point::new(5.0, 7.0), width, count);
+            let index = pick % count;
+            let center = grid.pebbles().nth(index).unwrap().center();
+            let at = |dx: f32| grid.insertion(center.offset(Point::new(dx, 0.0))).0;
+            prop_assert_eq!(at(-10.0), index);
+            prop_assert_eq!(at(10.0), index + 1);
+        }
+
+        #[test]
+        fn pebbles_never_overlap(width in 0.0_f32..600.0, count in 0_usize..=12) {
+            let grid = FavoritesGrid::new(Point::new(0.0, 0.0), width, count);
+            let pebbles: Vec<_> = grid.pebbles().collect();
+            for (index, pebble) in pebbles.iter().enumerate() {
+                prop_assert!(pebble.bottom() <= grid.height() + 0.01);
+                for other in &pebbles[index + 1..] {
+                    prop_assert!(!pebble.intersects(other));
+                }
+            }
+        }
+    }
+}

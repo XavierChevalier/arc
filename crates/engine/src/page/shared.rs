@@ -1,0 +1,70 @@
+use super::{PageKey, Popups};
+use crate::devtools::Names;
+use crate::engine::leaflet::Leaflet;
+use crate::engine::options::EngineOptions;
+use crate::engine::printing::Tray;
+use crate::filter::Policy;
+use crate::handlers::download::Transfers;
+use crate::locks::{lock, read, write};
+use crate::mapping::paper::Paper;
+use crate::outbox::Outbox;
+use crate::questions::Questions;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
+
+/// What every page needs, from any thread.
+pub(crate) struct Shared {
+    pub(crate) outbox: Outbox,
+    pub(crate) questions: Questions,
+    pub(crate) transfers: Transfers,
+    pub(crate) popups: Popups,
+    pub(crate) names: Names,
+    pub(crate) paper: Paper,
+    pub(crate) tray: Tray,
+    /// Frames to print, waiting for a page of their own.
+    pub(crate) leaflets: Mutex<Vec<Leaflet>>,
+    policy: RwLock<Arc<Policy>>,
+    /// Script that applies the tweaks of the user, if there are any.
+    tweaks: Mutex<Option<Arc<str>>>,
+    pages: AtomicU64,
+}
+
+impl Shared {
+    pub(crate) fn new(options: &EngineOptions) -> Arc<Self> {
+        Arc::new(Self {
+            outbox: Outbox::new(options.wake.clone()),
+            questions: Questions::default(),
+            transfers: Transfers::new(options.first_download),
+            popups: Popups::default(),
+            names: Names::random(),
+            paper: Paper::for_locale(&options.locale),
+            tray: Tray::new(&options.data_directory),
+            leaflets: Mutex::default(),
+            policy: RwLock::default(),
+            tweaks: Mutex::default(),
+            pages: AtomicU64::new(0),
+        })
+    }
+
+    pub(crate) fn next_page(&self) -> PageKey {
+        PageKey(self.pages.fetch_add(1, Ordering::Relaxed))
+    }
+
+    pub(crate) fn policy(&self) -> Arc<Policy> {
+        Arc::clone(&read(&self.policy))
+    }
+
+    pub(crate) fn change_policy(&self, change: impl FnOnce(&mut Policy)) {
+        let mut policy = Policy::clone(&self.policy());
+        change(&mut policy);
+        *write(&self.policy) = Arc::new(policy);
+    }
+
+    pub(crate) fn tweaks(&self) -> Option<Arc<str>> {
+        lock(&self.tweaks).clone()
+    }
+
+    pub(crate) fn set_tweaks(&self, script: Option<String>) {
+        *lock(&self.tweaks) = script.map(Arc::from);
+    }
+}

@@ -1,0 +1,184 @@
+//! Documents survive crashes, damage and format changes.
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use solstice_application::ports::storage::{DocumentKey, Documents, Loaded, StorageError};
+use solstice_domain::ids::{BoardId, NoteId};
+use solstice_storage::{JsonDocuments, Migrations};
+use std::fs;
+use std::path::{Path, PathBuf};
+use tempfile::TempDir;
+
+const KEY: DocumentKey = DocumentKey::Settings;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Preferences {
+    size: u32,
+}
+
+fn open(directory: &TempDir) -> JsonDocuments {
+    JsonDocuments::open(directory.path(), Migrations::default()).unwrap()
+}
+
+fn file(directory: &TempDir) -> PathBuf {
+    directory.path().join("settings.json")
+}
+
+fn save_twice(directory: &TempDir) {
+    let documents = open(directory);
+    documents.save(KEY, Preferences { size: 1 });
+    documents.flush();
+    documents.save(KEY, Preferences { size: 2 });
+}
+
+fn load(directory: &TempDir) -> Result<Option<Loaded<Preferences>>, StorageError> {
+    open(directory).load(KEY)
+}
+
+fn intact(size: u32) -> Loaded<Preferences> {
+    Loaded {
+        value: Preferences { size },
+        recovered: false,
+    }
+}
+
+fn recovered(size: u32) -> Loaded<Preferences> {
+    Loaded {
+        value: Preferences { size },
+        recovered: true,
+    }
+}
+
+fn names(directory: &Path) -> Vec<String> {
+    let mut names: Vec<_> = fs::read_dir(directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn a_document_that_was_never_saved_is_missing() {
+    let directory = tempfile::tempdir().unwrap();
+    assert_eq!(load(&directory).unwrap(), None);
+}
+
+#[test]
+fn quitting_right_after_a_save_loses_nothing() {
+    let directory = tempfile::tempdir().unwrap();
+    save_twice(&directory);
+    assert_eq!(load(&directory).unwrap(), Some(intact(2)));
+}
+
+#[test]
+fn a_document_reads_as_it_was_last_saved() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    for size in 0..100 {
+        documents.save(KEY, Preferences { size });
+    }
+    assert_eq!(documents.load(KEY).unwrap(), Some(intact(99)));
+}
+
+#[test]
+fn a_damaged_document_is_replaced_by_the_previous_version() {
+    let directory = tempfile::tempdir().unwrap();
+    save_twice(&directory);
+    fs::write(file(&directory), b"{\"version\":0,\"val").unwrap();
+    assert_eq!(load(&directory).unwrap(), Some(recovered(1)));
+}
+
+#[test]
+fn the_backup_survives_saves_made_after_a_recovery() {
+    let directory = tempfile::tempdir().unwrap();
+    save_twice(&directory);
+    fs::write(file(&directory), b"garbage").unwrap();
+    {
+        let documents = open(&directory);
+        assert_eq!(documents.load(KEY).unwrap(), Some(recovered(1)));
+        documents.save(KEY, Preferences { size: 3 });
+    }
+    fs::write(file(&directory), b"garbage again").unwrap();
+    assert_eq!(load(&directory).unwrap(), Some(recovered(1)));
+}
+
+#[test]
+fn a_document_without_usable_version_is_an_error_and_is_kept_aside() {
+    let directory = tempfile::tempdir().unwrap();
+    fs::write(file(&directory), b"garbage").unwrap();
+    assert_eq!(
+        load(&directory),
+        Err(StorageError::Damaged("settings".into()))
+    );
+    assert_eq!(names(directory.path()), ["settings.json.damaged"]);
+}
+
+#[test]
+fn a_document_of_another_shape_counts_as_damaged() {
+    let directory = tempfile::tempdir().unwrap();
+    open(&directory).save(KEY, "not preferences");
+    assert!(matches!(load(&directory), Err(StorageError::Damaged(_))));
+}
+
+#[test]
+fn earlier_formats_are_upgraded_step_by_step() {
+    let directory = tempfile::tempdir().unwrap();
+    open(&directory).save(KEY, json!({ "width": 7 }));
+    let migrations = Migrations::default()
+        .then(KEY, |value| Ok(json!({ "length": value["width"] })))
+        .then(DocumentKey::Workspace, |_| Err("unrelated".into()))
+        .then(KEY, |value| Ok(json!({ "size": value["length"] })));
+    let documents = JsonDocuments::open(directory.path(), migrations).unwrap();
+    assert_eq!(documents.load(KEY).unwrap(), Some(intact(7)));
+    // Saved in the new format: nothing is upgraded twice.
+    documents.save(KEY, Preferences { size: 8 });
+    assert_eq!(documents.load(KEY).unwrap(), Some(intact(8)));
+}
+
+#[test]
+fn a_document_from_a_newer_version_is_refused_and_kept() {
+    let directory = tempfile::tempdir().unwrap();
+    let newer = br#"{"version":9,"value":{"size":1,"more":true}}"#;
+    fs::write(file(&directory), newer).unwrap();
+    let documents = open(&directory);
+    assert_eq!(
+        documents.load::<Preferences>(KEY),
+        Err(StorageError::TooRecent("settings".into()))
+    );
+    documents.save(KEY, Preferences { size: 2 });
+    documents.flush();
+    let kept = directory.path().join("settings.json.newer");
+    assert_eq!(fs::read(kept).unwrap(), newer);
+}
+
+#[test]
+fn boards_and_notes_are_listed_until_deleted() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    let (board, note) = (DocumentKey::Board(BoardId(3)), DocumentKey::Note(NoteId(1)));
+    documents.save(note, "note");
+    documents.save(board, "one");
+    documents.save(KEY, "settings");
+    documents.flush();
+    documents.save(board, "two");
+    assert_eq!(documents.keys().unwrap(), [KEY, board, note]);
+
+    documents.delete(board);
+    assert_eq!(documents.keys().unwrap(), [KEY, note]);
+    assert_eq!(documents.load::<String>(board).unwrap(), None);
+}
+
+#[test]
+fn a_save_that_fails_is_reported_once() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    // A directory in the place of the file cannot be replaced.
+    fs::create_dir(file(&directory)).unwrap();
+    documents.save(KEY, Preferences { size: 1 });
+    let failures = documents.flush();
+    assert_eq!(failures.len(), 1);
+    assert_eq!(failures[0].key, KEY);
+    assert!(documents.flush().is_empty());
+}

@@ -1,5 +1,17 @@
 //! Per-site restyling written by the user, compiled to CSS and JavaScript.
 
+mod compile;
+mod host;
+mod selector;
+mod share;
+mod sheet;
+mod tint;
+
+pub use compile::{CompiledTweak, MAX_FONT_SCALE, MIN_FONT_SCALE, compile, compile_all};
+pub use host::{in_merge_order, matching, normalize_host};
+pub use selector::safe_selector;
+pub use share::{ImportedTweak, ShareError, export_tweaks, import_tweaks};
+
 use crate::ids::TweakId;
 use crate::theme::Rgb;
 use serde::{Deserialize, Serialize};
@@ -47,4 +59,28 @@ pub struct Tweak {
     pub hidden: Vec<String>,
     pub css: String,
     pub script: String,
+}
+
+impl Tweak {
+    /// A tweak that changes nothing yet.
+    pub fn new(id: TweakId, host: impl Into<String>) -> Self {
+        let host = host.into();
+        Self {
+            id,
+            name: host.clone(),
+            host,
+            enabled: true,
+            tint: None,
+            saturation: 0.0,
+            brightness: 0.0,
+            contrast: 0.0,
+            invert: false,
+            font: FontChoice::default(),
+            font_scale: 1.0,
+            text_case: TextCase::default(),
+            hidden: Vec::new(),
+            css: String::new(),
+            script: String::new(),
+        }
+    }
 }

@@ -1,0 +1,84 @@
+//! Putting away several items of the day at once.
+
+use super::{ArchiveReason, Container, Workspace, WorkspaceError};
+use crate::ids::{ItemId, SpaceId, TabId};
+use crate::time::Timestamp;
+
+impl Workspace {
+    /// Archives the items of the day of a space, except the row of `keep`. Returns their tabs.
+    pub fn clear_today(
+        &mut self,
+        space: SpaceId,
+        keep: Option<ItemId>,
+        now: Timestamp,
+    ) -> Result<Vec<TabId>, WorkspaceError> {
+        let kept = keep.map(|item| self.row_of(item));
+        let mut rows = self.require_space(space)?.today.clone();
+        rows.retain(|row| Some(*row) != kept);
+        Ok(self.put_away(rows, space, ArchiveReason::Cleared, now))
+    }
+
+    /// Closes every item of the day of the same space but this one. Returns their tabs.
+    pub fn close_others(
+        &mut self,
+        item: impl Into<ItemId>,
+        now: Timestamp,
+    ) -> Result<Vec<TabId>, WorkspaceError> {
+        let (space, mut rows, index) = self.day_around(item.into())?;
+        rows.remove(index);
+        Ok(self.put_away(rows, space, ArchiveReason::Closed, now))
+    }
+
+    /// Closes the items of the day listed under this one. Returns their tabs.
+    pub fn close_below(
+        &mut self,
+        item: impl Into<ItemId>,
+        now: Timestamp,
+    ) -> Result<Vec<TabId>, WorkspaceError> {
+        let (space, rows, index) = self.day_around(item.into())?;
+        let below = rows[index + 1..].to_vec();
+        Ok(self.put_away(below, space, ArchiveReason::Closed, now))
+    }
+
+    /// Archives the items of the day left idle for longer than their profile allows. Returns their
+    /// tabs.
+    ///
+    /// `spared` lists what must stay whatever its age: the active items, the tabs playing sound.
+    /// A split lives as long as its most recently used pane, and is spared with any of them.
+    pub fn expire(&mut self, spared: &[ItemId], now: Timestamp) -> Vec<TabId> {
+        let spared: Vec<ItemId> = spared.iter().map(|item| self.row_of(*item)).collect();
+        let mut expired = Vec::new();
+        for space in &self.spaces {
+            let limit = self
+                .profile(space.profile)
+                .and_then(|profile| profile.archive_after.idle_limit());
+            if let Some(limit) = limit {
+                let is_expired =
+                    |row: &ItemId| !spared.contains(row) && self.idle_for(*row, now) > limit;
+                let rows: Vec<ItemId> = space.today.iter().copied().filter(is_expired).collect();
+                expired.push((space.id, rows));
+            }
+        }
+        expired
+            .into_iter()
+            .flat_map(|(space, rows)| self.put_away(rows, space, ArchiveReason::Expired, now))
+            .collect()
+    }
+
+    /// Milliseconds since any tab of the item was last used.
+    fn idle_for(&self, item: ItemId, now: Timestamp) -> i64 {
+        self.tabs_in(item)
+            .into_iter()
+            .filter_map(|id| Some(now.since(self.tab(id)?.last_active_at)))
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// The space whose day holds this item, its rows, and the position of the item among them.
+    fn day_around(&self, item: ItemId) -> Result<(SpaceId, Vec<ItemId>, usize), WorkspaceError> {
+        match self.place_of(self.row_of(item))? {
+            (Container::Today(id), index) => Ok((id, self.require_space(id)?.today.clone(), index)),
+            _ => Err(WorkspaceError::NotInToday(item)),
+        }
+    }
+}

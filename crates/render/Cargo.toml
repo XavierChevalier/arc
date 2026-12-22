@@ -11,11 +11,17 @@ workspace = true
 
 [dependencies]
 bytemuck.workspace = true
+cosmic-text.workspace = true
+pollster.workspace = true
 resvg.workspace = true
 solstice-ui.workspace = true
+# Only to name the kinds of image that cosmic-text hands over from it.
+swash = { version = "0.2.11", default-features = false, features = ["scale"] }
 thiserror.workspace = true
 wgpu.workspace = true
 
 [dev-dependencies]
 image.workspace = true
-pollster.workspace = true
+proptest.workspace = true
+solstice-testkit.workspace = true
+wgpu = { workspace = true, features = ["counters"] }

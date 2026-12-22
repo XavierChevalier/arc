@@ -1,0 +1,13 @@
+//! Linux: freedesktop.org conventions, over D-Bus and with the `xdg` tools.
+
+mod bus;
+mod desktop;
+mod desktop_entry;
+mod locale;
+mod notifications;
+mod preferences;
+mod programs;
+
+pub use desktop::SystemDesktop;
+pub use notifications::SystemNotifier;
+pub use preferences::PreferencesWatcher;

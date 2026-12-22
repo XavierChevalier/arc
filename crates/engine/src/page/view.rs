@@ -1,0 +1,109 @@
+use solstice_application::ports::engine::{Buttons, Cursor};
+use solstice_domain::geometry::{Point, Rect, Size};
+
+/// How a page is shown, whether its browser exists yet or not.
+#[derive(Clone, Debug, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not the states of one thing"
+)]
+pub(crate) struct View {
+    pub(crate) size: Size,
+    pub(crate) scale: f32,
+    pub(crate) visible: bool,
+    pub(crate) focused: bool,
+    pub(crate) zoom: f64,
+    pub(crate) muted: bool,
+    pub(crate) cursor: Cursor,
+    /// Area of the open drop-down.
+    pub(crate) popup: Option<Rect>,
+    pub(crate) composition: Option<Rect>,
+    pub(crate) buttons: Buttons,
+    pub(crate) pointer: Point,
+    /// Part of the wheel movement too small to be sent.
+    pub(crate) wheel_rest: Point,
+    /// Something was painted while nobody was there to receive it.
+    pub(crate) repaint: bool,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        Self {
+            size: Size::new(1024.0, 768.0),
+            scale: 1.0,
+            visible: true,
+            focused: false,
+            zoom: 1.0,
+            muted: false,
+            cursor: Cursor::Default,
+            popup: None,
+            composition: None,
+            buttons: Buttons::default(),
+            pointer: Point::default(),
+            wheel_rest: Point::default(),
+            repaint: false,
+        }
+    }
+}
+
+impl View {
+    /// Chromium needs at least one whole pixel to paint on.
+    pub(crate) fn area(&self) -> cef::Rect {
+        let side = |length: f32| {
+            if length.is_finite() {
+                length.round().clamp(1.0, 16_384.0) as i32
+            } else {
+                1
+            }
+        };
+        cef::Rect {
+            x: 0,
+            y: 0,
+            width: side(self.size.width),
+            height: side(self.size.height),
+        }
+    }
+
+    /// Changes the size or the scale; tells whether each of them really changed.
+    pub(crate) fn resize(&mut self, size: Size, scale: f32) -> (bool, bool) {
+        let scale = if scale.is_finite() {
+            scale.clamp(0.5, 8.0)
+        } else {
+            1.0
+        };
+        let before = (self.area(), self.scale);
+        self.size = size;
+        self.scale = scale;
+        let area = self.area();
+        let resized = (before.0.width, before.0.height) != (area.width, area.height);
+        (resized, (before.1 - scale).abs() > f32::EPSILON)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[test]
+    fn a_size_that_does_not_change_is_not_a_resize() {
+        let mut view = View::default();
+        assert_eq!(view.resize(Size::new(800.0, 600.0), 2.0), (true, true));
+        assert_eq!(view.resize(Size::new(800.2, 600.0), 2.0), (false, false));
+    }
+
+    proptest! {
+        #[test]
+        fn chromium_always_gets_an_area_it_can_paint(
+            width in proptest::num::f32::ANY,
+            height in proptest::num::f32::ANY,
+            scale in proptest::num::f32::ANY,
+        ) {
+            let mut view = View::default();
+            view.resize(Size::new(width, height), scale);
+            let area = view.area();
+            prop_assert!((1..=16_384).contains(&area.width) && (1..=16_384).contains(&area.height));
+            prop_assert!((0.5..=8.0).contains(&view.scale));
+        }
+    }
+}

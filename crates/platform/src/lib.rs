@@ -1,1 +1,42 @@
 //! Operating system adapters: windows, clipboard, dialogs, network fetches.
+//!
+//! Adapters answer through a [`Reporter`]: a channel read by the main loop, and a function that
+//! wakes it up.
+
+mod accessibility;
+mod addresses;
+mod clipboard;
+mod dialogs;
+mod fetch;
+mod input;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
+mod preferences;
+mod reporter;
+mod single_instance;
+mod window;
+
+pub use accessibility::{AccessibilityBridge, AccessibilityRequest};
+pub use addresses::command_line_addresses;
+pub use clipboard::SystemClipboard;
+pub use dialogs::SystemDialogs;
+pub use fetch::WebFetcher;
+pub use input::{
+    ClickCounter, InputTranslator, page_button, page_cursor, page_key, page_modifiers,
+    shortcut_press,
+};
+#[cfg(target_os = "linux")]
+pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier};
+#[cfg(target_os = "macos")]
+pub use macos::{
+    AddressReceiver, PreferencesWatcher, SystemDesktop, SystemMenuBar, SystemNotifier,
+};
+pub use reporter::Reporter;
+pub use single_instance::{InstanceListener, hand_over};
+pub use window::{PlacementTracker, WindowControls, WindowEdge, WindowOptions, create_window};
+
+/// Name of the desktop entry, of the class of the windows and of the icon.
+#[cfg(target_os = "linux")]
+const APPLICATION_NAME: &str = "solstice";

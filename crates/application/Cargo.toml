@@ -14,6 +14,7 @@ serde.workspace = true
 solstice-domain.workspace = true
 thiserror.workspace = true
 url.workspace = true
+zeroize = "1"
 
 [dev-dependencies]
 proptest.workspace = true

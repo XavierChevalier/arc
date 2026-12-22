@@ -75,7 +75,9 @@ pub struct Stroke {
 /// Drawing state applied to a group of commands.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layer {
-    /// Everything outside this rounded rectangle is cut.
+    /// Everything outside this rounded rectangle is cut. It is expressed around the layer: the
+    /// scale and offset below move the content under it, not the clip itself, so that a scrolled
+    /// area is one layer.
     pub clip: Option<(Rect, Corners)>,
     /// The group is flattened, then blended with this opacity.
     pub opacity: f32,

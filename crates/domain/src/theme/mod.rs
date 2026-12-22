@@ -1,29 +1,24 @@
 //! The look of a space: one to three colours blended behind the sidebar.
+//!
+//! A [`SpaceTheme`] is what the user chooses and what is saved. A [`Palette`] is what gets
+//! painted: every colour of the interface, computed so that text stays readable on that sky.
 
+mod blend;
+pub mod brand;
 mod color;
+mod contrast;
+mod oklab;
+mod palette;
+mod picker;
+mod presets;
+mod sky;
+mod space_theme;
 
 pub use color::{InvalidColor, Rgb};
-
-use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Appearance {
-    #[default]
-    Auto,
-    Light,
-    Dark,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct SpaceTheme {
-    /// One to three colours.
-    pub colors: Vec<Rgb>,
-    /// Direction of the gradient, in degrees.
-    pub angle: f32,
-    /// 0 (faint wash) to 1 (full colour).
-    pub intensity: f32,
-    /// 0 (smooth) to 1 (film grain).
-    pub grain: f32,
-    pub appearance: Appearance,
-}
+pub use contrast::{Backdrop, readable};
+pub use oklab::{Oklab, Oklch};
+pub use palette::{Palette, Signals, TextColors, Tint};
+pub use picker::{WheelPosition, companion};
+pub use presets::{PRESETS, Preset};
+pub use sky::Sky;
+pub use space_theme::{Appearance, InvalidTheme, MAX_COLORS, Scheme, SpaceTheme};

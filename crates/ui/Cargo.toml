@@ -13,6 +13,8 @@ workspace = true
 accesskit.workspace = true
 cosmic-text.workspace = true
 taffy.workspace = true
+unicode-segmentation = "1.12"
 
 [dev-dependencies]
+accesskit_consumer = "0.39"
 proptest.workspace = true

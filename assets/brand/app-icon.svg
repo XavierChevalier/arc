@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Solstice</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16172b"/>
+      <stop offset="0.42" stop-color="#4a3f9c"/>
+      <stop offset="0.72" stop-color="#c96a8e"/>
+      <stop offset="1" stop-color="#ff8a5c"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="512" cy="410" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc27a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffc27a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe3bd"/>
+      <stop offset="1" stop-color="#ffb066"/>
+    </linearGradient>
+    <clipPath id="shape">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#shape)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="512" cy="410" r="330" fill="url(#halo)"/>
+  </g>
+  <circle cx="512" cy="410" r="142" fill="url(#disc)"/>
+  <rect x="242" y="572" width="540" height="74" rx="37" fill="#f4f5fa"/>
+  <rect x="372" y="710" width="280" height="74" rx="37" fill="#f4f5fa" fill-opacity="0.82"/>
+</svg>

@@ -11,10 +11,24 @@ workspace = true
 
 [dependencies]
 adblock.workspace = true
+base64.workspace = true
 cef.workspace = true
+image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 solstice-application.workspace = true
 solstice-domain.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rustls.workspace = true
+tempfile.workspace = true
+
+# One process for every check: Chromium starts once, on the main thread.
+[[test]]
+name = "browser"
+harness = false
