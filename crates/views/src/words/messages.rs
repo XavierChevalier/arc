@@ -71,14 +71,18 @@ impl Words {
             Problem::VaultOnDisk(error) => self.problem_vault_on_disk(&self.storage(error)),
             Problem::NotSaved(error) => self.problem_not_saved(&self.storage(error)),
             Problem::Recovered => self.problem_recovered(),
-            Problem::HistoryUnchanged(reason) => self.problem_history_unchanged(reason),
+            Problem::StartedOver => self.problem_started_over(),
+            Problem::HistoryNotKept(error) => self.problem_history_not_kept(&self.storage(error)),
+            Problem::HistoryUnchanged(error) => {
+                self.problem_history_unchanged(&self.storage(error))
+            }
             Problem::HistoryLeftBehind => self.problem_history_left_behind(),
             Problem::System(reason) => self.problem_system(reason),
         }
     }
 
     /// Why the disk refused, to be read after a colon.
-    fn storage(self, error: &StorageError) -> Cow<'static, str> {
+    pub fn storage(self, error: &StorageError) -> Cow<'static, str> {
         match error {
             StorageError::Damaged(name) => self.storage_damaged(name),
             StorageError::TooRecent(name) => self.storage_too_recent(name),
@@ -164,6 +168,12 @@ words! {
     problem_vault_on_disk(reason: &str) => "Your passwords could not be read or saved: {reason}" | "Vos mots de passe n’ont pas pu être lus ou enregistrés\u{a0}: {reason}";
     problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées\u{a0}: {reason}";
     problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
+    problem_started_over =>
+        "A file could not be read, and had no good copy. Solstice kept it aside and starts over without it."
+        | "Un fichier n’a pas pu être lu, ni sa copie. Solstice l’a mis de côté et repart sans lui.";
+    problem_history_not_kept(reason: &str) =>
+        "The pages you visit will not be remembered this time. The history could not be opened: {reason}"
+        | "Les pages que vous visitez ne seront pas retenues cette fois. L’historique n’a pas pu être ouvert\u{a0}: {reason}";
     problem_history_unchanged(reason: &str) =>
         "The history could not be changed: {reason}"
         | "L’historique n’a pas pu être modifié\u{a0}: {reason}";

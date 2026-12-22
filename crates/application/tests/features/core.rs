@@ -3,9 +3,11 @@
 use solstice_application::event::WindowEvent;
 use solstice_application::features::boards::{BoardCommand, CanvasCommand};
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
-use solstice_application::{Command, Core, Documents, Effect, Event};
+use solstice_application::ports::storage::StorageError;
+use solstice_application::{Boot, Command, Core, Documents, Effect, Event};
 use solstice_domain::geometry::{Point, Size};
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
@@ -32,6 +34,35 @@ fn the_first_workspace_is_saved_at_once() {
     let browser = Browser::new();
     let saved = browser.documents().workspace.as_ref();
     assert_eq!(saved, Some(&*browser.state().workspace));
+}
+
+#[test]
+fn what_could_not_be_read_is_told_at_the_start() {
+    let error = StorageError::TooRecent("history.db".into());
+    let start = |change: fn(&mut Boot)| {
+        let mut boot = boot_with(Documents::default());
+        change(&mut boot);
+        let browser = Browser::boot(boot, START);
+        let toasts = browser.window().toasts.iter();
+        toasts.map(|toast| toast.message.clone()).collect()
+    };
+    let told: [Vec<_>; 4] = [
+        |_: &mut Boot| {},
+        |boot: &mut Boot| boot.recovered = true,
+        |boot: &mut Boot| (boot.recovered, boot.started_over) = (true, true),
+        |boot: &mut Boot| {
+            boot.history_trouble = Some(StorageError::TooRecent("history.db".into()));
+        },
+    ]
+    .map(start);
+    let problem = |problem| vec![Message::Problem(problem)];
+    let expected = [
+        Vec::new(),
+        problem(Problem::Recovered),
+        problem(Problem::StartedOver),
+        problem(Problem::HistoryNotKept(error)),
+    ];
+    assert_eq!(told, expected);
 }
 
 /// The passwords, the history and the cookies are filed under the number of the profile.

@@ -6,6 +6,7 @@ use crate::features::library::Library;
 use crate::features::passwords::Vault;
 use crate::features::prompts::PromptMemory;
 use crate::features::settings::SettingsForm;
+use crate::ports::storage::StorageError;
 use crate::ports::system::{DefaultBrowser, SystemPreferences};
 use crate::ports::vocabulary::{Language, Text, Vocabulary};
 use crate::state::{Environment, Session, State};
@@ -28,8 +29,12 @@ pub struct Boot {
     pub environment: Environment,
     pub system: SystemPreferences,
     pub documents: Documents,
-    /// A document was damaged and its previous version is used.
+    /// A document could not be read: its previous version is used, if there is one.
     pub recovered: bool,
+    /// A document had no usable version at all, and starts over.
+    pub started_over: bool,
+    /// Why the history of this session is only in memory, and goes with it.
+    pub history_trouble: Option<StorageError>,
     /// Addresses given on the command line.
     pub addresses: Vec<String>,
 }

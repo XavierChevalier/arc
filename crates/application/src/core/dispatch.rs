@@ -24,9 +24,7 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
     }
     ctx.effect(Effect::Vault(VaultRequest::Refresh));
     ctx.system(SystemRequest::CheckDefaultBrowser);
-    if boot.recovered {
-        ctx.say(Message::Problem(Problem::Recovered));
-    }
+    tell_what_was_lost(ctx, &boot);
     if !boot.addresses.is_empty() {
         routing::receive(ctx, boot.addresses);
     }
@@ -37,6 +35,18 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
     tick(ctx);
     before.settle(ctx);
     settle(ctx);
+}
+
+fn tell_what_was_lost(ctx: &mut Context<'_>, boot: &Boot) {
+    let documents = match (boot.started_over, boot.recovered) {
+        (true, _) => Some(Problem::StartedOver),
+        (false, true) => Some(Problem::Recovered),
+        (false, false) => None,
+    };
+    let history = boot.history_trouble.clone().map(Problem::HistoryNotKept);
+    for problem in documents.into_iter().chain(history) {
+        ctx.say(Message::Problem(problem));
+    }
 }
 
 pub(super) fn event(ctx: &mut Context<'_>, event: Event) {
@@ -199,9 +209,7 @@ fn storage(ctx: &mut Context<'_>, fact: StorageEvent) {
         StorageEvent::VaultRefused(error) => passwords::refused(ctx, &error),
         StorageEvent::BrowsersFound(sources) => import::found(ctx, sources),
         StorageEvent::BrowserRead { ask, data } => reply(ctx, ask, Reply::Imported(data)),
-        StorageEvent::HistoryRefused(reason) => {
-            ctx.say(Message::Problem(Problem::HistoryUnchanged(reason)));
-        }
+        StorageEvent::HistoryRefused(error) => library::refused(ctx, error),
         StorageEvent::NotSaved(failure) => {
             ctx.say(Message::Problem(Problem::NotSaved(failure.error)));
         }

@@ -264,6 +264,19 @@ fn everything_goes_history_cookies_and_cache() {
 }
 
 #[test]
+fn a_history_that_could_not_be_cleared_is_not_said_to_be() {
+    let mut browser = loaded();
+    browser.send(HistoryCommand::Clear(everything()));
+    browser.send(Command::Confirm(true));
+    let error = StorageError::DiskFull;
+    browser.storage(StorageEvent::HistoryRefused(error.clone()));
+    let toasts = browser.window().toasts.iter();
+    let told: Vec<_> = toasts.map(|toast| toast.message.clone()).collect();
+    let problem = Problem::HistoryUnchanged(error);
+    assert_eq!(told, [Message::Problem(problem)]);
+}
+
+#[test]
 fn the_engine_also_forgets_the_visits_when_the_whole_history_goes() {
     let mut browser = loaded();
     browser.send(HistoryCommand::Clear(Clearing {

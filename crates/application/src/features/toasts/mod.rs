@@ -115,8 +115,12 @@ pub enum Problem {
     NotSaved(StorageError),
     /// A damaged document was replaced by its previous version.
     Recovered,
-    /// Pages of the history are still there, or did not come; the text says why.
-    HistoryUnchanged(String),
+    /// A document had no usable version, and starts over.
+    StartedOver,
+    /// The history could not be opened: what is visited goes with the session.
+    HistoryNotKept(StorageError),
+    /// Pages of the history are still there, or did not come.
+    HistoryUnchanged(StorageError),
     /// Another browser gave its bookmarks, and not its history.
     HistoryLeftBehind,
     System(String),
@@ -145,6 +149,13 @@ pub(crate) fn show(ctx: &mut Context<'_>, message: Message, offer: Option<(Offer
         let covers = |toast: &Toast| matches!(toast.message, Message::PageCoversWindow { .. });
         let oldest = window.toasts.iter().position(|toast| !covers(toast));
         window.toasts.remove(oldest.unwrap_or_default());
+    }
+}
+
+/// Takes back what turned out to be wrong, in every window.
+pub(crate) fn retract(ctx: &mut Context<'_>, is_wrong: impl Fn(&Message) -> bool) {
+    for window in ctx.state.windows.values_mut() {
+        window.toasts.retain(|toast| !is_wrong(&toast.message));
     }
 }
 
