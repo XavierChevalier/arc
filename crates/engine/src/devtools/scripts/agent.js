@@ -214,6 +214,9 @@
   };
   const startPicking = () => {
     endPicking();
+    // The pointer may already rest on an element, and not move again. Asked before it is covered.
+    // In pages without a doctype, `:hover` by itself only means links.
+    const under = [...document.querySelectorAll(":is(:hover)")].at(-1);
     const host = document.createElement("div");
     host.style.cssText = "all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;cursor:crosshair!important";
     const frame = document.createElement("div");
@@ -222,9 +225,9 @@
     host.attachShadow({ mode: "closed" }).append(frame);
     document.documentElement.append(host);
     picker = { host, frame, element: null };
+    outline(under);
   };
-  const pointAt = (event) => {
-    const under = document.elementsFromPoint(event.clientX, event.clientY).find((it) => it !== picker.host);
+  const outline = (under) => {
     if (!under || under === document.documentElement) return;
     const { left, top, width, height } = under.getBoundingClientRect();
     picker.element = under;
@@ -232,6 +235,8 @@
       display: "block", left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
     });
   };
+  const pointAt = (event) =>
+    outline(document.elementsFromPoint(event.clientX, event.clientY).find((it) => it !== picker.host));
   const swallow = (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();

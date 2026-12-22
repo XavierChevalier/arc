@@ -18,6 +18,7 @@ checks![
     an_element_can_be_picked,
     an_element_without_a_name_is_told_by_its_place,
     picking_can_be_given_up,
+    what_the_pointer_rests_on_is_outlined_as_soon_as_picking_starts,
 ];
 
 const NOTHING: &[Injection] = &[];
@@ -292,6 +293,17 @@ fn an_element_without_a_name_is_told_by_its_place(session: &mut Session) -> Outc
         "picked {selector:?}"
     );
     Ok(())
+}
+
+fn what_the_pointer_rests_on_is_outlined_as_soon_as_picking_starts(
+    session: &mut Session,
+) -> Outcome {
+    let html = format!("{CARDS}<script>onmousemove = () => document.title = 'over'</script>");
+    let tab = session.show("/pick-at-rest", &html)?;
+    session.point_at(tab, 400.0, 75.0);
+    session.title(tab, "over")?;
+    session.request(EngineRequest::StartPicking { tab });
+    session.picture(tab, "an outline", |picture| picture.color(400, 51)[2] < 150)
 }
 
 fn picking_can_be_given_up(session: &mut Session) -> Outcome {
