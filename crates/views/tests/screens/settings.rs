@@ -18,7 +18,7 @@ mod switches;
 
 use crate::support::{Screen, screen};
 use solstice_application::Event;
-use solstice_application::event::WindowEvent;
+use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::features::settings::SettingsCommand;
 use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_domain::geometry::Size;
@@ -30,7 +30,15 @@ use solstice_ui::testing::{Query, button, role};
 fn settings_page(section: SettingsSection) -> Browser {
     let mut browser = Browser::new();
     browser.send(SettingsCommand::Open(section));
+    answer_about_browsers(&mut browser);
     browser
+}
+
+/// The section that imports looks around by itself, and turns a ring until it knows.
+fn answer_about_browsers(browser: &mut Browser) {
+    if browser.state().import.is_looking {
+        browser.storage(StorageEvent::BrowsersFound(Vec::new()));
+    }
 }
 
 /// A window tall enough for most sections.

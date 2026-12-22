@@ -264,7 +264,7 @@ fn a_mini_window_has_no_sidebar_and_one_way_out() {
     });
     screen.settle();
     assert!(!screen.exists(sidebar()));
-    // A second set of buttons would lie over those of the toolbar.
+    // Neither none, nor a second set over the first.
     let close = role(Role::Button).containing("Close");
     assert_eq!(screen.find_all(&close).len(), 1);
     screen.click(&close);

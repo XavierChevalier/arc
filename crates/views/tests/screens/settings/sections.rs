@@ -37,6 +37,7 @@ fn every_section_opens_from_the_list() {
     let mut screen = page(SettingsSection::About);
     for (wanted, name) in NAMES {
         screen.click(tab(name));
+        screen.set(answer_about_browsers);
         screen.settle();
         assert_eq!(section(&screen), Some(wanted));
         let selected = screen.find_all(role(Role::Tab).within(list()));

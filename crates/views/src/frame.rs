@@ -47,8 +47,10 @@ pub fn window(
         .color(look.tokens.colors.text)
         .child(sky(&look, strip))
         .child(stage::view(&view))
-        // A mini window has a toolbar instead, with its own way out.
-        .children((window.kind != WindowKind::Mini).then(|| sidebar::view(&view, strip)))
+        .child(match window.kind {
+            WindowKind::Mini => controls::of_mini_window(&view),
+            WindowKind::Main | WindowKind::Private => sidebar::view(&view, strip),
+        })
         .child(overlays::view(&view))
 }
 
