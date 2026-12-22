@@ -6,6 +6,9 @@ use url::{Host, Url};
 /// Address under which this crate shows the developer tools of a page.
 const DEVTOOLS_PREFIX: &str = "devtools://inspect/";
 
+/// The part of Chromium that shows PDF documents. It puts it in a frame of its own around them.
+const DOCUMENT_VIEWER: &str = "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/";
+
 /// What to do with a navigation started by a page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Verdict {
@@ -22,6 +25,12 @@ pub(crate) fn devtools_address(raw_tab: u64) -> String {
 
 pub(crate) fn inspected_tab(address: &str) -> Option<u64> {
     address.strip_prefix(DEVTOOLS_PREFIX)?.parse().ok()
+}
+
+/// Whether a frame may show this internal page, whatever is around it. Chromium itself keeps sites
+/// from opening the viewer: it only starts for a document that arrived.
+pub(crate) fn shows_a_document(address: &str) -> bool {
+    address.starts_with(DOCUMENT_VIEWER)
 }
 
 /// Judges a navigation the page `from` wants to make to `to`.
@@ -151,6 +160,21 @@ mod tests {
                 Verdict::Refused,
                 "{target}"
             );
+        }
+    }
+
+    #[test]
+    fn only_the_viewer_of_documents_is_let_in_a_frame() {
+        assert!(shows_a_document(
+            "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html"
+        ));
+        for other in [
+            "chrome-extension://aapbdbdomjkkjkaonfhkkikfgjllcleb/index.html",
+            "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai.example/",
+            "chrome://settings",
+            "https://example.com/chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/",
+        ] {
+            assert!(!shows_a_document(other), "{other}");
         }
     }
 

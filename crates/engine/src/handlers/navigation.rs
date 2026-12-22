@@ -1,7 +1,7 @@
 use super::network::Network;
 use crate::devtools::FRONT_END;
 use crate::locks::lock;
-use crate::mapping::address::{Verdict, judge, site_origin};
+use crate::mapping::address::{Verdict, judge, shows_a_document, site_origin};
 use crate::mapping::certificate::{error_name, fingerprint, unix_seconds};
 use crate::page::{Debut, Page, Role};
 use crate::questions::Question;
@@ -169,6 +169,9 @@ impl Page {
             }
             visit.address().to_owned()
         };
+        if !main && shows_a_document(address) {
+            return true;
+        }
         match judge(&from, address) {
             Verdict::Allowed => {
                 if main {

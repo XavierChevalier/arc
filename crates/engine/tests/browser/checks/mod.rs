@@ -1,5 +1,6 @@
 mod access;
 mod appearance;
+mod documents;
 mod downloads;
 mod dragging;
 mod files;
@@ -49,6 +50,7 @@ pub(crate) fn all() -> Vec<Check> {
         files::checks(),
         windows::checks(),
         links::checks(),
+        documents::checks(),
         downloads::checks(),
         scripts::checks(),
         logins::checks(),
