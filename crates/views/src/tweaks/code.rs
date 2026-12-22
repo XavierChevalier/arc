@@ -9,6 +9,9 @@ use solstice_ui::controls::{ButtonLook, button, text_input};
 use solstice_ui::prelude::*;
 use std::borrow::Cow;
 
+/// Not among the words: a style sheet is written the same way in every language.
+const STYLE_SHEET_EXAMPLE: &str = "article { max-width: 40rem }";
+
 pub(super) fn view(view: &View<'_>, editor: &TweakEditor, tweak: &Tweak) -> Element {
     column()
         .padding_x(16.0)
@@ -23,7 +26,7 @@ fn style_sheet(view: &View<'_>, tweak: &Tweak) -> Element {
     let edited = tweak.clone();
     let field = text_field(tweak.css.clone())
         .multiline()
-        .placeholder(words.style_sheet_example())
+        .placeholder(STYLE_SHEET_EXAMPLE)
         .on_change(move |css| with(&edited, |tweak| tweak.css = css));
     let field = text_input(view.tokens(), words.style_sheet(), field);
     part(view, words.style_sheet(), words.style_sheet_hint(), field)

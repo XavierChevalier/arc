@@ -25,6 +25,7 @@ use solstice_domain::ids::WindowId;
 use solstice_domain::time::{DAY, Timestamp};
 use solstice_render::Pictures;
 use solstice_storage::{Background, FileAssets, SqliteHistory};
+use solstice_ui::Fonts;
 use solstice_views::{ImageKey, Images, Picture};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -67,6 +68,7 @@ struct Download {
 #[derive(Debug)]
 pub(crate) struct Gallery {
     shelf: RefCell<Shelf>,
+    fonts: Fonts,
     thread: Background<Sources>,
     answers: Answers,
     downloads: HashMap<AskId, Download>,
@@ -76,12 +78,17 @@ impl Images for Gallery {
     fn picture(&self, key: &ImageKey) -> Option<Picture> {
         self.shelf.borrow_mut().look(key)
     }
+
+    fn draws(&self, text: &str) -> bool {
+        self.fonts.can_draw(text)
+    }
 }
 
 impl Gallery {
     pub(crate) fn new(
         icons: SqliteHistory,
         assets: FileAssets,
+        fonts: Fonts,
         answers: Answers,
         now: Timestamp,
     ) -> io::Result<Self> {
@@ -93,6 +100,7 @@ impl Gallery {
         });
         Ok(Self {
             shelf: RefCell::new(Shelf::new(BUDGET)),
+            fonts,
             thread,
             answers,
             downloads: HashMap::new(),

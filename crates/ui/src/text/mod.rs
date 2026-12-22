@@ -2,6 +2,7 @@
 
 mod cache;
 mod caret;
+mod fallback;
 mod fonts;
 mod paragraph;
 mod shaping;

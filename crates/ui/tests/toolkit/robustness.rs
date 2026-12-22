@@ -168,6 +168,7 @@ fn input() -> impl Strategy<Value = Input> {
         2 => button.clone().prop_map(Input::PointerPressed),
         2 => button.prop_map(Input::PointerReleased),
         1 => Just(Input::PointerLeft),
+        1 => any::<bool>().prop_map(Input::FingersResting),
         1 => Just(Input::Wheel(WheelDelta::Lines { x: 0.0, y: 1.0 })),
         1 => key.prop_map(Input::KeyDown),
         1 => any::<bool>().prop_map(Input::WindowFocused),

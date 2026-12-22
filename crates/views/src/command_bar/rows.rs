@@ -15,6 +15,8 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 const ROW: f32 = 40.0;
+/// Under this width of the card, a row only says what it is called.
+const ROOM_FOR_KINDS: f32 = 400.0;
 const RADIUS: f32 = 9.0;
 /// The row cut at the end tells that there are more.
 const MOST: f32 = 10.65;
@@ -103,8 +105,11 @@ fn suggestion(view: &View<'_>, bar: &CommandBar, index: usize, row_of: &Suggesti
     let held = Held::of(view);
     let usual = bar.usual_disposition();
     let (kind, keys) = nature(view, bar, index, row_of);
+    // What it is called matters more than what it is, which is said all the same.
+    let shown = kind.clone();
+    let shown = shown.filter(|_| view.layout.card.width >= ROOM_FOR_KINDS);
     row()
-        .key(key(&row_of.target))
+        .key(key(bar, row_of))
         .role(Role::ListBoxOption)
         .label(row_of.title.clone())
         .description(description(row_of, kind.as_deref(), keys.as_deref()))
@@ -130,7 +135,7 @@ fn suggestion(view: &View<'_>, bar: &CommandBar, index: usize, row_of: &Suggesti
         })
         .child(pictogram::view(view, row_of))
         .child(words(view, row_of))
-        .children(kind.map(|kind| {
+        .children(shown.map(|kind| {
             text(kind)
                 .font(tokens.fonts.label.size, tokens.fonts.label.line_height)
                 .weight(500)
@@ -235,9 +240,12 @@ fn description(row_of: &Suggestion, kind: Option<&str>, keys: Option<&str>) -> S
     parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
 }
 
-fn key(target: &SuggestionTarget) -> ElementKey {
-    match target {
-        SuggestionTarget::Navigate { url } => ("address", url.clone()).into(),
+/// What a row is, from one letter to the next. The rows that repeat what is typed stay the same
+/// while it changes: they would blink at each letter otherwise.
+fn key(bar: &CommandBar, row_of: &Suggestion) -> ElementKey {
+    match &row_of.target {
+        SuggestionTarget::Navigate { .. } => "address".into(),
+        SuggestionTarget::Search { .. } if row_of.title == bar.text.trim() => "typed".into(),
         SuggestionTarget::Search { url, .. } => ("search", url.clone()).into(),
         SuggestionTarget::Tab { tab, .. } => ("tab", tab.0).into(),
         SuggestionTarget::History { url } => ("history", url.clone()).into(),

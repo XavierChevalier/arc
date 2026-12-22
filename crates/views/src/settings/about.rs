@@ -46,7 +46,8 @@ fn identity(view: &View<'_>) -> Element {
     let (tokens, texts) = (view.tokens(), view.words);
     let known = &view.state.environment;
     let versions = row()
-        .gap(6.0)
+        .wrap()
+        .gap_x(6.0)
         .child(detail(tokens, texts.settings_version(&known.version)))
         .child(detail(tokens, "·").decorative())
         .child(detail(
@@ -54,12 +55,16 @@ fn identity(view: &View<'_>) -> Element {
             texts.settings_engine_version(&known.engine_version),
         ));
     let told = column()
+        .basis(150.0)
+        .grow(1.0)
+        .min_width(0.0)
         .gap(1.0)
         // The name of the browser is the same everywhere.
         .child(styled(text("Solstice"), NAME, tokens.colors.text).heading(2))
         .child(versions)
         .child(detail(tokens, texts.settings_no_account()));
     row()
+        .wrap()
         .gap(22.0)
         .padding_left(INDENT)
         .padding_y(6.0)

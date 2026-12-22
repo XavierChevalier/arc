@@ -127,18 +127,22 @@ pub(super) fn mark(view: &View<'_>, split: &Split) -> Option<Element> {
     let index = split.panes.iter().position(|pane| *pane == focused)?;
     let pane = view.layout.panes.iter().find(|pane| pane.index == index)?;
     let (area, middle) = (pane.rect, pane.rect.center());
-    let area = match split.axis {
+    let (key, area) = match split.axis {
         SplitAxis::Row => {
             let x = middle.x - LENGTH / 2.0;
-            Area::new(x, area.y - AWAY, LENGTH, THICKNESS)
+            ("mark", Area::new(x, area.y - AWAY, LENGTH, THICKNESS))
         }
         SplitAxis::Column => {
             let y = middle.y - LENGTH / 2.0;
-            Area::new(area.x - AWAY, y, THICKNESS, LENGTH)
+            (
+                "mark-beside",
+                Area::new(area.x - AWAY, y, THICKNESS, LENGTH),
+            )
         }
     };
     let mark = row()
-        .key("mark")
+        // It slides along a margin, but does not fly over the pages from one to the other.
+        .key(key)
         .radius(THICKNESS / 2.0)
         .fill(view.tokens().colors.accent)
         .decorative()

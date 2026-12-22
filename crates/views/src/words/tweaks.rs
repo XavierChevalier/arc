@@ -57,7 +57,6 @@ words! {
 
     style_sheet => "Style sheet" | "Feuille de style";
     style_sheet_hint => "Applies as you type." | "S’applique pendant la frappe.";
-    style_sheet_example => "article { max-width: 40rem }" | "article { max-width: 40rem }";
     script => "Script" | "Script";
     script_hint => "Runs in every page of the site." | "S’exécute dans chaque page du site.";
     script_example => "document.querySelector(…)" | "document.querySelector(…)";

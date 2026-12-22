@@ -1,6 +1,7 @@
 //! From a view to a scene.
 
 use super::dresser::{Dresser, Pace};
+use super::mood::Light;
 use super::past::Past;
 use super::response::{Frame, Outcome, Stats, SurfacePlacement};
 use super::{Ui, glide};
@@ -129,6 +130,7 @@ impl<M: Clone + 'static> Ui<M> {
             previous,
             pace,
             moving: false,
+            light: Light::default(),
         };
         self.tree.dress(&mut dresser);
         self.moving |= dresser.moving;

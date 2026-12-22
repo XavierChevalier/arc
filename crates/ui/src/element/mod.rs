@@ -29,7 +29,7 @@ pub use key::{ElementId, ElementKey};
 pub(crate) use list::List;
 pub use list::{Rows, virtual_list};
 pub use motion::Presence;
-pub(crate) use motion::{Choreography, fade_along};
+pub(crate) use motion::{Arrival, Choreography, fade_along};
 pub use popup::ArrowKeys;
 pub(crate) use popup::{ArrowAxis, Opening, Popup};
 pub(crate) use semantics::{Semantics, named_by_content};

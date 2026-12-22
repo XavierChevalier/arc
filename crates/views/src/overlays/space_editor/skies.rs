@@ -25,6 +25,8 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
         .label(words.space_presets())
         .arrow_keys(ArrowKeys::HORIZONTAL.choosing())
         .justify(Justify::SpaceBetween)
+        .wrap()
+        .gap_y(4.0)
         .margin_x(-RING)
         .children(discs);
     editor.section(words.space_presets()).child(group)

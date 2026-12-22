@@ -6,7 +6,7 @@ use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::settings::SettingsCommand;
 use solstice_domain::settings::LanguagePreference;
 use solstice_ui::prelude::Role;
-use solstice_ui::scene::Rect;
+use solstice_ui::scene::{Command as Paint, Rect};
 use solstice_ui::testing::{button, key, label, role};
 
 /// Whether the middle of the second is in the first.
@@ -133,4 +133,26 @@ fn a_closed_bar_fades_away() {
     assert!(!screen.is_idle());
     screen.settle();
     assert!(!screen.exists(key("panel")));
+}
+
+#[test]
+fn the_row_that_repeats_what_is_typed_does_not_blink() {
+    let mut screen = screen(bar(CommandBarMode::NewTab));
+    screen.set(|browser| browser.send(CommandBarCommand::SetText("zzyx".into())));
+    screen.settle();
+    screen.set(|browser| browser.send(CommandBarCommand::SetText("zzyxq".into())));
+    let rows = screen.find_all(role(Role::ListBoxOption));
+    assert_eq!(rows[0].name, "zzyxq");
+    let shades = screen
+        .scene()
+        .commands
+        .iter()
+        .filter_map(|paint| match paint {
+            Paint::Push(layer) => Some(layer.opacity),
+            _ => None,
+        });
+    assert!(
+        shades.fold(1.0, f32::min) > 0.99,
+        "a row starts from nothing again"
+    );
 }

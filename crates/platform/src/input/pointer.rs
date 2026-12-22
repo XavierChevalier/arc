@@ -53,7 +53,8 @@ pub(super) fn fingers(
     let still = matches!(delta, MouseScrollDelta::PixelDelta(by) if by.x == 0.0 && by.y == 0.0);
     match (platform, phase) {
         (Platform::MacOs, TouchPhase::Started) if still => Some(true),
-        (Platform::MacOs, TouchPhase::Ended | TouchPhase::Cancelled) if still => Some(false),
+        // Wayland says it too.
+        (_, TouchPhase::Ended | TouchPhase::Cancelled) if still => Some(false),
         _ => None,
     }
 }
@@ -149,8 +150,15 @@ mod tests {
         assert_eq!(on_a_mac(by(0.0), TouchPhase::Moved), None);
         let notch = MouseScrollDelta::LineDelta(0.0, 0.0);
         assert_eq!(on_a_mac(notch, TouchPhase::Started), None);
-        // Elsewhere nothing follows the fingers: a pause is enough.
-        assert_eq!(fingers(by(0.0), TouchPhase::Ended, Platform::Linux), None);
+    }
+
+    #[test]
+    fn linux_only_says_when_fingers_leave() {
+        let by = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 0.0));
+        let on_linux = |phase| fingers(by, phase, Platform::Linux);
+        assert_eq!(on_linux(TouchPhase::Ended), Some(false));
+        assert_eq!(on_linux(TouchPhase::Started), None);
+        assert_eq!(on_linux(TouchPhase::Moved), None);
     }
 
     #[test]

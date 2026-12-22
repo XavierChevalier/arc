@@ -11,11 +11,13 @@ use crate::sidebar::Strip;
 use crate::view::View;
 use crate::words::Words;
 use crate::{Element, overlays, sidebar, stage};
-use solstice_application::State;
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::state::{Window, WindowKind};
+use solstice_application::state::WindowKind;
+use solstice_application::{Command, State};
 use solstice_domain::ids::WindowId;
 use solstice_domain::time::Timestamp;
+use solstice_ui::Ui;
+use solstice_ui::controls::tooltip;
 use solstice_ui::prelude::*;
 
 /// Draws a window. An unknown window is empty: it is closing.
@@ -46,6 +48,7 @@ pub fn window(
         .key("window")
         .full()
         .color(look.tokens.colors.text)
+        .mood(look.mood(), strip.motion())
         .child(sky(&look, strip))
         .child(stage::view(&view))
         .child(match window.kind {
@@ -55,24 +58,28 @@ pub fn window(
         .child(overlays::view(&view))
 }
 
-/// The bubble around an explanation. The toolkit says when and where it shows.
-pub fn tooltip(state: &State, window: &Window) -> impl Fn(&str) -> Element + use<> {
-    solstice_ui::controls::tooltip(&Look::new(state.palette(window)).tokens)
+/// Gives the colours of a window to what the toolkit shows by itself: explanations, and what the
+/// pointer carries. To do before each frame, since the colours change with the space.
+pub fn dress(ui: &mut Ui<Command>, state: &State, id: WindowId) {
+    let Some(window) = state.window(id) else {
+        return;
+    };
+    let strip = Strip::of(state, window, &state.layout(window));
+    let tokens = Look::new(strip.palette(state, window)).tokens;
+    ui.set_lift(sidebar::in_hand(&tokens));
+    ui.set_tooltip_view(tooltip(&tokens));
 }
 
 /// The ground of the window, which moves the window like a title bar would. It lies behind the
 /// rest instead of around it: a press on a page of the browser must not move anything.
 fn sky(look: &Look, strip: Strip) -> Element {
-    let sky = column()
+    column()
         .key("sky")
         .absolute()
         .inset(0.0)
         .fill(look.sky())
         .grain(look.palette.sky.grain)
+        .transition_of([Property::Fill, Property::Grain], strip.motion())
         .on_press(WindowCommand::StartMoving.into())
-        .on_double_click(WindowCommand::ToggleMaximized.into());
-    // Under the fingers, the colours are already on their way.
-    sky.when(!strip.held, |sky| {
-        sky.transition_of([Property::Fill, Property::Grain], motion::SIDEBAR)
-    })
+        .on_double_click(WindowCommand::ToggleMaximized.into())
 }

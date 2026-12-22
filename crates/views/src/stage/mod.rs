@@ -20,6 +20,7 @@ mod vacant;
 
 use crate::view::View;
 use crate::{Element, tweaks};
+use solstice_domain::workspace::SplitAxis;
 use solstice_ui::motion;
 use solstice_ui::prelude::*;
 
@@ -33,6 +34,7 @@ pub(crate) fn view(view: &View<'_>) -> Element {
         .role(Role::Main)
         .absolute()
         .inset(0.0)
+        .child(surroundings(view))
         .children(toolbar)
         .child(card(view))
         .when_some(view.state.tweak_editor(window), |stage, editor| {
@@ -65,6 +67,7 @@ fn card(view: &View<'_>) -> Element {
     });
     let card = column()
         .key("card")
+        .glide(motion::SIDEBAR)
         .transition_of([Property::Scale], motion::PANELS)
         .when(view.window.preview.is_some(), |card| card.scale(0.965))
         .child(surroundings(view))
@@ -74,10 +77,14 @@ fn card(view: &View<'_>) -> Element {
     frames::placed(drop::accepts_rows(view, card), view.layout.card)
 }
 
-/// Nothing to see. Panes glide when their siblings change: this one changes when the sidebar or the
-/// toolbar comes or goes, so that the card moves along with them.
+/// Nothing to see. Things glide when their siblings change: this one changes when the sidebar or
+/// the toolbar comes or goes, or when panes are laid out the other way, so that the card and what it
+/// holds move along. A place is relative to the parent: each level needs one.
 fn surroundings(view: &View<'_>) -> Element {
     let docked = u64::from(view.window.sidebar.docked);
     let toolbar = u64::from(view.layout.toolbar.is_some());
-    row().key(("surroundings", 2 * docked + toolbar)).absolute()
+    let split = view.state.active_split(view.window);
+    let stacked = u64::from(split.is_some_and(|split| split.axis == SplitAxis::Column));
+    let around = 4 * stacked + 2 * docked + toolbar;
+    row().key(("surroundings", around)).absolute()
 }

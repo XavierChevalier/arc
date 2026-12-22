@@ -6,6 +6,7 @@ use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::time::{DAY, Timestamp};
 use solstice_storage::{FileAssets, SqliteHistory};
 use solstice_testkit::browser::Browser;
+use solstice_ui::Fonts;
 use solstice_views::{ImageKey, Images as _};
 use std::path::Path;
 use std::sync::Arc;
@@ -32,7 +33,7 @@ impl Wall {
         let icons = SqliteHistory::open(directory.join("history.db")).unwrap();
         let assets = FileAssets::open(directory.join("assets")).unwrap();
         Self {
-            gallery: Gallery::new(icons, assets, sender, NOW).unwrap(),
+            gallery: Gallery::new(icons, assets, Fonts::embedded(), sender, NOW).unwrap(),
             answers,
             browser: Browser::new(),
         }

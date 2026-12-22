@@ -21,7 +21,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     let mut tweaks: Vec<&Tweak> = view.state.tweaks.iter().collect();
     let content = if tweaks.is_empty() {
         let (title, hint) = (words.no_tweaks(), words.tweaks_explained());
-        parts::empty(view, "brush", title, hint)
+        parts::empty_page(view, "brush", title, hint)
     } else {
         // Those of a site together, in the order in which they apply.
         tweaks.sort_by(|a, b| (&a.host, a.id).cmp(&(&b.host, b.id)));

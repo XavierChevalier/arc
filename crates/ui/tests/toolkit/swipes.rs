@@ -1,6 +1,6 @@
 //! Two fingers going sideways over a list that scrolls up and down.
 
-use solstice_ui::input::Input;
+use solstice_ui::Input;
 use solstice_ui::prelude::*;
 use solstice_ui::testing::{Harness, key};
 
@@ -54,6 +54,35 @@ fn the_end_tells_how_fast_the_fingers_were() {
         panic!("{last:?} is not the end of a swipe");
     };
     assert!((speed - 800.0).abs() < 1.0, "{speed}");
+}
+
+#[test]
+fn a_swipe_ends_as_soon_as_the_fingers_are_known_to_be_lifted() {
+    let mut screen = screen();
+    for _ in 0..4 {
+        screen.swipe(key("list"), -8.0, 0.0);
+        screen.advance(10.0);
+    }
+    screen.take_messages();
+    screen.input(Input::FingersResting(false));
+    assert_eq!(screen.take_messages(), [Msg::Swipe(Swipe::Ended(800.0))]);
+}
+
+#[test]
+fn the_momentum_of_a_swipe_does_not_begin_another() {
+    let mut screen = screen();
+    screen.swipe(key("list"), -30.0, 0.0);
+    screen.input(Input::FingersResting(false));
+    screen.take_messages();
+    for _ in 0..20 {
+        screen.advance(16.0);
+        screen.swipe(key("list"), -9.0, 0.0);
+    }
+    assert_eq!(screen.take_messages(), []);
+    // The system tells when the momentum is over: fingers may be back at once.
+    screen.input(Input::FingersResting(false));
+    screen.swipe(key("list"), -9.0, 0.0);
+    assert_eq!(screen.take_messages(), [Msg::Swipe(Swipe::Moved(9.0))]);
 }
 
 #[test]

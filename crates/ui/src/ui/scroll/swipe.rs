@@ -1,4 +1,4 @@
-//! Two fingers going sideways. Most systems do not tell when the fingers are lifted: a pause does.
+//! Two fingers going sideways. Some systems do not tell when they are lifted: a pause does.
 
 use super::wheel::is_sideways;
 use crate::element::{ElementId, Reaction, Swipe};
@@ -59,12 +59,6 @@ impl<M: Clone + 'static> Ui<M> {
     pub(super) fn swipe(&mut self, target: Index, delta: Point, out: &mut Outcome<M>) -> bool {
         let distance = -delta.x;
         let now = self.now;
-        // The system goes on alone, but the end was told: what is left belongs to nobody.
-        if self.coasting.take_if(|at| now.since(*at) < PAUSE).is_some() {
-            self.coasting = Some(now);
-            return true;
-        }
-        self.coasting = None;
         // A finger never goes perfectly straight: once begun, a swipe keeps every movement.
         let current = self.swiping.as_mut();
         let current = current.filter(|swiping| now.since(swiping.last()) < PAUSE);
@@ -74,8 +68,13 @@ impl<M: Clone + 'static> Ui<M> {
             return true;
         }
         self.end_swipe(out);
+        let coasting = self.coasting.take();
         if !is_sideways(delta) || self.is_scrolling() {
             return false;
+        }
+        if coasting.is_some_and(|last| now.since(last) < PAUSE) {
+            self.coasting = Some(now);
+            return true;
         }
         let listener = self.responder(target, |handlers| handlers.swipe.is_some());
         let begun = listener.and_then(|node| {
@@ -96,11 +95,11 @@ impl<M: Clone + 'static> Ui<M> {
 
     pub(in crate::ui) fn fingers_resting(&mut self, resting: bool, out: &mut Outcome<M>) {
         self.to_surface(out, |_, _| SurfaceEvent::FingersResting(resting));
-        if resting {
-            self.coasting = None;
-        } else if self.swiping.is_some() {
+        // The swipe is let go at once. What still comes is its momentum, given by the system: the
+        // element that was thrown has its own. The system tells the end of that momentum too.
+        self.coasting = (!resting && self.swiping.is_some()).then_some(self.now);
+        if !resting {
             self.end_swipe(out);
-            self.coasting = Some(self.now);
         }
     }
 

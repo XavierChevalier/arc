@@ -1,6 +1,7 @@
 //! The horizon itself: where the light of the space on screen comes from.
 
 use super::LINE;
+use super::sight::Sight;
 use crate::Element;
 use crate::sidebar::strip::Strip;
 use solstice_ui::prelude::*;
@@ -20,44 +21,60 @@ pub(super) struct Ground {
     /// Where the first slot starts.
     pub start: f32,
     pub slot: f32,
-    /// The rank of the space in the first slot.
-    pub first: usize,
-    /// Where another profile begins: what is on the other side does not know the same sites.
-    pub breaks: Vec<f32>,
+    pub sight: Sight,
+    /// The first spaces of another profile: what is on the other side does not know the same
+    /// sites.
+    pub breaks: Vec<usize>,
 }
 
-pub(super) fn view(ground: Ground, strip: Strip, color: Color, light: Color) -> Element {
-    let motion = if strip.held {
-        motion::Motion::Instant
-    } else {
-        motion::SIDEBAR
-    };
-    gauge(strip.position, motion, move |position, rect, scene| {
+/// The line, then its light. Both move as the suns do: the line under them when there are more than
+/// it can hold, the light from one to the other.
+pub(super) fn view(ground: Ground, strip: Strip, color: Color, light: Color) -> [Element; 2] {
+    let lit = ground.clone();
+    let sun = strip.position - ground.sight.first;
+    let line = gauge(
+        ground.sight.first,
+        strip.motion(),
+        move |first, rect, scene| {
+            let y = rect.bottom() - LINE - 1.0;
+            for part in ground.parts(first) {
+                let ends = [part.start <= ground.span.start, part.end >= ground.span.end];
+                rest(
+                    rect.x + part.start..rect.x + part.end,
+                    ends,
+                    y,
+                    color,
+                    scene,
+                );
+            }
+        },
+    );
+    let light = gauge(sun, strip.motion(), move |sun, rect, scene| {
         let y = rect.bottom() - LINE - 1.0;
-        let sun = ground.start + (position - ground.first as f32 + 0.5) * ground.slot;
-        for part in ground.parts() {
-            let shifted = rect.x + part.start..rect.x + part.end;
-            let ends = [part.start <= ground.span.start, part.end >= ground.span.end];
-            rest(shifted.clone(), ends, y, color, scene);
-            shine(shifted, rect.x + sun, y, light, scene);
+        let sun = rect.x + lit.start + (sun + 0.5) * lit.slot;
+        for part in lit.parts(lit.sight.first) {
+            shine(rect.x + part.start..rect.x + part.end, sun, y, light, scene);
         }
-    })
-    .key("line")
-    .absolute()
-    .inset(0.0)
-    .ignore_pointer()
-    .decorative()
+    });
+    [line.key("line"), light.key("light")]
+        .map(|drawn| drawn.absolute().inset(0.0).ignore_pointer().decorative())
 }
 
 impl Ground {
-    /// The line between two breaks.
-    fn parts(&self) -> impl Iterator<Item = Range<f32>> + '_ {
+    /// The line between two breaks, when this space is in the first slot.
+    fn parts(&self, first: f32) -> Vec<Range<f32>> {
         const HOLE: f32 = 4.0;
-        let starts = std::iter::once(self.span.start).chain(self.breaks.iter().map(|x| x + HOLE));
-        let ends = self.breaks.iter().map(|x| x - HOLE);
+        let place = |rank: &usize| self.start + (*rank as f32 - first) * self.slot;
+        // At the very ends, a break has a slot on one side only.
+        let inside = self.start + HOLE..self.start + self.sight.slots as f32 * self.slot - HOLE;
+        let breaks = self.breaks.iter().map(place);
+        let breaks: Vec<f32> = breaks.filter(|x| inside.contains(x)).collect();
+        let starts = std::iter::once(self.span.start).chain(breaks.iter().map(|x| x + HOLE));
+        let ends = breaks.iter().map(|x| x - HOLE);
         starts
             .zip(ends.chain(std::iter::once(self.span.end)))
             .map(|(start, end)| start..end)
+            .collect()
     }
 }
 

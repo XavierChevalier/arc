@@ -2,6 +2,7 @@
 //! screen rises above it like a sun, and lights it.
 
 mod line;
+mod sight;
 mod sun;
 
 use super::kit::Kit;
@@ -10,6 +11,7 @@ use super::strip::Strip;
 use crate::Element;
 use crate::view::View;
 use line::Ground;
+use sight::Sight;
 use solstice_application::Command;
 use solstice_application::features::library::LibraryCommand;
 use solstice_application::features::spaces::SpaceCommand;
@@ -30,32 +32,31 @@ pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Elem
     let private = view.window.kind == WindowKind::Private;
     let spaces = view.state.workspace_of(view.window).spaces();
     let room = width - 2.0 * BUTTON;
-    let seen = in_sight(spaces.len(), strip.position, room);
-    let hidden = seen.len() < spaces.len();
-    let slots = seen.len() + usize::from(hidden);
+    let sight = Sight::new(spaces.len(), strip.position, (room / SLOTS.start) as usize);
+    let hidden = sight.slots < spaces.len();
+    let slots = sight.slots + usize::from(hidden);
     let slot = (room / slots.max(1) as f32).clamp(SLOTS.start, SLOTS.end);
-    let start = (width - slot * slots as f32) / 2.0;
-    let breaks = seen.clone().skip(1).filter(|index| {
+    let breaks = (1..spaces.len()).filter(|index| {
         let profile = |index: usize| spaces.get(index).map(|space| space.profile);
         profile(*index) != profile(index - 1)
     });
     let ground = Ground {
         span: BUTTON..width - BUTTON,
-        start,
+        start: (width - slot * slots as f32) / 2.0,
         slot,
-        first: seen.start,
-        breaks: breaks
-            .map(|index| start + (index - seen.start) as f32 * slot)
-            .collect(),
+        sight,
+        breaks: breaks.collect(),
     };
     let colors = kit.tokens.colors;
-    let suns = seen.clone();
-    let suns = suns.filter_map(|index| {
+    let suns = sight.around().filter_map(|index| {
         let space = as_edited(view, spaces.get(index)?);
-        Some(sun::view(view, kit, strip, index, &space, slot))
+        let place = sun::Place { index, slot, sight };
+        Some(sun::view(view, kit, strip, place, &space))
     });
     let suns = row()
         .key("spaces")
+        .size(slot * sight.slots as f32, HEIGHT)
+        .shrink(0.0)
         .role(Role::TabList)
         .label(view.words.sidebar_spaces())
         .arrow_keys(ArrowKeys::HORIZONTAL)
@@ -65,7 +66,7 @@ pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Elem
         .height(HEIGHT)
         .shrink(0.0)
         .align(Align::End)
-        .child(line::view(
+        .children(line::view(
             ground,
             strip,
             colors.text_muted.alpha(0.5),
@@ -81,19 +82,6 @@ pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Elem
         } else {
             new_space(kit)
         })
-}
-
-/// The spaces around the one on screen, when there are too many for the line.
-fn in_sight(count: usize, position: f32, room: f32) -> Range<usize> {
-    let slots = ((room / SLOTS.start).floor() as usize).max(2);
-    if count <= slots {
-        return 0..count;
-    }
-    // One place is taken by the button that shows them all.
-    let slots = slots - 1;
-    let middle = position.max(0.0).round() as usize;
-    let start = middle.saturating_sub(slots / 2).min(count - slots);
-    start..start + slots
 }
 
 /// Those that the line has no room for.

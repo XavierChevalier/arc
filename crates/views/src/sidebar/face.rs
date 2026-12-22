@@ -84,18 +84,23 @@ impl Face {
         self.tab.into()
     }
 
-    /// The picture of the site, in a square. A tab that sleeps is dimmed.
+    /// The picture of the site, in a square. A tab that sleeps is dimmed, as long as it can still
+    /// be told from another: letters lose their ink and their ground, not their contrast.
     pub(super) fn picture(&self, tokens: &Tokens, side: f32) -> Element {
         let content = if self.loading {
             spinner(tokens, side)
         } else {
-            drawing(tokens, self.emblem, side)
+            drawing(tokens, self.emblem, side, self.loaded)
         };
+        let is_photo = matches!(self.emblem, Emblem::Favicon(_));
         row()
             .square(side)
             .shrink(0.0)
             .centered()
-            .opacity(if self.loaded { 1.0 } else { 0.55 })
+            .opacity(if self.loaded || !is_photo { 1.0 } else { 0.55 })
+            .when(!self.loaded, |square| {
+                square.color(tokens.colors.text_muted)
+            })
             .transition(motion::TOUCH)
             .child(content)
             .decorative()
@@ -164,10 +169,10 @@ fn initial(url: &str) -> Option<char> {
 
 /// What stands for a site without a picture, in the other places that show tabs.
 pub(crate) fn initial_tile(tokens: &Tokens, url: &str, side: f32) -> Option<Element> {
-    Some(drawing(tokens, Emblem::Initial(initial(url)?), side))
+    Some(drawing(tokens, Emblem::Initial(initial(url)?), side, true))
 }
 
-fn drawing(tokens: &Tokens, emblem: Emblem, side: f32) -> Element {
+fn drawing(tokens: &Tokens, emblem: Emblem, side: f32, awake: bool) -> Element {
     match emblem {
         Emblem::Favicon(texture) => picture(texture).square(side).radius(side * 0.22),
         Emblem::Icon(name) => icon(name).square(side),
@@ -177,7 +182,8 @@ fn drawing(tokens: &Tokens, emblem: Emblem, side: f32) -> Element {
                 .square(side)
                 .centered()
                 .radius(side * 0.32)
-                .fill(color.alpha(0.24))
+                .fill(color.alpha(if awake { 0.24 } else { 0.1 }))
+                .transition(motion::TOUCH)
                 .child(
                     text(initial.to_string())
                         .font((side * 0.62).round(), side)

@@ -23,7 +23,7 @@ mod view;
 mod welcome;
 pub mod words;
 
-pub use frame::{shows_system_buttons, tooltip, window};
+pub use frame::{dress, shows_system_buttons, window};
 pub use images::{ImageKey, Images, NoImages, Picture};
 pub use look::Look;
 pub use menu_bar::menu_bar;

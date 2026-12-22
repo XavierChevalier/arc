@@ -24,6 +24,12 @@ pub struct Picture {
 /// the window is drawn again when it arrives.
 pub trait Images {
     fn picture(&self, key: &ImageKey) -> Option<Picture>;
+
+    /// Whether the fonts have a drawing for this text. Emoji come from the system, which may have
+    /// none.
+    fn draws(&self, _text: &str) -> bool {
+        true
+    }
 }
 
 /// Nothing is ever ready.

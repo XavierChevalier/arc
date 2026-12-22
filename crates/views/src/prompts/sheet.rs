@@ -83,9 +83,7 @@ impl Sheet {
     pub(super) fn floating(self) -> Element {
         let away = Presence::fade().slide(0.0, -16.0).scale(0.97);
         let card = self.card(420.0);
-        let card = card
-            .transform_origin(0.5, 0.0)
-            .presence(away, motion::PANELS);
+        // The row comes and goes, and the card with it: inside, it would appear at once.
         row()
             .absolute()
             .top(12.0)
@@ -94,6 +92,8 @@ impl Sheet {
             .max_height(percent(94.0))
             .align(Align::Start)
             .justify(Justify::Center)
+            .transform_origin(0.5, 0.0)
+            .presence(away, motion::PANELS)
             .child(card)
     }
 

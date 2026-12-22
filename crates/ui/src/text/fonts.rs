@@ -1,4 +1,6 @@
-use super::cache::TextEngine;
+use super::cache::{Request, TextEngine};
+use super::fallback::PicturesFirst;
+use crate::style::Type;
 use cosmic_text::{FontSystem, fontdb};
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -31,8 +33,17 @@ impl Fonts {
     }
 
     fn from_database(locale: String, database: fontdb::Database) -> Self {
-        let system = FontSystem::new_with_locale_and_db(locale, database);
+        let fallback = PicturesFirst::new();
+        let system = FontSystem::new_with_locale_and_db_and_fallback(locale, database, fallback);
         Self(Arc::new(Mutex::new(TextEngine::new(system))))
+    }
+
+    /// Whether a font has a drawing for everything in this text. What is missing shows as boxes.
+    pub fn can_draw(&self, text: &str) -> bool {
+        let request = Request::new(text, &Type::default(), &[]);
+        let paragraph = self.lock().natural(&request);
+        let mut glyphs = paragraph.lines.iter().flat_map(|line| &line.glyphs);
+        glyphs.all(|glyph| glyph.glyph_id != 0)
     }
 
     /// Gives the renderer access to the fonts, to draw the glyphs of a scene.
@@ -64,9 +75,7 @@ fn database() -> fontdb::Database {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Request;
     use super::*;
-    use crate::style::Type;
 
     fn font_of(fonts: &Fonts, text: &str) -> fontdb::ID {
         let paragraph = fonts
@@ -93,6 +102,41 @@ mod tests {
         if has_emoji {
             assert_ne!(font_of(&fonts, "\u{1f33b}"), interface);
         }
+    }
+
+    #[test]
+    fn a_picture_is_drawn_in_colours_even_when_a_font_of_letters_has_it() {
+        let fonts = Fonts::with_system("en-US");
+        // A face, a heart, a sun, a ball and a banknote, which many fonts draw in black.
+        let pictures = [
+            "\u{1f600}",
+            "\u{2764}\u{fe0f}",
+            "\u{2600}\u{fe0f}",
+            "\u{26bd}",
+            "\u{1f4b6}",
+        ];
+        for picture in pictures {
+            let font = font_of(&fonts, picture);
+            let (name, in_colours) = fonts.with_font_system(|system| {
+                let name = |face: &fontdb::FaceInfo| face.families[0].0.clone();
+                let in_colours = |face| name(face).ends_with("Color Emoji");
+                let known = system.db().faces().any(in_colours);
+                (name(system.db().face(font).unwrap()), known)
+            });
+            // Nothing better on a machine without such a font.
+            assert!(
+                !in_colours || name.ends_with("Color Emoji"),
+                "{picture}: {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn what_no_font_can_draw_is_known() {
+        let fonts = Fonts::embedded();
+        assert!(fonts.can_draw("Été à Lisbonne"));
+        assert!(!fonts.can_draw("\u{1f33b}"));
+        assert!(!fonts.can_draw("Sun \u{1f33b}"));
     }
 
     #[test]

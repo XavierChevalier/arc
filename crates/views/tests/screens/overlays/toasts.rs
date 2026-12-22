@@ -28,7 +28,7 @@ fn tell(browser: &mut Browser, id: ToastId, message: Message, offer: Option<(Off
 }
 
 /// Good news, an offer and a problem.
-pub(super) fn three_messages() -> Browser {
+pub(crate) fn three_messages() -> Browser {
     let (mut browser, _) = reading();
     let undo = Some((Offer::Undo, TabCommand::ReopenClosed.into()));
     tell(&mut browser, ID, Message::AddressCopied, None);

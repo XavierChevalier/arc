@@ -22,6 +22,7 @@ mod spaces;
 mod strip;
 
 pub use drag::DraggedItems;
+pub(crate) use drag::in_hand;
 pub(crate) use glyphs::{GLYPHS, glyph};
 pub(crate) use parts::small_button;
 pub(crate) use strip::Strip;

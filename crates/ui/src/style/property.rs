@@ -33,6 +33,9 @@ pub enum Property {
 }
 
 impl Property {
+    /// Those that depend on the light.
+    pub(crate) const COLORS: [Self; 4] = [Self::Fill, Self::Border, Self::Shadow, Self::TextColor];
+
     const ALL: [Self; 24] = [
         Self::Fill,
         Self::Border,
@@ -70,6 +73,14 @@ impl Properties {
 
     pub(crate) fn contains(self, property: Property) -> bool {
         self.0 & (1 << property as u32) != 0
+    }
+
+    pub(crate) fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub(crate) fn and(self, others: Self) -> Self {
+        Self(self.0 | others.0)
     }
 
     pub(crate) fn iter(self) -> impl Iterator<Item = Property> {
@@ -165,6 +176,21 @@ impl Numbers {
             // Each weight has its own shapes: a few of them are enough to see it move.
             Property::Weight => text.weight = (v[0] / 25.0).round() as u16 * 25,
         }
+    }
+
+    /// The same value, with the angle of a gradient counted so that it is less than half a turn
+    /// away from another one.
+    pub(crate) fn by_the_shortest_turn(
+        mut self,
+        property: Property,
+        from: &[f32; NUMBERS],
+    ) -> Self {
+        let is_gradient = property == Property::Fill && self.shape.0 > 0;
+        if is_gradient {
+            let turns = ((from[0] - self.values[0]) / 360.0).round();
+            self.values[0] += turns * 360.0;
+        }
+        self
     }
 
     fn plain<const N: usize>(numbers: [f32; N]) -> Self {

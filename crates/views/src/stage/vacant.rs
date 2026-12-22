@@ -28,20 +28,26 @@ pub(super) fn view(view: &View<'_>) -> Element {
         .color(tokens.colors.text)
         .heading(1);
     let hint = hint.map(|hint| lettering::muted(tokens, hint).text_align(TextAlign::Center));
+    // The card takes the place of a page at once; what is on it comes softly.
     let sheet = column()
+        .key("clear-sky")
+        .max_width(percent(100.0))
         .align(Align::Center)
         .gap(4.0)
         .child(horizon(view).margin_bottom(22.0))
         .child(title)
         .children(hint)
-        .child(invitation(view).margin_top(18.0));
+        .child(invitation(view).margin_top(18.0))
+        .glide(motion::SIDEBAR)
+        .enter(Presence::fade().with_parent(), motion::PANELS);
     let card = column()
         .key(crate::VACANT_KEY)
         .centered()
         .padding(24.0)
         .radius(view.layout.card_radius)
         .fill(tokens.colors.surface)
-        .enter(Presence::fade(), motion::PANELS)
+        .glide(motion::SIDEBAR)
+        .child(super::surroundings(view))
         .child(sheet);
     frames::placed(drop::accepts_rows(view, card), view.layout.card)
 }
@@ -86,7 +92,8 @@ fn invitation(view: &View<'_>) -> Element {
         .role(Role::Button)
         .label(view.words.page_no_address())
         .height(38.0)
-        .min_width(320.0)
+        .width(320.0)
+        .max_width(percent(100.0))
         .padding_left(12.0)
         .padding_right(10.0)
         .gap(9.0)

@@ -13,8 +13,8 @@ pub enum Input {
     /// The pointer left the window.
     PointerLeft,
     Wheel(WheelDelta),
-    /// Fingers rest on the touchpad, or have left it. Only told by systems that go on scrolling
-    /// by themselves after that: what follows are ordinary [`Self::Wheel`]s.
+    /// Fingers rest on the touchpad, or have left it. Not every system tells. Some go on scrolling
+    /// by themselves after that, with ordinary [`Self::Wheel`]s, and tell again when it is over.
     FingersResting(bool),
     /// Two fingers move apart: by how much what is under them grows, as a share of its size.
     Pinch(f32),

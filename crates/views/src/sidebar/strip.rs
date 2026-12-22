@@ -4,6 +4,7 @@ use solstice_application::State;
 use solstice_application::state::Window;
 use solstice_domain::layout::{SpaceSwipe, WindowLayout};
 use solstice_domain::theme::Palette;
+use solstice_ui::motion::{self, Motion};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Strip {
@@ -27,6 +28,15 @@ impl Strip {
         Self {
             position: travelled.map_or(current as f32, |travelled| swipe.position(travelled)),
             held: travelled.is_some(),
+        }
+    }
+
+    /// How everything that depends on the position goes to its place.
+    pub(crate) const fn motion(self) -> Motion {
+        if self.held {
+            Motion::Held
+        } else {
+            motion::SIDEBAR
         }
     }
 

@@ -1,9 +1,11 @@
 //! The pictures of pages: from Chromium to the graphics card, then to their place in a window.
 
+use super::fitting::Sight;
 use solstice_application::ports::engine::{FrameLayer, FrameSink, PageFrame};
 use solstice_domain::geometry::Rect as PageRect;
 use solstice_domain::ids::TabId;
 use solstice_render::{Pictures, PixelRect, Pixels};
+use solstice_ui::SurfacePlacement;
 use solstice_ui::scene::{Command, Corners, Picture, Rect, Scene, TextureId};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -31,6 +33,7 @@ pub(super) struct PagePictures {
     /// The drop-downs shown over pages, in the coordinates of their page.
     menus: BTreeMap<TabId, PageRect>,
     fresh: BTreeSet<TabId>,
+    sights: BTreeMap<TabId, Sight>,
     /// Out of sight, the last one hidden comes last.
     hidden: VecDeque<TabId>,
 }
@@ -65,6 +68,7 @@ impl PagePictures {
             && let Some(textures) = textures
         {
             textures.remove(page_texture(oldest));
+            self.sights.remove(&oldest);
         }
     }
 
@@ -77,6 +81,7 @@ impl PagePictures {
         self.hidden.retain(|other| *other != tab);
         self.menus.remove(&tab);
         self.fresh.remove(&tab);
+        self.sights.remove(&tab);
         if let Some(textures) = textures {
             textures.remove(page_texture(tab));
             textures.remove(menu_texture(tab));
@@ -103,14 +108,33 @@ impl PagePictures {
         }
     }
 
-    /// The scene with the open drop-downs, each right above its page.
-    pub(super) fn with_menus<'a>(&self, scene: &'a Scene) -> Cow<'a, Scene> {
-        if self.menus.is_empty() {
+    /// The scene with the pages in `places` at their own size, and their open drop-downs above.
+    pub(super) fn composed<'a>(
+        &self,
+        scene: &'a Scene,
+        places: &[SurfacePlacement],
+        scale: f32,
+    ) -> Cow<'a, Scene> {
+        let fitted = |command: &Command| {
+            let Command::Picture(page) = command else {
+                return None;
+            };
+            let place = |place: &SurfacePlacement| {
+                page.texture == TextureId::Page(place.surface) && page.rect == place.rect
+            };
+            // Elsewhere, a page is the small picture of itself.
+            let place = places.iter().find(|it| place(it))?;
+            self.sights.get(&TabId(place.surface))?.fitted(page, scale)
+        };
+        if self.menus.is_empty() && !scene.commands.iter().any(|it| fitted(it).is_some()) {
             return Cow::Borrowed(scene);
         }
         let mut commands = Vec::with_capacity(scene.commands.len() + self.menus.len());
         for command in &scene.commands {
-            commands.push(command.clone());
+            match fitted(command) {
+                Some(page) => commands.extend(page),
+                None => commands.push(command.clone()),
+            }
             if let Command::Picture(page) = command
                 && let TextureId::Page(tab) = page.texture
                 && let Some(menu) = self.menus.get(&TabId(tab))
@@ -165,6 +189,10 @@ impl FrameSink for Painter<'_> {
         let damage: Vec<_> = frame.damage.iter().map(damaged).collect();
         match textures.update(texture, &pixels, &damage) {
             Ok(()) => {
+                if matches!(frame.layer, FrameLayer::View) {
+                    let sight = Sight::of(frame.pixels, frame.width, frame.height);
+                    self.pages.sights.insert(tab, sight);
+                }
                 self.pages.fresh.insert(tab);
             }
             Err(error) => tracing::error!(%error, "a page cannot be shown"),
@@ -232,7 +260,7 @@ mod tests {
         let scene = Scene {
             commands: vec![page(TabId(3)), page(TAB), Command::Pop],
         };
-        let drawn = pages.with_menus(&scene);
+        let drawn = pages.composed(&scene, &[], 1.0);
         let Command::Picture(menu) = &drawn.commands[2] else {
             panic!("no drop-down: {drawn:?}");
         };
@@ -247,7 +275,32 @@ mod tests {
 
         let mut painter = pages.painter(Some(screen.renderer().pictures()));
         painter.paint(frame(TAB, FrameLayer::Popup(None)));
-        assert_eq!(pages.with_menus(&scene).commands.len(), 3);
+        assert_eq!(pages.composed(&scene, &[], 1.0).commands.len(), 3);
+    }
+
+    #[test]
+    fn only_a_page_in_its_place_keeps_its_own_size() {
+        let Some(mut screen) = screen() else { return };
+        let mut pages = PagePictures::default();
+        pages.opened(TAB);
+        let mut painter = pages.painter(Some(screen.renderer().pictures()));
+        painter.paint(frame(TAB, FrameLayer::View));
+
+        let scene = Scene {
+            commands: vec![page(TAB)],
+        };
+        let miniature = pages.composed(&scene, &[], 1.0);
+        assert_eq!(miniature.commands, scene.commands);
+        let place = SurfacePlacement {
+            surface: TAB.0,
+            rect: Rect::new(100.0, 10.0, 500.0, 400.0),
+            visible: true,
+        };
+        let drawn = pages.composed(&scene, &[place], 1.0);
+        let Some(Command::Picture(page)) = drawn.commands.last() else {
+            panic!("no page: {drawn:?}");
+        };
+        assert_eq!((page.rect.width, page.rect.height), (1.0, 1.0));
     }
 
     #[test]

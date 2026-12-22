@@ -51,7 +51,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
         .filter(|download| transfers.is_private(download.id) == is_private)
         .collect();
     if downloads.is_empty() {
-        let nothing = parts::empty(
+        let nothing = parts::empty_page(
             view,
             "download",
             words.no_downloads(),

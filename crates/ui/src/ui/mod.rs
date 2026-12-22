@@ -15,6 +15,7 @@ mod hover;
 mod interaction;
 mod keyboard;
 mod linger;
+mod mood;
 mod past;
 mod popups;
 mod press;
@@ -64,7 +65,7 @@ pub struct Ui<M> {
     reveals: Vec<Reveal>,
     latch: Option<WheelLatch>,
     swiping: Option<Swiping<M>>,
-    /// Since when the system prolongs a swipe that is over.
+    /// When the momentum of a swipe that is over was last felt.
     coasting: Option<Time>,
     bar_drag: Option<BarDrag>,
     /// The element whose scrollbar is under the pointer.

@@ -5,6 +5,7 @@ mod access;
 mod areas;
 mod drawing;
 mod effects;
+mod fitting;
 mod focus;
 mod input;
 mod keys;
@@ -114,7 +115,7 @@ impl Shell {
         // History first: opening it brings its file to the last version, for the icons too.
         let records = Records::new(history(&outfit.directories)?, answers.clone())?;
         let icons = history(&outfit.directories)?;
-        let gallery = Gallery::new(icons, assets()?, answers.clone(), now)?;
+        let gallery = Gallery::new(icons, assets()?, outfit.fonts.clone(), answers.clone(), now)?;
         engine.set_filter(Filters::built_in());
         let boot = Boot {
             environment: environment(&outfit.folders),

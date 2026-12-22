@@ -290,3 +290,79 @@ proptest! {
         prop_assert!((widths[0] - widths[1]).abs() < 0.3, "{widths:?}");
     }
 }
+
+#[test]
+fn a_gradient_turns_the_shortest_way() {
+    let sky = |angle: &f32| {
+        let stops = [(0.0, Color::BLACK), (1.0, Color::WHITE)];
+        let sky = row().size(50.0, 50.0).fill(linear_gradient(*angle, stops));
+        column().child(sky.transition(motion::SIDEBAR))
+    };
+    let mut screen = Harness::<_, ()>::new(350.0, sky);
+    screen.set(|angle| *angle = 20.0);
+    for _ in 0..60 {
+        let Fill::Linear { angle, .. } = quads(screen.scene())[0].fill else {
+            panic!("the sky is a gradient");
+        };
+        // 350, 360, 380 and so on, or -10, 0, 20: never through the other side.
+        let from_noon = (angle + 180.0).rem_euclid(360.0) - 180.0;
+        assert!((-12.0..=24.0).contains(&from_noon), "{angle}");
+        screen.advance(17.0);
+    }
+}
+
+/// A sheet moved by a finger while `Some`, and by a spring towards its place otherwise.
+fn held_sheet(finger: &Option<f32>) -> Element<()> {
+    let motion = match finger {
+        Some(_) => motion::Motion::Held,
+        None => motion::SIDEBAR,
+    };
+    let sheet = row().key("sheet").square(10.0).fill(RED);
+    let sheet = sheet.offset(finger.unwrap_or(0.0), 0.0);
+    row().child(sheet.transition_of([Property::Offset], motion))
+}
+
+fn sheet_at(screen: &Harness<Option<f32>, ()>) -> f32 {
+    screen.bounds(key("sheet")).x
+}
+
+#[test]
+fn what_a_finger_holds_is_exactly_under_it() {
+    let mut screen = Harness::new(None, held_sheet);
+    for step in 1..6_u8 {
+        let finger = f32::from(step) * 12.0;
+        screen.set(|held| *held = Some(finger));
+        assert!((sheet_at(&screen) - finger).abs() < 0.01);
+        screen.advance(16.0);
+    }
+    assert!(screen.is_idle(), "a finger at rest moves nothing");
+}
+
+#[test]
+fn a_finger_takes_a_moving_sheet_where_it_is() {
+    let mut screen = Harness::new(Some(200.0), held_sheet);
+    screen.set(|held| *held = None);
+    screen.advance(80.0);
+    let caught = sheet_at(&screen);
+    assert!(caught > 20.0 && caught < 180.0, "on its way: {caught}");
+    screen.set(|held| *held = Some(2.0));
+    assert!((sheet_at(&screen) - caught).abs() < 4.0, "it jumped");
+    screen.settle();
+    assert!((sheet_at(&screen) - 2.0).abs() < 0.1);
+}
+
+#[test]
+fn a_sheet_that_is_thrown_goes_on_at_the_speed_of_the_finger() {
+    let mut screen = Harness::new(Some(0.0), held_sheet);
+    for step in 1..=5_u8 {
+        screen.advance(16.0);
+        screen.set(|held| *held = Some(f32::from(step) * 16.0));
+    }
+    screen.advance(16.0);
+    let released = sheet_at(&screen);
+    screen.set(|held| *held = None);
+    screen.advance(16.0);
+    assert!(sheet_at(&screen) > released + 6.0, "it stopped dead");
+    screen.settle();
+    assert!(sheet_at(&screen).abs() < 0.1);
+}

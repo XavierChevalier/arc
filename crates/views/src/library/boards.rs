@@ -19,7 +19,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     let mut boards: Vec<_> = view.state.boards.iter().collect();
     let content = if boards.is_empty() {
         let (title, hint) = (words.no_boards(), words.boards_explained());
-        parts::empty(view, "board", title, hint)
+        parts::empty_page(view, "board", title, hint)
     } else {
         boards.sort_by_key(|(id, session)| std::cmp::Reverse((session.updated_at(), *id)));
         let size = picture_size(view, LibrarySection::Boards);

@@ -53,6 +53,14 @@ pub(crate) fn view(view: &View<'_>) -> Option<Element> {
         .padding(8.0)
         .gap(6.0)
         .transform_origin(if left { 0.0 } else { 1.0 }, 0.0)
+        // What is around it comes at the same time.
+        .enter(
+            Presence::fade()
+                .scale(0.96)
+                .slide(0.0, -4.0)
+                .with_parent(),
+            motion::PANELS,
+        )
         .focusable()
         .autofocus()
         .focus_trap()
