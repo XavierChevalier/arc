@@ -210,23 +210,7 @@ impl CefEngine {
                 Task::Show(address) => {
                     browser::create(&page, &mut context, &address);
                 }
-                Task::Clear(clearing) => {
-                    clearing.start(&context);
-                    if browser::create(&page, &mut context, "about:blank") {
-                        let sites = self.shared.sites.take(page.storage, clearing.origin());
-                        self.note_open_sites(page.storage);
-                        clearing.finish(&page, sites);
-                    }
-                }
-            }
-        }
-    }
-
-    /// Documents that are still there can keep something again.
-    fn note_open_sites(&self, storage: StorageKind) {
-        for page in self.everyone().iter().filter(|it| it.storage == storage) {
-            for key in page.tools.storage_keys() {
-                self.shared.sites.note(storage, &key);
+                Task::Clear(clearing) => self.carry_out(&clearing, &page, &mut context),
             }
         }
     }

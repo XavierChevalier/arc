@@ -1,8 +1,10 @@
 //! Forgetting what sites kept.
 
+use super::sites::Sites;
+use super::{CefEngine, Task, browser};
 use crate::devtools::{Command, Session};
 use crate::mapping::address::{belongs_to, host};
-use crate::page::{Life, Page};
+use crate::page::{EMPTY, Life, Page, Role};
 use crate::strings::int;
 use cef::{
     CefString, CefStringList, CompletionCallback, Cookie, CookieVisitor, ImplCompletionCallback,
@@ -11,6 +13,7 @@ use cef::{
     rc::Rc, value_create, wrap_completion_callback, wrap_cookie_visitor,
 };
 use serde_json::json;
+use solstice_application::ports::engine::StorageKind;
 use solstice_domain::web_address::origin_of;
 use std::os::raw::c_int;
 use std::sync::Arc;
@@ -62,9 +65,18 @@ impl Clearing {
         }
     }
 
+    /// The storages to clear, which leave the list. They stay there when what they hold does:
+    /// nothing else tells what a later clearing has to clear.
+    fn take(&self, sites: &Sites, storage: StorageKind) -> Vec<String> {
+        if !self.cookies {
+            return Vec::new();
+        }
+        sites.take(storage, self.origin.as_deref())
+    }
+
     /// The rest, which takes a page that has access to the storage. It closes when it is done.
-    pub(crate) fn finish(&self, errand: &Arc<Page>, sites: Vec<String>) {
-        if !self.cookies || sites.is_empty() {
+    fn finish(errand: &Arc<Page>, sites: Vec<String>) {
+        if sites.is_empty() {
             errand.close_now();
             return;
         }
@@ -89,9 +101,42 @@ impl Clearing {
             });
         }
     }
+}
 
-    pub(crate) fn origin(&self) -> Option<&str> {
-        self.origin.as_deref()
+impl CefEngine {
+    pub(super) fn clear(&mut self, storage: StorageKind, clearing: Clearing) {
+        if clearing.origin.is_none() {
+            self.storages.forget_visits(storage);
+        }
+        let page = Page::new(&self.shared, Role::Errand, storage, None);
+        self.others.push(Arc::clone(&page));
+        self.begin(page, Task::Clear(clearing));
+    }
+
+    pub(super) fn carry_out(
+        &self,
+        clearing: &Clearing,
+        errand: &Arc<Page>,
+        context: &mut RequestContext,
+    ) {
+        clearing.start(context);
+        if !browser::create(errand, context, EMPTY) {
+            return;
+        }
+        let sites = clearing.take(&self.shared.sites, errand.storage);
+        if clearing.cookies {
+            self.note_open_sites(errand.storage);
+        }
+        Clearing::finish(errand, sites);
+    }
+
+    /// Documents that are still there can keep something again.
+    fn note_open_sites(&self, storage: StorageKind) {
+        for page in self.everyone().iter().filter(|it| it.storage == storage) {
+            for key in page.tools.storage_keys() {
+                self.shared.sites.note(storage, &key);
+            }
+        }
     }
 }
 
@@ -168,6 +213,29 @@ fn concerns(domain: &str, host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solstice_domain::ids::ProfileId;
+
+    const PRIVATE: StorageKind = StorageKind::Ephemeral(ProfileId(1));
+    const SHOP: &str = "https://shop.example";
+
+    /// A site was visited, then some of it is cleared.
+    fn taken(sites: &Sites, origin: Option<&str>, cookies: bool) -> Vec<String> {
+        let clearing = Clearing {
+            origin: origin.map(str::to_owned),
+            cookies,
+            cache: true,
+        };
+        clearing.take(sites, PRIVATE)
+    }
+
+    #[test]
+    fn a_storage_that_is_not_cleared_is_still_known() {
+        let sites = Sites::new("/nowhere".into());
+        sites.note(PRIVATE, SHOP);
+        assert!(taken(&sites, None, false).is_empty());
+        assert!(taken(&sites, Some(SHOP), false).is_empty());
+        assert_eq!(taken(&sites, None, true), ["https://shop.example/"]);
+    }
 
     #[test]
     fn visits_are_recognised_by_the_way_chromium_writes_them() {
