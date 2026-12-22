@@ -4,6 +4,7 @@ use crate::access::Access;
 use crate::handlers::PageClient;
 use crate::locks::lock;
 use crate::page::{Life, Page, Role};
+use crate::questions::Topic;
 use cef::{
     BrowserSettings, CefString, ImplBrowserHost, ImplFrame, PaintElementType, RequestContext,
     RuntimeStyle, State, WindowInfo, browser_host_create_browser_sync,
@@ -177,17 +178,26 @@ impl Page {
 
     /// Asks the page to close, or closes it if it was already asked.
     pub(crate) fn close(&self) {
-        let force = self.life() == Life::Closing;
+        if self.life() == Life::Closing {
+            self.close_now();
+            return;
+        }
         self.set_life(Life::Closing);
         self.dismiss_dialogs();
         if let Some(host) = self.host() {
-            host.close_browser(crate::strings::int(force));
+            host.close_browser(0);
         }
     }
 
     pub(crate) fn close_now(&self) {
         self.set_life(Life::Closing);
         self.dismiss_dialogs();
+        // Not even force closes a page that waits to know whether it may be left.
+        let questions = &self.shared.questions;
+        if let Some(question) = questions.take_from(self.key, Topic::LeavePage) {
+            self.answer_leaving(question, true);
+        }
+        // The answer may have been enough.
         if let Some(host) = self.host() {
             host.close_browser(1);
         }

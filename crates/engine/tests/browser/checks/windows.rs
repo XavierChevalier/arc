@@ -12,6 +12,7 @@ checks![
     a_page_the_user_opened_cannot_close_itself,
     closing_a_page_is_reported_once,
     unsaved_changes_are_asked_about,
+    a_page_closed_by_force_does_not_wait_for_its_answer,
     leaving_an_unsaved_page_can_be_refused,
     developer_tools_open_in_a_tab_and_close_with_their_page,
 ];
@@ -217,6 +218,16 @@ fn unsaved_changes_are_asked_about(session: &mut Session) -> Outcome {
         request,
         leave: true,
     });
+    closed(session, tab)
+}
+
+fn a_page_closed_by_force_does_not_wait_for_its_answer(session: &mut Session) -> Outcome {
+    let tab = session.show("/unsaved-forced", UNSAVED)?;
+    session.click(tab, 50.0, 50.0);
+    session.title(tab, "edited")?;
+    session.request(EngineRequest::Close { tab });
+    leaving(session)?;
+    session.request(EngineRequest::Close { tab });
     closed(session, tab)
 }
 
