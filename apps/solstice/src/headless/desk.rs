@@ -59,11 +59,6 @@ impl Desk {
         (system, desk)
     }
 
-    /// Everything asked since the last call.
-    pub fn take_errands(&self) -> Vec<Errand> {
-        std::mem::take(&mut self.0.borrow_mut().errands)
-    }
-
     /// Takes the errands `wanted` recognises, and leaves the others.
     pub fn take<T>(&self, wanted: impl Fn(&Errand) -> Option<T>) -> Vec<T> {
         let mut drawer = self.0.borrow_mut();
@@ -100,14 +95,7 @@ impl Desk {
 impl Clipboard for Desk {
     fn read_text(&mut self) -> Result<Option<String>, SystemError> {
         Ok(match self.clipboard() {
-            Some(ClipboardContent::Text(text) | ClipboardContent::Html { text, .. }) => Some(text),
-            _ => None,
-        })
-    }
-
-    fn read_html(&mut self) -> Result<Option<String>, SystemError> {
-        Ok(match self.clipboard() {
-            Some(ClipboardContent::Html { html, .. }) => Some(html),
+            Some(ClipboardContent::Text(text)) => Some(text),
             _ => None,
         })
     }

@@ -49,18 +49,12 @@ pub enum SystemError {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ClipboardContent {
     Text(String),
-    /// `text` is what applications without rich text paste.
-    Html {
-        html: String,
-        text: String,
-    },
     /// A PNG file.
     Image(Vec<u8>),
 }
 
 pub trait Clipboard {
     fn read_text(&mut self) -> Result<Option<String>, SystemError>;
-    fn read_html(&mut self) -> Result<Option<String>, SystemError>;
     /// The picture as a PNG file.
     fn read_image(&mut self) -> Result<Option<Vec<u8>>, SystemError>;
     fn write(&mut self, content: ClipboardContent) -> Result<(), SystemError>;

@@ -5,7 +5,7 @@ use super::{PageQuestion, ask, withdraw};
 use crate::asks::Purpose;
 use crate::core::Context;
 use crate::effect::SystemRequest;
-use crate::features::{permissions, tabs};
+use crate::features::permissions;
 use crate::ports::engine::{CertificateSummary, EngineEvent, EngineRequest, FileChoice, RequestId};
 use crate::ports::system::{FileDialog, FileDialogKind, FileFilter};
 use crate::ports::vocabulary::Text;
@@ -172,14 +172,7 @@ fn trusts(
 
 fn leave_page(ctx: &mut Context<'_>, request: RequestId, tab: TabId) {
     let closing = ctx.state.page(tab).is_some_and(|page| page.closing);
-    let is_first = !ctx.state.prompts.iter().any(
-        |prompt| matches!(prompt.question, PageQuestion::LeavePage { closing, .. } if closing),
-    );
     ask(ctx, tab, PageQuestion::LeavePage { request, closing });
-    // The user closed a tab that may be out of sight: nothing would seem to happen.
-    if closing && is_first {
-        tabs::activate_tab(ctx, tab);
-    }
 }
 
 fn dialog(ctx: &mut Context<'_>, fact: &EngineEvent) {

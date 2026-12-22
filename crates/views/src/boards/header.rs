@@ -6,7 +6,7 @@ use super::{Canvas, MARGIN, divider, floating};
 use crate::Element;
 use crate::view::View;
 use solstice_application::features::boards::{BoardCommand, CanvasCommand, lettering};
-use solstice_domain::canvas::{Edit, Viewport};
+use solstice_domain::canvas::Viewport;
 use solstice_domain::geometry::Point as Spot;
 use solstice_ui::controls::{
     ButtonLook, MenuItem, button, icon_button, menu, popover, separator, with_icon,
@@ -76,7 +76,7 @@ fn more(view: &View<'_>, canvas: Canvas<'_>) -> Element {
             let papers = papers(words);
             let holds = papers.iter().position(|(_, paper)| *paper == current);
             let papers = papers.into_iter().map(|(name, paper)| {
-                let choose = send(CanvasCommand::Apply(Edit::Background(paper)));
+                let choose = send(CanvasCommand::SetBackground(paper));
                 swatch(&tokens, name, Some(paper), paper == current, choose)
             });
             let act = |name, label, command: BoardCommand| {

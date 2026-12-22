@@ -265,8 +265,6 @@ pub trait PasswordVault: Send {
 
     fn list(&self, profile: ProfileId) -> Result<Vec<CredentialSummary>, VaultError>;
 
-    fn find(&self, profile: ProfileId, origin: &str) -> Result<Vec<CredentialSummary>, VaultError>;
-
     fn reveal(&mut self, id: CredentialId) -> Result<(CredentialSummary, Secret), VaultError>;
 
     fn delete(&mut self, id: CredentialId) -> Result<(), VaultError>;

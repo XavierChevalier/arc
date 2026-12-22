@@ -59,10 +59,6 @@ impl Clipboard for SystemClipboard {
         self.read(arboard::Clipboard::get_text)
     }
 
-    fn read_html(&mut self) -> Result<Option<String>, SystemError> {
-        self.read(|clipboard| clipboard.get().html())
-    }
-
     fn read_image(&mut self) -> Result<Option<Vec<u8>>, SystemError> {
         self.read(arboard::Clipboard::get_image)?
             .map(|image| encode_png(&image))
@@ -72,9 +68,6 @@ impl Clipboard for SystemClipboard {
     fn write(&mut self, content: ClipboardContent) -> Result<(), SystemError> {
         let written = match content {
             ClipboardContent::Text(text) => self.with(|clipboard| clipboard.set_text(text)),
-            ClipboardContent::Html { html, text } => {
-                self.with(|clipboard| clipboard.set_html(html, Some(text)))
-            }
             ClipboardContent::Image(png) => {
                 let image = decode_png(&png)?;
                 self.with(|clipboard| clipboard.set_image(image))

@@ -58,7 +58,7 @@ fn a_password_comes_back_in_a_later_session() {
     let (summary, password) = vault.reveal(id).unwrap();
     assert_eq!(password.reveal(), "hunter2");
     assert_eq!(summary.username, "ada");
-    assert_eq!(vault.find(ADA, ORIGIN).unwrap(), [summary]);
+    assert_eq!(vault.list(ADA).unwrap(), [summary]);
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn profiles_keep_their_passwords_apart() {
         ..credential("bob", "2")
     };
     let theirs = vault.store(&theirs).unwrap();
-    assert_eq!(vault.find(BOB, ORIGIN).unwrap()[0].username, "bob");
+    assert_eq!(vault.list(BOB).unwrap()[0].username, "bob");
     vault.delete_profile(ADA).unwrap();
     assert!(vault.list(ADA).unwrap().is_empty());
     assert_eq!(reveal(&mut vault, theirs), "2");

@@ -3,7 +3,7 @@
 use super::{Canvas, close, three};
 use proptest::prelude::*;
 use solstice_application::features::boards::{BoardPointer, CanvasCommand, PointerPhase, Tool};
-use solstice_domain::canvas::{Edit, Order, ShapeId, Style};
+use solstice_domain::canvas::{Order, ShapeId, Style};
 use solstice_domain::geometry::Point;
 use solstice_domain::theme::brand;
 
@@ -171,7 +171,7 @@ proptest! {
 fn the_ink_shows_on_any_paper() {
     let mut canvas = Canvas::with(Vec::new());
     assert_eq!(canvas.session().pen.color, brand::INK);
-    canvas.send(CanvasCommand::Apply(Edit::Background(brand::INK)));
+    canvas.send(CanvasCommand::SetBackground(brand::INK));
     assert_eq!(canvas.session().pen.color, brand::FROST);
     canvas.send(CanvasCommand::Undo);
     assert_eq!(canvas.session().pen.color, brand::INK);
@@ -181,7 +181,7 @@ fn the_ink_shows_on_any_paper() {
 fn a_colour_that_shows_is_kept_when_the_paper_changes() {
     let mut canvas = Canvas::with(Vec::new());
     canvas.send(CanvasCommand::SetStyle(Style::Color(brand::ROSE)));
-    canvas.send(CanvasCommand::Apply(Edit::Background(brand::INK)));
+    canvas.send(CanvasCommand::SetBackground(brand::INK));
     assert_eq!(canvas.session().pen.color, brand::ROSE);
 }
 

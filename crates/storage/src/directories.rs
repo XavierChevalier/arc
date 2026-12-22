@@ -2,7 +2,6 @@
 
 use crate::private_files::create_directory;
 use solstice_application::ports::storage::StorageError;
-use solstice_domain::ids::ProfileId;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -115,12 +114,6 @@ impl Directories {
     pub fn browser_profiles(&self) -> PathBuf {
         self.data.join("profiles")
     }
-
-    /// Cookies, site data and web cache of a profile. Created by Chromium.
-    pub fn browser_profile(&self, profile: ProfileId) -> PathBuf {
-        self.browser_profiles()
-            .join(format!("profile-{}", profile.0))
-    }
 }
 
 /// The XDG specification asks to ignore relative paths.
@@ -207,13 +200,5 @@ mod tests {
             let mode = fs::metadata(&path).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o700, "{}", path.display());
         }
-    }
-
-    #[test]
-    fn profiles_do_not_share_a_directory() {
-        let directories = Directories::rooted_at(Path::new("/x"));
-        let first = directories.browser_profile(ProfileId(1));
-        assert_ne!(first, directories.browser_profile(ProfileId(2)));
-        assert!(first.starts_with(directories.browser_profiles()));
     }
 }
