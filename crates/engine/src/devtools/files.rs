@@ -47,7 +47,9 @@ impl Node {
     fn attribute(&self, name: &str) -> Option<&str> {
         let pair = self
             .attributes
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .find(|pair| pair[0] == name)?;
         Some(&pair[1])
     }

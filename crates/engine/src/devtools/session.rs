@@ -1,3 +1,4 @@
+use super::finding::Search;
 use super::inspection::{Inspection, Tools};
 use super::media::Playback;
 use super::protocol::{Command, Event, Incoming, inject, read};
@@ -30,6 +31,7 @@ pub(super) struct State {
     last: i32,
     waiting: HashMap<i32, Continuation>,
     pub(super) worlds: Worlds,
+    pub(super) search: Search,
     pub(super) playback: Playback,
     pub(super) theatre: Theatre,
     /// The site the page is kept on.
@@ -81,6 +83,7 @@ impl DevTools {
                 last: 0,
                 waiting: HashMap::new(),
                 worlds,
+                search: Search::default(),
                 playback: Playback::default(),
                 theatre: Theatre::default(),
                 site: None,

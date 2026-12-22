@@ -130,7 +130,7 @@ fn read(gpu: &Gpu, texture: &wgpu::Texture) -> Result<Vec<u8>, RenderError> {
 }
 
 fn unpremultiply(data: &mut [u8]) {
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         let alpha = u16::from(pixel[3]);
         if alpha == 0 || alpha == 255 {
             continue;

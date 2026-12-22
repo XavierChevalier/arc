@@ -76,7 +76,7 @@ fn saves_documents_until_killed(directory: &Path) {
     let documents = open(directory);
     let found = documents.load::<Pages>(KEY).unwrap();
     let start = found.map_or(0, |found| found.value.number);
-    for number in start + 1.. {
+    for number in start + 1..=u32::MAX {
         documents.save(KEY, Pages::numbered(number));
         assert!(documents.flush().is_empty());
         say(number);
@@ -86,7 +86,7 @@ fn saves_documents_until_killed(directory: &Path) {
 fn records_visits_until_killed(directory: &Path) {
     let mut history = history(directory);
     let start = count(&history);
-    for number in start + 1.. {
+    for number in start + 1..=u32::MAX {
         history.record(&visit(number)).unwrap();
         say(number);
     }

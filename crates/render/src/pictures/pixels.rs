@@ -112,7 +112,7 @@ impl<'a> Pixels<'a> {
         {
             copy.extend_from_slice(&line[..row]);
         }
-        for pixel in copy.chunks_exact_mut(4) {
+        for pixel in copy.as_chunks_mut::<4>().0 {
             if self.alpha == Alpha::Ignored {
                 pixel[3] = u8::MAX;
             } else {

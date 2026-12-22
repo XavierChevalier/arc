@@ -10,7 +10,7 @@ const SIDE: u32 = 128;
 /// A PNG file.
 pub(crate) fn icon() -> Option<Vec<u8>> {
     let mut bitmap = decode(DRAWING, SIDE).ok()?;
-    for pixel in bitmap.data.chunks_exact_mut(4) {
+    for pixel in bitmap.data.as_chunks_mut::<4>().0 {
         let alpha = u16::from(pixel[3]);
         for channel in &mut pixel[..3] {
             let straight = u16::from(*channel) * 255 / alpha.max(1);

@@ -53,7 +53,11 @@ impl Display {
         let file = fs::read(self.file()).ok()?;
         let pixels = pixels(&file)?;
         let wanted = [blue, green, red];
-        let found = pixels.chunks_exact(4).filter(|pixel| pixel[..3] == wanted);
+        let found = pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[..3] == wanted);
         let share = found.count() as f32 / (pixels.len() / 4) as f32;
         (share > 0.0).then_some(share)
     }

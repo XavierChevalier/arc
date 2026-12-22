@@ -39,11 +39,10 @@ runs:
         command -v ninja || brew install ninja
         command -v cmake || brew install cmake
 
+    # The one of rust-toolchain.toml.
     - name: Toolchain
       shell: bash
-      run: |
-        rustup toolchain install stable --profile minimal --component clippy,rustfmt
-        rustup default stable
+      run: rustup toolchain install
 
     - name: Version of Chromium
       id: chromium

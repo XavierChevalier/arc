@@ -78,7 +78,9 @@ impl GlyphSource for NoGlyphs {
 /// Averages the three coverages of a pixel meant for coloured stripes.
 fn gray(stripes: &[u8]) -> Vec<u8> {
     stripes
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| {
             (pixel[..3]
                 .iter()
@@ -93,7 +95,7 @@ fn gray(stripes: &[u8]) -> Vec<u8> {
 /// painted outlines were stacked over nothing, which has already multiplied them.
 fn blended(mut data: Vec<u8>, source: Source) -> Vec<u8> {
     if matches!(source, Source::ColorBitmap(_)) {
-        for pixel in data.chunks_exact_mut(4) {
+        for pixel in data.as_chunks_mut::<4>().0 {
             let alpha = u16::from(pixel[3]);
             for channel in &mut pixel[..3] {
                 *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;

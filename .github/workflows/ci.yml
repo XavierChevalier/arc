@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Toolchain
-        run: rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
+        run: rustup toolchain install
       - run: cargo fmt --all --check
       - run: cargo xtask architecture
 

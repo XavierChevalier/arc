@@ -17,6 +17,7 @@ checks![
     the_next_result_can_be_asked_for,
     a_word_typed_letter_by_letter_stays_on_its_first_result,
     words_are_found_again_after_a_search_was_closed,
+    the_last_words_count_however_fast_they_were_typed,
 ];
 
 fn is_pdf(path: &std::path::Path) -> Outcome {
@@ -218,6 +219,26 @@ fn a_word_typed_letter_by_letter_stays_on_its_first_result(session: &mut Session
         find(session, tab, word, true, false);
         found(session, (1, 3))?;
     }
+    session.request(EngineRequest::StopFinding { tab });
+    Ok(())
+}
+
+fn the_last_words_count_however_fast_they_were_typed(session: &mut Session) -> Outcome {
+    let html = "<p>A long page about boats and whales.</p>".repeat(3000);
+    let tab = session.show("/find-fast", &format!("{html}{TEXT}"))?;
+    for word in ["b", "bo", "boa", "boat", "r", "re", "red fish"] {
+        find(session, tab, word, true, false);
+    }
+    found(session, (1, 1))?;
+    for word in ["w", "wh", "wha", "whaling"] {
+        find(session, tab, word, true, false);
+    }
+    found(session, (0, 0))?;
+    find(session, tab, "fish", true, false);
+    find(session, tab, "fish", true, true);
+    find(session, tab, "fish", true, true);
+    find(session, tab, "fish", false, true);
+    found(session, (2, 3))?;
     session.request(EngineRequest::StopFinding { tab });
     Ok(())
 }

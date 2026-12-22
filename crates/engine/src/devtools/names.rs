@@ -40,7 +40,7 @@ fn random_bytes() -> [u8; 16] {
     if read.is_err() {
         // The standard library seeds its hash maps from the system as well. The names are one
         // line of defence among others, so this is good enough where the device is missing.
-        for half in bytes.chunks_exact_mut(8) {
+        for half in bytes.as_chunks_mut::<8>().0 {
             half.copy_from_slice(&RandomState::new().build_hasher().finish().to_le_bytes());
         }
     }

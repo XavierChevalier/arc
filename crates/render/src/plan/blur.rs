@@ -29,13 +29,13 @@ fn moment(at: f32, phase: f32) -> f32 {
 
 /// Variance added by one reduction, in texels of its source. Mirrors `reduce_fragment`.
 fn reduction(spread: f32) -> f32 {
-    0.5 * (moment(0.0, 0.5) + moment(spread, 0.5))
+    f32::midpoint(moment(0.0, 0.5), moment(spread, 0.5))
 }
 
 /// Variance added by one enlargement, in texels of its target. Mirrors `enlarge`.
 fn enlargement(spread: f32) -> f32 {
     // Pixels lie a quarter of a texel on either side of the texel centres.
-    let pair = |at: f32| 0.5 * (moment(at, 0.25) + moment(-at, 0.25));
+    let pair = |at: f32| f32::midpoint(moment(at, 0.25), moment(-at, 0.25));
     4.0 * (pair(0.5 * spread) * 4.0 + pair(spread) + pair(0.0)) / 6.0
 }
 

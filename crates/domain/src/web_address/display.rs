@@ -164,7 +164,9 @@ fn readable_escapes(text: &str) -> String {
 /// The bytes of the `%XX` sequences at the start of `text`.
 fn escape_run(text: &str) -> Vec<u8> {
     text.as_bytes()
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map_while(|chunk| {
             let digit = |byte: u8| char::from(byte).to_digit(16);
             let value = (chunk[0] == b'%').then(|| Some(digit(chunk[1])? * 16 + digit(chunk[2])?));

@@ -24,7 +24,7 @@ It is young: version 0.1, not released, and so far only tried on Linux.
 
 ## Build
 
-You need a stable Rust toolchain, CMake and Ninja. On Debian or Ubuntu:
+You need `rustup`, which fetches the version of Rust in `rust-toolchain.toml`, CMake and Ninja. On Debian or Ubuntu:
 
     sudo apt install cmake ninja-build pkg-config libgtk-3-dev libdbus-1-dev libxkbcommon-dev \
       libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libnss3 mesa-vulkan-drivers
