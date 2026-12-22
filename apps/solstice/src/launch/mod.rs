@@ -102,7 +102,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
     let Some(_lock) = lock_or_hand_over(&directories, &arguments.addresses)? else {
         return Ok(());
     };
-    let event_loop = EventLoop::<Signal>::with_user_event().build()?;
+    let event_loop = event_loop()?;
     let signals = event_loop.create_proxy();
     let wake = waker(&signals);
     let (reporter, events) = {
@@ -155,6 +155,17 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
     application
         .failure()
         .map_or(Ok(()), |reason| Err(LaunchError::Stopped(reason)))
+}
+
+fn event_loop() -> Result<EventLoop<Signal>, EventLoopError> {
+    let mut builder = EventLoop::with_user_event();
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::EventLoopBuilderExtMacOS as _;
+        // Ours takes its place.
+        builder.with_default_menu(false);
+    }
+    builder.build()
 }
 
 /// The lock on the data, or `None` when a running browser took over.
