@@ -45,11 +45,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
             settings.auto_mini_player,
             change(view, |s| s.auto_mini_player = !s.auto_mini_player),
         ));
-    let groups = [
-        Group::untitled().row(default_browser(view)),
-        start,
-        tabs,
-    ];
+    let groups = [Group::untitled().row(default_browser(view)), start, tabs];
     let groups = groups.map(|group| group.element(view));
     page(view, SettingsSection::General, Vec::new(), groups)
 }
@@ -60,7 +56,10 @@ fn default_browser(view: &View<'_>) -> Element {
     let texts = view.words;
     let ours = view.state.default_browser;
     let (title, hint) = match ours {
-        DefaultBrowser::Yes => (texts.settings_is_default(), texts.settings_is_default_hint()),
+        DefaultBrowser::Yes => (
+            texts.settings_is_default(),
+            texts.settings_is_default_hint(),
+        ),
         DefaultBrowser::No => (
             texts.settings_not_default(),
             texts.settings_not_default_hint(),
@@ -112,7 +111,9 @@ fn language(view: &View<'_>) -> Element {
         (LanguagePreference::French, words.settings_language_french()),
     ];
     let current = view.state.settings.language;
-    let chosen = choices.iter().position(|(language, _)| *language == current);
+    let chosen = choices
+        .iter()
+        .position(|(language, _)| *language == current);
     let choices =
         choices.map(|(language, name)| (name, change(view, move |s| s.language = language)));
     let title = words.settings_language();

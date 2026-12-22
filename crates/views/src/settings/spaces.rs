@@ -1,7 +1,7 @@
 //! The spaces, the profiles they use, and what new ones start from.
 
 use super::general::ARCHIVE_DELAYS;
-use super::order::{Place, carried, steps};
+use super::order::{Place, carried, handle, steps};
 use super::parts::{Group, change, line, page, setting, words};
 use super::profiles;
 use crate::Element;
@@ -51,6 +51,7 @@ fn row_of(view: &View<'_>, space: &Space, [rank, count]: [usize; 2]) -> Element 
     let row = line()
         .key(("space", space.id.0))
         .gap_x(12.0)
+        .when(count > 1, |row| row.child(handle(tokens.colors.text_muted)))
         .child(sky(view, space))
         .child(words(tokens, space.name.clone().into(), Some(hint)).fill_space())
         .child(
@@ -59,6 +60,9 @@ fn row_of(view: &View<'_>, space: &Space, [rank, count]: [usize; 2]) -> Element 
                 .child(pencil.on_click(edit))
                 .child(more(view, space, [rank, count])),
         );
+    if count < 2 {
+        return row;
+    }
     carried(row, rank, space.id, PLACE, tokens.colors.accent)
 }
 

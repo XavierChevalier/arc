@@ -19,7 +19,8 @@ pub(super) fn carried<T: Copy + 'static>(
     color: Color,
 ) -> Element {
     let is_below = |carried: &Carried<'_, T>| carried.spot.share().y >= 0.5;
-    row.glide(motion::ROWS)
+    row.cursor(Cursor::Grab)
+        .glide(motion::ROWS)
         .when_dragged(|s| s.opacity(0.35))
         .draggable(item)
         .drop_line(move |carried: Carried<'_, T>, scene| {
@@ -40,6 +41,17 @@ pub(super) fn carried<T: Copy + 'static>(
         .on_drop(move |carried: Carried<'_, T>| {
             place(*carried.payload, rank + usize::from(is_below(&carried)))
         })
+}
+
+/// Tells that a row can be carried.
+pub(super) fn handle(color: Color) -> Element {
+    icon("drag-handle")
+        .square(16.0)
+        .shrink(0.0)
+        .margin_x(-3.0)
+        .color(color)
+        .opacity(0.6)
+        .decorative()
 }
 
 /// The same for the keyboard, in the menu of the row.

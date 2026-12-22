@@ -6,7 +6,7 @@ use solstice_domain::ids::SpaceId;
 use solstice_domain::routing::{MatchKind, RouteTarget};
 use solstice_domain::settings::ExternalLinkTarget;
 
-fn with_rules(patterns: &[&str]) -> Browser {
+pub(super) fn with_rules(patterns: &[&str]) -> Browser {
     let mut browser = settings_page(SettingsSection::Links);
     for pattern in patterns {
         browser.send(RoutingCommand::Add {
@@ -92,9 +92,15 @@ fn a_rule_rests_without_being_lost() {
 fn rules_are_put_in_order_and_removed_from_their_menu() {
     let mut screen = shown(with_rules(&["one.example", "two.example", "three.example"]));
     choose_in_menu(&mut screen, "three.example", "Move up");
-    assert_eq!(patterns(&screen), ["one.example", "three.example", "two.example"]);
+    assert_eq!(
+        patterns(&screen),
+        ["one.example", "three.example", "two.example"]
+    );
     choose_in_menu(&mut screen, "one.example", "Move down");
-    assert_eq!(patterns(&screen), ["three.example", "one.example", "two.example"]);
+    assert_eq!(
+        patterns(&screen),
+        ["three.example", "one.example", "two.example"]
+    );
     choose_in_menu(&mut screen, "one.example", "Remove");
     assert_eq!(patterns(&screen), ["three.example", "two.example"]);
 }

@@ -8,7 +8,7 @@ use solstice_domain::workspace::ArchiveAfter;
 use solstice_ui::PointerButton;
 
 /// Two spaces, "Home" and "NewSpace", and two profiles, "Personal" and "Work", which is unused.
-fn furnished() -> Browser {
+pub(super) fn furnished() -> Browser {
     let mut browser = Browser::new();
     browser.send(ProfileCommand::Create {
         name: "Work".into(),
@@ -145,7 +145,10 @@ fn a_profile_can_only_be_deleted_once_no_space_uses_it() {
     assert!(is_said(&screen, "No space uses it"));
     let used = screen.find(button("Delete Personal"));
     assert!(used.disabled);
-    assert!(used.description.is_some_and(|why| why.contains("uses this profile")));
+    assert!(
+        used.description
+            .is_some_and(|why| why.contains("uses this profile"))
+    );
     screen.take_messages();
     screen.click(button("Delete Work"));
     let work = profile(&screen, "Work").unwrap();
@@ -166,10 +169,7 @@ fn each_profile_has_its_own_delay() {
 fn new_spaces_and_new_profiles_start_as_chosen() {
     let mut screen = shown(furnished());
     choose(&mut screen, "Profile of a new space", "Work");
-    assert_eq!(
-        settings(&screen).default_profile,
-        profile(&screen, "Work")
-    );
+    assert_eq!(settings(&screen).default_profile, profile(&screen, "Work"));
     choose(&mut screen, "Profile of a new space", "The current one");
     assert_eq!(settings(&screen).default_profile, None);
     choose(&mut screen, "Unused tabs of a new profile", "After 30 days");

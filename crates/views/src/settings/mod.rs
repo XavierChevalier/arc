@@ -3,7 +3,6 @@
 //! Each section gathers its settings with [`parts`]. Switches and choices send the whole settings
 //! back with one thing changed; what needs several fields is a form, kept by the core.
 
-
 mod about;
 mod appearance;
 mod clearing;

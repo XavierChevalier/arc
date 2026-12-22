@@ -14,7 +14,11 @@ fn exceptions(screen: &Screen) -> &[String] {
 #[test]
 fn a_site_is_left_out_of_the_blocking_then_blocked_again() {
     let mut screen = page(SettingsSection::Privacy);
-    fill(&mut screen, "Name of the site", "https://journal.example/today");
+    fill(
+        &mut screen,
+        "Name of the site",
+        "https://journal.example/today",
+    );
     screen.press_key(Key::Enter);
     screen.settle();
     assert_eq!(exceptions(&screen), ["journal.example"]);

@@ -49,7 +49,8 @@ pub(super) fn name(view: &View<'_>, section: SettingsSection) -> Cow<'static, st
 
 pub(super) fn view(view: &View<'_>, current: SettingsSection, is_narrow: bool) -> Element {
     let tokens = view.tokens();
-    let tabs = SettingsSection::ALL.map(|section| tab(view, section, section == current, is_narrow));
+    let tabs =
+        SettingsSection::ALL.map(|section| tab(view, section, section == current, is_narrow));
     let list = column()
         .role(Role::TabList)
         .label(view.words.settings_sections())

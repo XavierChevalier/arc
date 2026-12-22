@@ -7,7 +7,6 @@ mod privacy;
 mod search;
 mod sections;
 mod shortcuts;
-mod shots;
 mod spaces;
 mod switches;
 

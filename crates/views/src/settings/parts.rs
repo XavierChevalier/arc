@@ -8,8 +8,8 @@ use solstice_application::Command;
 use solstice_application::features::settings::SettingsCommand;
 use solstice_application::internal_page::SettingsSection;
 use solstice_domain::settings::Settings;
-use solstice_ui::controls::{Tokens, switch, text_input, with_problem};
 use solstice_ui::TextField;
+use solstice_ui::controls::{Tokens, switch, text_input, with_problem};
 use solstice_ui::prelude::*;
 use std::borrow::Cow;
 

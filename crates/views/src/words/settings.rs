@@ -16,6 +16,7 @@ impl Words {
     pub fn after_minutes(self, minutes: u32) -> Cow<'static, str> {
         match (minutes / 60, minutes % 60) {
             (1, 0) => self.settings_after_hour(),
+            (24, 0) => self.settings_after_day(),
             (hours, 0) => self.settings_after_hours(hours),
             _ => self.settings_after_minutes(minutes),
         }

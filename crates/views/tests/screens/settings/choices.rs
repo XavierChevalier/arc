@@ -26,7 +26,11 @@ fn unused_tabs_are_put_away_after_the_delay_of_the_profile() {
 #[test]
 fn pages_rest_after_a_delay_or_never() {
     let mut screen = page(SettingsSection::General);
-    for (choice, minutes) in [("After 15 minutes", 15), ("After 2 hours", 120), ("Never", 0)] {
+    for (choice, minutes) in [
+        ("After 15 minutes", 15),
+        ("After 1 day", 1_440),
+        ("Never", 0),
+    ] {
         choose(&mut screen, "Save memory", choice);
         assert_eq!(settings(&screen).discard_after_minutes, minutes);
     }

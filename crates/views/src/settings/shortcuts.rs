@@ -53,7 +53,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     let groups = CATEGORIES.into_iter().filter_map(|category| {
         let rows = found.iter().filter(|action| action.category == category);
         let rows: Vec<_> = rows.map(|action| row_of(view, action)).collect();
-        let group = Group::new(words.category(category)).rows(rows.into_iter());
+        let group = Group::new(words.category(category)).rows(rows);
         (!group.is_empty()).then(|| group.element(view).key(("category", category as u64)))
     });
     page(view, SettingsSection::Shortcuts, tools, groups)
@@ -243,13 +243,15 @@ fn beacon(color: Color) -> Element {
     clockwork(move |now, area: Rect, scene| {
         let phase = (now % PERIOD / PERIOD * std::f64::consts::TAU).cos();
         let glow = 0.65 + 0.35 * phase as f32;
-        scene.push(solstice_ui::scene::Command::Quad(solstice_ui::scene::Quad {
-            rect: area,
-            corners: Corners::all(area.width / 2.0),
-            fill: color.alpha(glow).into(),
-            border: None,
-            shadow: None,
-        }));
+        scene.push(solstice_ui::scene::Command::Quad(
+            solstice_ui::scene::Quad {
+                rect: area,
+                corners: Corners::all(area.width / 2.0),
+                fill: color.alpha(glow).into(),
+                border: None,
+                shadow: None,
+            },
+        ));
     })
     .square(7.0)
     .shrink(0.0)
@@ -265,6 +267,7 @@ fn refusal(view: &View<'_>, recording: Recording) -> Option<Element> {
         RecordingProblem::Reserved => (words.settings_keys_reserved(&keys), None),
         RecordingProblem::TakenBy(owner) => {
             let take = button(tokens, ButtonLook::Plain, words.settings_keys_take())
+                .margin_right(-6.0)
                 .on_click(SettingsCommand::TakeShortcut.into());
             let owner = name_of(view, owner);
             (words.settings_keys_taken(&keys, &owner), Some(take))

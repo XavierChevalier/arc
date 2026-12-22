@@ -6,9 +6,11 @@ use solstice_application::ports::system::SystemPreferences;
 type Read = fn(&Settings) -> bool;
 
 const SWITCHES: [(SettingsSection, &str, Read); 12] = [
-    (SettingsSection::General, "Pick up where you left off", |s| {
-        s.restore_session
-    }),
+    (
+        SettingsSection::General,
+        "Pick up where you left off",
+        |s| s.restore_session,
+    ),
     (SettingsSection::General, "Keep videos in sight", |s| {
         s.auto_mini_player
     }),

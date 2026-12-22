@@ -99,7 +99,11 @@ fn choice(view: &View<'_>, appearance: Appearance, name: Words, picture: Element
         .radius(14.0)
         .border(2.0, if holds { ring } else { Color::TRANSPARENT })
         .transition(motion::TOUCH)
-        .child(sketch::frame().child(picture).child(outline(colors.separator)));
+        .child(
+            sketch::frame()
+                .child(picture)
+                .child(outline(colors.separator)),
+        );
     let focus = tokens.shapes.focus_ring;
     column()
         .key(("light", appearance as u64))

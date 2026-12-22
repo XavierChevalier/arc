@@ -33,7 +33,12 @@ fn default_engine(view: &View<'_>) -> Element {
     let choices = engines.map(|engine| (engine.name.clone(), use_by_default(view, engine)));
     let title = words.settings_search_with();
     let control = select(&view.look.on_panel(), title.clone(), choices, chosen, "");
-    setting(view, title, Some(words.settings_search_with_hint()), control)
+    setting(
+        view,
+        title,
+        Some(words.settings_search_with_hint()),
+        control,
+    )
 }
 
 fn use_by_default(view: &View<'_>, engine: &SearchEngine) -> Command {

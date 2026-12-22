@@ -48,11 +48,7 @@ fn row_of(view: &View<'_>, profile: &Profile) -> Element {
     };
     let rename = icon_button(tokens, "edit", texts.settings_rename_profile(&profile.name))
         .on_click(SettingsCommand::EditProfile(Some(profile.id)).into());
-    let delay = archive_delay(
-        view,
-        texts.settings_profile_archive(&profile.name),
-        profile,
-    );
+    let delay = archive_delay(view, texts.settings_profile_archive(&profile.name), profile);
     let person = row()
         .square(34.0)
         .shrink(0.0)

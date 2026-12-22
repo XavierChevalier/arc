@@ -1,6 +1,6 @@
 //! "Links that match X open in Y", in the order they are tried.
 
-use super::order::{Place, carried, steps};
+use super::order::{Place, carried, handle, steps};
 use super::parts::{Group, Words, line};
 use super::rule_form;
 use crate::Element;
@@ -83,14 +83,6 @@ fn row_of(view: &View<'_>, rule: &RoutingRule, [rank, count]: [usize; 2]) -> Ele
     );
     let edit = icon_button(tokens, "edit", texts.settings_edit(&rule.pattern))
         .on_click(SettingsCommand::EditRule(Some(rule.id)).into());
-    let handle = (count > 1).then(|| {
-        icon("drag-handle")
-            .square(16.0)
-            .margin_x(-3.0)
-            .color(colors.text_muted)
-            .opacity(0.6)
-            .decorative()
-    });
     let condition = column()
         .grow(1.0)
         .basis(200.0)
@@ -122,11 +114,13 @@ fn row_of(view: &View<'_>, rule: &RoutingRule, [rank, count]: [usize; 2]) -> Ele
     let row = line()
         .key(("rule", rule.id.0))
         .gap_x(12.0)
-        .when(count > 1, |row| row.cursor(Cursor::Grab))
-        .children(handle)
+        .when(count > 1, |row| row.child(handle(colors.text_muted)))
         .child(told)
         .child(controls)
         .presence(Presence::fade().collapse(), motion::ROWS);
+    if count < 2 {
+        return row;
+    }
     carried(row, rank, rule.id, PLACE, colors.accent)
 }
 
@@ -191,10 +185,7 @@ fn more(view: &View<'_>, rule: &RoutingRule, place: [usize; 2]) -> Element {
     let (tokens, texts, id) = (view.look.on_panel(), view.words, rule.id);
     icon_button(&tokens, "dots", texts.settings_more_about(&rule.pattern)).popup(move || {
         let mut items = Vec::from(steps(texts, place, id, PLACE));
-        let remove = MenuItem::new(
-            texts.settings_remove(),
-            RoutingCommand::Remove(id).into(),
-        );
+        let remove = MenuItem::new(texts.settings_remove(), RoutingCommand::Remove(id).into());
         items.extend([MenuItem::separator(), remove.icon("trash").danger()]);
         menu(&tokens, items)
     })
