@@ -14,9 +14,12 @@ accesskit.workspace = true
 accesskit_winit.workspace = true
 arboard = { workspace = true, features = ["wayland-data-control"] }
 image.workspace = true
+# The time zone of the user, read without calling into the C library.
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 percent-encoding = "2"
 pollster.workspace = true
 rfd.workspace = true
+serde_json.workspace = true
 solstice-application.workspace = true
 solstice-domain.workspace = true
 solstice-ui.workspace = true

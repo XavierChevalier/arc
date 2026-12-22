@@ -6,8 +6,10 @@ mod desktop_entry;
 mod locale;
 mod notifications;
 mod preferences;
+mod printing;
 mod programs;
 
 pub use desktop::SystemDesktop;
 pub use notifications::SystemNotifier;
 pub use preferences::PreferencesWatcher;
+pub use printing::SystemPrinter;

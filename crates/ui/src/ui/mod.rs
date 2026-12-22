@@ -201,6 +201,12 @@ impl<M: Clone + 'static> Ui<M> {
         self.respond(|ui, out| ui.set_focus(None, out))
     }
 
+    /// Whether an element or a page has the keyboard focus. When nothing has it, the shell may
+    /// give it to something useful.
+    pub fn has_focus(&self) -> bool {
+        self.interaction.focus.current.is_some()
+    }
+
     /// The page that has the keyboard focus.
     pub fn focused_surface(&self) -> Option<u64> {
         self.interaction.surface_focused

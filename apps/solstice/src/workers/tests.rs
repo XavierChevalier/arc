@@ -1,0 +1,218 @@
+use super::{Answer, Answers, Files, Records, Safe};
+use solstice_application::AskId;
+use solstice_application::effect::{FileRequest, HistoryRequest, VaultRequest};
+use solstice_application::event::StorageEvent;
+use solstice_application::ports::engine::Secret;
+use solstice_application::ports::storage::{
+    HistoryQuery, NewCredential, StorageError, VaultError, VaultState, Visit,
+};
+use solstice_domain::geometry::Size;
+use solstice_domain::ids::ProfileId;
+use solstice_domain::time::Timestamp;
+use solstice_platform::UserFolders;
+use solstice_storage::{FileAssets, MemoryKeyStore, SqliteHistory, Vault};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::Receiver;
+use std::time::Duration;
+use tempfile::TempDir;
+
+const ASK: AskId = AskId(7);
+/// Far more than any test needs: only a failure takes that long.
+const LIMIT: Duration = Duration::from_secs(20);
+
+fn answers() -> (Answers, Receiver<Answer>) {
+    Answers::new(Arc::new(|| {}))
+}
+
+fn next(answers: &Receiver<Answer>) -> StorageEvent {
+    match answers.recv_timeout(LIMIT).unwrap() {
+        Answer::Storage(event) => event,
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+#[test]
+fn a_recorded_visit_is_found_again() {
+    let (answers, received) = answers();
+    let records = Records::new(SqliteHistory::in_memory().unwrap(), answers).unwrap();
+    records.request(HistoryRequest::Record(Visit {
+        profile: ProfileId(1),
+        url: "https://example.com/".into(),
+        title: "Example".into(),
+        at: Timestamp(5),
+    }));
+    let query = HistoryQuery {
+        profile: ProfileId(1),
+        text: "exam".into(),
+        limit: 10,
+        after: None,
+    };
+    records.request(HistoryRequest::Search { ask: ASK, query });
+    let StorageEvent::HistoryFound { ask, page } = next(&received) else {
+        panic!("the result of the search");
+    };
+    assert_eq!((ask, page.entries.len()), (ASK, 1));
+}
+
+fn safe(store: Option<MemoryKeyStore>) -> (Safe, Receiver<Answer>, TempDir) {
+    let (answers, received) = answers();
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("passwords.db");
+    let open = move || match &store {
+        Some(store) => Vault::open(&path, store.clone()),
+        None => Err(StorageError::Failed("no disk".into())),
+    };
+    (Safe::new(open, answers).unwrap(), received, directory)
+}
+
+fn credential(profile: ProfileId) -> NewCredential {
+    NewCredential {
+        profile,
+        origin: "https://example.com".into(),
+        username: "ada".into(),
+        password: Secret::new("lovelace"),
+        at: Timestamp(5),
+    }
+}
+
+#[test]
+fn a_change_of_the_passwords_is_followed_by_those_of_every_profile() {
+    let (safe, received, _directory) = safe(Some(MemoryKeyStore::default()));
+    let profiles = vec![ProfileId(1), ProfileId(2)];
+    for profile in &profiles {
+        let store = VaultRequest::Store(credential(*profile));
+        safe.request(store, profiles.clone());
+    }
+    next(&received);
+    let StorageEvent::VaultChanged { state, credentials } = next(&received) else {
+        panic!("the new content");
+    };
+    assert_eq!(state, VaultState::Ready);
+    let owners: Vec<_> = credentials.iter().map(|summary| summary.profile).collect();
+    assert_eq!(owners, profiles);
+
+    let (ask, credential) = (ASK, credentials[0].id);
+    let password = Secret::new("lovelace");
+    let compare = VaultRequest::Compare {
+        ask,
+        credential,
+        password: password.clone(),
+    };
+    safe.request(compare, profiles.clone());
+    let same = true;
+    assert_eq!(
+        next(&received),
+        StorageEvent::PasswordCompared { ask, same }
+    );
+    safe.request(VaultRequest::Reveal { ask, credential }, profiles);
+    let StorageEvent::PasswordRevealed {
+        password: revealed, ..
+    } = next(&received)
+    else {
+        panic!("the password");
+    };
+    assert_eq!(revealed, password);
+}
+
+#[test]
+fn a_vault_that_does_not_open_says_so_at_every_request() {
+    let (safe, received, _directory) = safe(None);
+    for _ in 0..2 {
+        safe.request(VaultRequest::Refresh, Vec::new());
+        assert!(matches!(
+            next(&received),
+            StorageEvent::VaultRefused(VaultError::Storage(_))
+        ));
+    }
+}
+
+struct Office {
+    files: Files,
+    answers: Receiver<Answer>,
+    directory: TempDir,
+}
+
+impl Office {
+    fn new() -> Self {
+        let directory = tempfile::tempdir().unwrap();
+        let (sender, answers) = answers();
+        let folders = UserFolders {
+            home: directory.path().into(),
+            downloads: directory.path().join("Downloads"),
+            pictures: directory.path().join("Pictures"),
+        };
+        let assets = FileAssets::open(directory.path().join("assets")).unwrap();
+        Self {
+            files: Files::new(assets, folders, sender).unwrap(),
+            answers,
+            directory,
+        }
+    }
+
+    fn ask(&self, request: FileRequest) -> StorageEvent {
+        self.files.request(request, self.path("Downloads"));
+        next(&self.answers)
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.directory.path().join(name)
+    }
+}
+
+#[test]
+fn a_capture_goes_to_the_pictures_or_with_the_downloads() {
+    let office = Office::new();
+    let write = || FileRequest::WritePicture {
+        ask: ASK,
+        file_name: "a/../capture.png".into(),
+        png: Arc::from(*b"png"),
+    };
+    let folder_of = |event: StorageEvent| match event {
+        StorageEvent::FileWritten { path, .. } => path.parent().map(PathBuf::from),
+        other => panic!("not written: {other:?}"),
+    };
+    assert_eq!(
+        folder_of(office.ask(write())),
+        Some(office.path("Downloads"))
+    );
+    std::fs::create_dir(office.path("Pictures")).unwrap();
+    assert_eq!(
+        folder_of(office.ask(write())),
+        Some(office.path("Pictures"))
+    );
+}
+
+#[test]
+fn only_images_are_kept_for_boards() {
+    let office = Office::new();
+    let store = |bytes: Vec<u8>| FileRequest::StoreAsset {
+        ask: ASK,
+        bytes: bytes.into(),
+    };
+    let picture = crate::pictures::testing::png(30, 20, [1, 2, 3, 255]);
+    let StorageEvent::AssetStored { size, .. } = office.ask(store(picture)) else {
+        panic!("the image was refused");
+    };
+    assert_eq!(size, Size::new(30.0, 20.0));
+    let refused = office.ask(store(b"<html>".to_vec()));
+    assert!(matches!(
+        refused,
+        StorageEvent::FileRefused { ask: ASK, .. }
+    ));
+}
+
+#[test]
+fn a_missing_file_is_answered_too() {
+    let office = Office::new();
+    let path = office.path("nothing.html");
+    let read = FileRequest::Read {
+        ask: ASK,
+        path,
+        limit: 10,
+    };
+    assert!(matches!(
+        office.ask(read),
+        StorageEvent::FileRefused { ask: ASK, .. }
+    ));
+}

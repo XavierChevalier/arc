@@ -52,6 +52,11 @@ impl JsonDocuments {
         })
     }
 
+    /// The saves that failed since the last call, without waiting for those under way.
+    pub fn failures(&self) -> Vec<SaveFailure> {
+        std::mem::take(&mut self.queue.lock().failures)
+    }
+
     fn enqueue(&self, key: DocumentKey, change: Change) {
         if self.queue.lock().pending.insert(key, change).is_some() {
             // A job is already on its way and will pick up the new value.
@@ -88,7 +93,7 @@ impl Documents for JsonDocuments {
 
     fn flush(&self) -> Vec<SaveFailure> {
         self.writer.flush();
-        std::mem::take(&mut self.queue.lock().failures)
+        self.failures()
     }
 }
 

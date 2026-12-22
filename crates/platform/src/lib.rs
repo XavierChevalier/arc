@@ -8,9 +8,12 @@ mod addresses;
 mod clipboard;
 mod dialogs;
 mod fetch;
+mod folders;
 mod input;
+mod installed_browsers;
 #[cfg(target_os = "linux")]
 mod linux;
+mod local_time;
 #[cfg(target_os = "macos")]
 mod macos;
 mod preferences;
@@ -23,12 +26,15 @@ pub use addresses::command_line_addresses;
 pub use clipboard::SystemClipboard;
 pub use dialogs::SystemDialogs;
 pub use fetch::WebFetcher;
+pub use folders::UserFolders;
 pub use input::{
     ClickCounter, InputTranslator, page_button, page_cursor, page_key, page_modifiers,
     shortcut_press,
 };
+pub use installed_browsers::installed_browsers;
 #[cfg(target_os = "linux")]
-pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier};
+pub use linux::{PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter};
+pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{
     AddressReceiver, PreferencesWatcher, SystemDesktop, SystemMenuBar, SystemNotifier,

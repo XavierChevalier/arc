@@ -1,0 +1,187 @@
+//! A window of the system, and what winit does not remember about it.
+
+use super::Signal;
+use solstice_application::ports::system::WindowPlacement;
+use solstice_application::state::WindowKind;
+use solstice_domain::geometry::Size;
+use solstice_domain::ids::WindowId;
+use solstice_platform::{
+    AccessibilityBridge, InputTranslator, PlacementTracker, WindowControls as _, WindowEdge,
+    WindowOptions, create_window,
+};
+use solstice_render::WindowSurface;
+use solstice_ui::input::{Cursor, Input};
+use solstice_ui::{Time, geometry};
+use std::sync::Arc;
+use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+use winit::window::Window;
+
+/// Below this, the sidebar and a page no longer fit.
+const SMALLEST: Size = Size::new(480.0, 320.0);
+/// A window rests when it has not moved for this long, in milliseconds.
+const REST: f64 = 400.0;
+
+const fn usual_size(kind: WindowKind) -> Size {
+    match kind {
+        WindowKind::Main | WindowKind::Private => Size::new(1_280.0, 820.0),
+        WindowKind::Mini => Size::new(760.0, 620.0),
+    }
+}
+
+/// What to do with an event.
+pub(super) enum Verdict {
+    /// For the interface, or for a page.
+    Input(Input),
+    /// The window took care of it.
+    Done,
+}
+
+#[derive(Debug)]
+pub(super) struct DesktopWindow {
+    pub(super) window: Arc<Window>,
+    pub(super) surface: WindowSurface,
+    pub(super) bridge: AccessibilityBridge,
+    pub(super) translator: InputTranslator,
+    placements: PlacementTracker,
+    /// When to report where the window is, if it moved.
+    pub(super) rests_at: Option<Time>,
+    /// The border under the pointer.
+    edge: Option<WindowEdge>,
+    /// The shape the interface wants.
+    cursor: Cursor,
+    is_pressed: bool,
+    is_shown: bool,
+}
+
+/// A window of the system without anything to draw on yet.
+pub(super) fn create(
+    event_loop: &ActiveEventLoop,
+    kind: WindowKind,
+    placement: Option<WindowPlacement>,
+    icon: Option<&[u8]>,
+) -> Result<Arc<Window>, solstice_application::ports::system::SystemError> {
+    let options = WindowOptions {
+        title: "Solstice",
+        placement,
+        size: usual_size(kind),
+        min_size: SMALLEST,
+        icon,
+        dark: None,
+    };
+    create_window(event_loop, &options).map(Arc::new)
+}
+
+impl DesktopWindow {
+    pub(super) fn new(
+        event_loop: &ActiveEventLoop,
+        id: WindowId,
+        window: Arc<Window>,
+        surface: WindowSurface,
+        signals: &EventLoopProxy<Signal>,
+    ) -> Self {
+        let signals = signals.clone();
+        let bridge = AccessibilityBridge::new(event_loop, &window, move |request| {
+            // The loop only ends with the application.
+            let _ = signals.send_event(Signal::Accessibility(id, request));
+        });
+        Self {
+            translator: InputTranslator::new(window.scale_factor()),
+            window,
+            surface,
+            bridge,
+            placements: PlacementTracker::default(),
+            rests_at: None,
+            edge: None,
+            cursor: Cursor::Default,
+            is_pressed: false,
+            is_shown: false,
+        }
+    }
+
+    /// Logical pixels, and how many physical ones each is worth.
+    pub(super) fn size(&self) -> (Size, f32) {
+        let scale = self.window.scale_factor();
+        let size = self.window.inner_size().to_logical(scale);
+        (Size::new(size.width, size.height), scale as f32)
+    }
+
+    /// The system gave it another size.
+    pub(super) fn resized(&mut self) {
+        self.surface.resize(self.window.inner_size().into());
+        let margin = solstice_domain::layout::WINDOW_MARGIN * 2.0;
+        self.window
+            .place_traffic_lights(geometry::Point::new(margin, margin));
+    }
+
+    /// A window appears with its first picture rather than empty.
+    pub(super) fn reveal(&mut self) {
+        if !self.is_shown {
+            self.is_shown = true;
+            self.window.set_visible(true);
+            self.window.focus_window();
+        }
+    }
+
+    pub(super) fn show_cursor(&mut self, cursor: Cursor) {
+        self.cursor = cursor;
+        self.apply_cursor();
+    }
+
+    fn apply_cursor(&self) {
+        let cursor = self.edge.map_or(self.cursor, WindowEdge::cursor);
+        self.window.show_cursor(cursor);
+    }
+
+    /// Understands an event; `None` when it is not something the user does.
+    pub(super) fn hear(&mut self, event: &WindowEvent) -> Option<Verdict> {
+        if let WindowEvent::MouseInput {
+            state,
+            button: MouseButton::Left,
+            ..
+        } = event
+        {
+            self.is_pressed = *state == ElementState::Pressed;
+            if let Some(edge) = self.edge.filter(|_| self.is_pressed) {
+                // The system keeps the button until it is released.
+                self.is_pressed = false;
+                self.window.start_resizing(edge);
+                return Some(Verdict::Done);
+            }
+        }
+        let input = self.translator.translate(event)?;
+        match &input {
+            Input::PointerMoved(position) => self.look_for_edge(Some(*position)),
+            Input::PointerLeft => self.look_for_edge(None),
+            _ => {}
+        }
+        Some(Verdict::Input(input))
+    }
+
+    /// Windows that draw their own frame are resized by their borders.
+    fn look_for_edge(&mut self, pointer: Option<geometry::Point>) {
+        let has_borders = cfg!(target_os = "linux")
+            && !self.is_pressed
+            && !self.window.is_maximized()
+            && self.window.fullscreen().is_none();
+        let size = self.size().0;
+        let size = geometry::Size::new(size.width, size.height);
+        let edge = pointer
+            .filter(|_| has_borders)
+            .and_then(|pointer| WindowEdge::at(pointer, size));
+        if edge != self.edge {
+            self.edge = edge;
+            self.apply_cursor();
+        }
+    }
+
+    pub(super) fn moved(&mut self, now: Time) {
+        self.rests_at = Some(now + REST);
+    }
+
+    /// Where the window is, once it stopped moving.
+    pub(super) fn take_placement(&mut self, now: Time) -> Option<WindowPlacement> {
+        self.rests_at.take_if(|at| *at <= now)?;
+        self.placements.observe(&self.window)
+    }
+}

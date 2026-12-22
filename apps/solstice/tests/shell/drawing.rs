@@ -1,0 +1,182 @@
+//! When windows are drawn, and what is on them.
+
+use crate::support::{Bench, Sheet};
+use solstice_app::WindowInput;
+use solstice_application::ports::engine::{EngineRequest, FrameLayer};
+use solstice_domain::geometry::{Rect, Size};
+use solstice_domain::ids::TabId;
+use solstice_ui::Wake;
+
+const PAGE: &str = "https://example.com/";
+const RED: [u8; 4] = [0, 0, 255, 255];
+const GREEN: [u8; 4] = [0, 255, 0, 255];
+
+fn sheet(tab: TabId, color: [u8; 4]) -> Sheet {
+    let layer = FrameLayer::View;
+    Sheet { tab, layer, color }
+}
+
+impl Bench {
+    fn show(&mut self, sheet: Sheet) {
+        self.engine.borrow_mut().sheets.push(sheet);
+        self.settle();
+    }
+
+    /// Red, green, blue, at a place of the window.
+    fn pixel(&self, x: f32, y: f32) -> [u8; 3] {
+        let picture = self.frame().picture.as_ref().unwrap();
+        let index = (y as usize * picture.width as usize + x as usize) * 4;
+        [
+            picture.data[index],
+            picture.data[index + 1],
+            picture.data[index + 2],
+        ]
+    }
+}
+
+#[test]
+fn nothing_is_drawn_while_nothing_happens() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    bench.run(2_000);
+    let paints = bench.frame().paints;
+    bench.run(60_000);
+    assert_eq!(bench.frame().paints, paints);
+    assert!(matches!(bench.browser.shell.next_turn(), Wake::At(_)));
+}
+
+#[test]
+fn a_page_is_on_screen_as_soon_as_it_is_painted() {
+    let Some(mut bench) = Bench::with_screen() else {
+        return;
+    };
+    let tab = bench.open(PAGE);
+    let place = bench.place_of(tab);
+    bench.show(sheet(tab, RED));
+    let center = place.center();
+    assert_eq!(bench.pixel(center.x, center.y), [255, 0, 0]);
+    assert_eq!(bench.pixel(1.0, 1.0), bench.pixel(1.0, 3.0));
+    assert_ne!(bench.pixel(1.0, 1.0), [255, 0, 0]);
+
+    bench.show(sheet(tab, GREEN));
+    assert_eq!(bench.pixel(center.x, center.y), [0, 255, 0]);
+}
+
+#[test]
+fn a_drop_down_appears_over_its_page_and_goes_away() {
+    let Some(mut bench) = Bench::with_screen() else {
+        return;
+    };
+    let tab = bench.open(PAGE);
+    let place = bench.place_of(tab);
+    bench.show(sheet(tab, RED));
+    let menu = |place| Sheet {
+        tab,
+        layer: FrameLayer::Popup(place),
+        color: GREEN,
+    };
+    bench.show(menu(Some(Rect::new(40.0, 40.0, 100.0, 60.0))));
+    let at = |x: f32, y: f32| (place.x + x, place.y + y);
+    let (inside, outside) = (at(90.0, 70.0), at(200.0, 70.0));
+    assert_eq!(bench.pixel(inside.0, inside.1), [0, 255, 0]);
+    assert_eq!(bench.pixel(outside.0, outside.1), [255, 0, 0]);
+
+    bench.show(menu(None));
+    assert_eq!(bench.pixel(inside.0, inside.1), [255, 0, 0]);
+}
+
+#[test]
+fn a_page_out_of_sight_does_not_make_the_window_draw() {
+    let Some(mut bench) = Bench::with_screen() else {
+        return;
+    };
+    let hidden = bench.open(PAGE);
+    let shown = bench.open("https://example.org/");
+    bench.run(2_000);
+    let paints = bench.frame().paints;
+    bench.show(sheet(hidden, RED));
+    assert_eq!(bench.frame().paints, paints);
+    bench.show(sheet(shown, RED));
+    assert_eq!(bench.frame().paints, paints + 1);
+}
+
+#[test]
+fn a_covered_window_waits_to_be_uncovered() {
+    let Some(mut bench) = Bench::with_screen() else {
+        return;
+    };
+    let tab = bench.open(PAGE);
+    bench.run(2_000);
+    let window = bench.window_id();
+    let paints = bench.frame().paints;
+    let cover = |bench: &mut Bench, covered| {
+        let browser = &mut bench.browser;
+        let input = WindowInput::Covered(covered);
+        browser.shell.input(&mut browser.host, window, input);
+    };
+    cover(&mut bench, true);
+    bench.show(sheet(tab, RED));
+    assert_eq!(bench.frame().paints, paints);
+    cover(&mut bench, false);
+    bench.settle();
+    assert_eq!(bench.frame().paints, paints + 1);
+}
+
+#[test]
+fn after_the_loss_of_the_graphics_device_pages_paint_themselves_again() {
+    let Some(mut bench) = Bench::with_screen() else {
+        return;
+    };
+    let tab = bench.open(PAGE);
+    bench.show(sheet(tab, RED));
+    bench.take_requests();
+    bench.browser.host.loses_device = true;
+    bench.show(sheet(tab, GREEN));
+    let visibility: Vec<_> = bench
+        .take_requests()
+        .into_iter()
+        .filter_map(|request| match request {
+            EngineRequest::SetVisible { tab, visible } => Some((tab, visible)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(visibility, [(tab, false), (tab, true)]);
+
+    bench.show(sheet(tab, GREEN));
+    let center = bench.place_of(tab).center();
+    assert_eq!(bench.pixel(center.x, center.y), [0, 255, 0]);
+}
+
+#[test]
+fn a_page_follows_the_size_and_the_scale_of_its_window() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    bench.take_requests();
+    let window = bench.window_id();
+    bench
+        .browser
+        .resize(window, Size::new(1_600.0, 1_000.0), 2.0);
+    bench.settle();
+    let place = bench.place_of(tab);
+    let resized = EngineRequest::Resize {
+        tab,
+        size: Size::new(place.width, place.height),
+        scale: 2.0,
+    };
+    assert!(bench.take_requests().contains(&resized));
+    assert!(place.right() > 1_500.0);
+}
+
+#[test]
+fn the_engine_works_when_it_asks_and_about_thirty_times_per_second_with_a_page() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    let before = bench.script().pumps;
+    bench.run(1_600);
+    let calls = bench.script().pumps - before;
+    assert!((30..=55).contains(&calls), "{calls} calls");
+
+    let now = bench.browser.host.clock.time();
+    bench.browser.shell.engine_wants(now);
+    assert_eq!(bench.browser.shell.next_turn(), Wake::At(now));
+}
