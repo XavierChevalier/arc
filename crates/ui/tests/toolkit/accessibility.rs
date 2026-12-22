@@ -4,6 +4,7 @@ use solstice_ui::accesskit::{
 };
 use solstice_ui::prelude::*;
 use solstice_ui::testing::{Harness, button};
+use solstice_ui::{Fonts, Ui};
 use std::collections::{HashMap, HashSet};
 
 fn sidebar(open: &bool) -> Element<&'static str> {
@@ -299,4 +300,12 @@ fn a_long_list_tells_where_it_is_and_scrolls_by_pages() {
     screen.assist("99", Action::ScrollIntoView, None);
     screen.settle();
     assert!(screen.find("99").visible);
+}
+
+/// Screen readers ask as soon as they hear of a window, and refuse a tree without a root.
+#[test]
+fn a_window_that_was_never_drawn_is_described_as_empty() {
+    let ui = Ui::<()>::new(Fonts::embedded());
+    let tree = accesskit_consumer::Tree::new(ui.accessibility_tree(), true);
+    assert_eq!(tree.state().root().children().count(), 0);
 }

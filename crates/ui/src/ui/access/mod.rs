@@ -16,10 +16,12 @@ impl<M: Clone + 'static> Ui<M> {
     pub fn accessibility_tree(&self) -> TreeUpdate {
         let mut nodes = Vec::new();
         let mut pending = vec![0];
+        if self.tree.nodes.is_empty() {
+            // Asked before the first view: a tree without its root would be refused.
+            nodes.push((node_id(ElementId::ROOT), self.describe_window()));
+            pending.clear();
+        }
         while let Some(index) = pending.pop() {
-            if self.tree.nodes.is_empty() {
-                break;
-            }
             let children = exposed_children(&self.tree, index);
             let mut node = self.describe(index);
             node.set_children(self.ids(&children));
@@ -47,15 +49,19 @@ impl<M: Clone + 'static> Ui<M> {
         self.tree.contains(id) && !self.tree.path_of(id).any(hidden)
     }
 
+    fn describe_window(&self) -> accesskit::Node {
+        let mut window = accesskit::Node::new(Role::Window);
+        window.set_transform(Affine::scale(self.viewport.scale.into()));
+        window.set_bounds(bounds(self.viewport.rect()));
+        window
+    }
+
     fn describe(&self, index: Index) -> accesskit::Node {
+        if index == 0 {
+            return self.describe_window();
+        }
         let tree = &self.tree;
         let node = &tree.nodes[index];
-        if index == 0 {
-            let mut window = accesskit::Node::new(Role::Window);
-            window.set_transform(Affine::scale(self.viewport.scale.into()));
-            window.set_bounds(bounds(self.viewport.rect()));
-            return window;
-        }
         let role = role(node).unwrap_or(Role::GenericContainer);
         let mut access = accesskit::Node::new(role);
         access.set_bounds(bounds(node.place.window_rect()));
