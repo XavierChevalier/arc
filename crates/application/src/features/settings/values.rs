@@ -1,8 +1,8 @@
 //! Settings that make sense, whatever was asked.
 
+use super::sites::site;
 use crate::state::State;
 use solstice_domain::settings::Settings;
-use solstice_domain::web_address::host_of;
 use std::collections::BTreeSet;
 
 /// Less, and going back to a tab would nearly always reload it.
@@ -36,15 +36,4 @@ pub(super) fn in_range(mut wanted: Settings, state: &State) -> Settings {
         .default_profile
         .filter(|profile| state.workspace.profile(*profile).is_some());
     wanted
-}
-
-/// The host in what the user typed: a name, or a whole address.
-fn site(text: &str) -> Option<String> {
-    let text = text.trim();
-    let address = if text.contains("://") {
-        text.to_owned()
-    } else {
-        format!("https://{text}")
-    };
-    host_of(&address)
 }

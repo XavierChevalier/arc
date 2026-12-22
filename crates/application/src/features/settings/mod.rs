@@ -1,19 +1,27 @@
 //! Preferences, search engines and shortcuts.
 
 mod engines;
+mod form;
+mod profiles;
+mod rules;
 mod shortcuts;
+mod sites;
 mod values;
+
+pub use form::{EngineForm, ProfileForm, RuleDraft, RuleForm, SettingsForm, SiteForm};
 
 use crate::asks::Purpose;
 use crate::core::Context;
 use crate::effect::SystemRequest;
+use crate::features::library::Clearing;
 use crate::features::tabs;
 use crate::features::toasts::Message;
 use crate::internal_page::{InternalPage, SettingsSection};
 use crate::ports::system::{DefaultBrowser, FileDialog, FileDialogKind};
 use crate::ports::vocabulary::Text;
 use crate::reply::Reply;
-use solstice_domain::settings::{EngineDraft, EngineError, Settings};
+use solstice_domain::ids::{ProfileId, RuleId};
+use solstice_domain::settings::{EngineDraft, Settings};
 use solstice_domain::shortcuts::{KeyPress, Keymap, Shortcut};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -41,24 +49,23 @@ pub enum SettingsCommand {
     RemoveShortcut(&'static str),
     ResetShortcut(&'static str),
     ResetShortcuts,
-}
-
-/// What the settings page is in the middle of.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SettingsForm {
-    pub engine: Option<EngineForm>,
-    pub recording: Option<Recording>,
-    /// The user asked to make us the default browser, and waits for the answer of the system.
-    pub(crate) becoming_default: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct EngineForm {
-    /// Id of the engine being changed; `None` for a new one.
-    pub replacing: Option<String>,
-    pub draft: EngineDraft,
-    /// Shown after a first attempt to save.
-    pub problem: Option<EngineError>,
+    /// Keeps the actions whose name or keys match.
+    SearchShortcuts(String),
+    /// Opens the form of a rule for links, empty or filled with an existing one.
+    EditRule(Option<RuleId>),
+    DraftRule(RuleDraft),
+    SaveRule,
+    CancelRule,
+    /// Opens the field with the name of a profile, empty or filled with that of an existing one.
+    EditProfile(Option<ProfileId>),
+    DraftProfile(String),
+    SaveProfile,
+    CancelProfile,
+    /// A site where trackers are let through, as it is typed.
+    DraftException(String),
+    AddException,
+    /// What the button that clears data is about to forget.
+    ChooseClearing(Clearing),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,6 +109,22 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: SettingsCommand) {
         SettingsCommand::ResetShortcut(action) => shortcuts::reset(ctx, action),
         SettingsCommand::ResetShortcuts => {
             change(ctx, |settings| settings.shortcut_overrides.clear());
+        }
+        SettingsCommand::SearchShortcuts(query) => {
+            ctx.state.settings_form.shortcut_query = query;
+        }
+        SettingsCommand::EditRule(id) => rules::edit(ctx, id),
+        SettingsCommand::DraftRule(draft) => rules::draft(ctx, draft),
+        SettingsCommand::SaveRule => rules::save(ctx),
+        SettingsCommand::CancelRule => ctx.state.settings_form.rule = None,
+        SettingsCommand::EditProfile(id) => profiles::edit(ctx, id),
+        SettingsCommand::DraftProfile(name) => profiles::draft(ctx, name),
+        SettingsCommand::SaveProfile => profiles::save(ctx),
+        SettingsCommand::CancelProfile => ctx.state.settings_form.profile = None,
+        SettingsCommand::DraftException(text) => sites::draft(ctx, text),
+        SettingsCommand::AddException => sites::add(ctx),
+        SettingsCommand::ChooseClearing(chosen) => {
+            ctx.state.settings_form.clearing = Some(chosen);
         }
     }
 }

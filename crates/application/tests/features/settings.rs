@@ -7,6 +7,7 @@
 )]
 
 mod engines;
+mod forms;
 mod shortcuts;
 mod values;
 
