@@ -1,5 +1,7 @@
 //! The import section of the settings, and the same pieces in the welcome page.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::*;
 use crate::library::section_of_card;
 use solstice_application::effect::{Effect, FileRequest, SystemRequest};

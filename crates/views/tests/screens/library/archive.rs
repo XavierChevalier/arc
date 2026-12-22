@@ -1,5 +1,7 @@
 //! The tabs that were closed.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::*;
 use solstice_application::state::{Overlay, Question};
 use solstice_domain::ids::TabId;

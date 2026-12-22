@@ -1,5 +1,7 @@
 //! The files that came from the web, and those on their way.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::*;
 use solstice_application::effect::{Effect, FileRequest};
 use solstice_application::event::{Event, StorageEvent, WindowEvent};
@@ -75,7 +77,7 @@ pub(super) fn fill(browser: &mut Browser) {
                 status: *status,
                 started_at: ago(0, *minutes),
                 ended_at: None,
-                dangerous: name.ends_with(".deb"),
+                dangerous: *name == "solstice-setup.deb",
             },
         );
         *state.downloads = files.collect();

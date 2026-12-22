@@ -1,5 +1,7 @@
 //! New passwords, made to measure.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::*;
 use solstice_application::ports::storage::RandomBytes;
 use solstice_domain::credentials::PasswordRecipe;

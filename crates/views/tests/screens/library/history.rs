@@ -1,5 +1,11 @@
 //! The pages that were visited.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a helper that fails fails its test"
+)]
+
 use super::*;
 use solstice_application::effect::{Effect, HistoryRequest};
 use solstice_application::event::StorageEvent;

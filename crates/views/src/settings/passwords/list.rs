@@ -155,7 +155,7 @@ pub(super) fn never_saved(view: &View<'_>) -> Option<Element> {
         rows.extend(origins.map(|origin| {
             let profile = profile.id;
             let origin = origin.to_owned();
-            refused(view, NeverSaveSite { profile, origin })
+            refused(view, &NeverSaveSite { profile, origin })
         }));
     }
     if rows.is_empty() {
@@ -165,7 +165,7 @@ pub(super) fn never_saved(view: &View<'_>) -> Option<Element> {
     Some(group.element(view).key("never"))
 }
 
-fn refused(view: &View<'_>, site: NeverSaveSite) -> Element {
+fn refused(view: &View<'_>, site: &NeverSaveSite) -> Element {
     let words = view.words;
     let tokens = &view.look.on_panel();
     let name = origin_name(&site.origin);

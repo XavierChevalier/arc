@@ -1,5 +1,11 @@
 //! Passwords in the settings: the list, the vault that holds them, and new ones.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "a helper that fails fails its test"
+)]
+
 mod maker;
 mod vault;
 
@@ -271,47 +277,4 @@ fn a_new_password_looks_like_its_reference() {
     browser.send(PasswordCommand::Generate);
     maker::vault_draws(&mut browser);
     assert_golden("screens/passwords-new", &section_of_card(browser));
-}
-
-mod shots {
-    use super::*;
-    use crate::library::shots::shoot;
-
-    #[test]
-    fn shots() {
-        shoot("passwords-list", list);
-        shoot("passwords-revealed", || {
-            let mut browser = list();
-            let profile = profile(&browser);
-            browser.send(PasswordCommand::Reveal(BANK));
-            vault_gives(&mut browser);
-            browser.arrange(|state| {
-                state.never_save.add(profile, "https://forum.example");
-                state.never_save.add(profile, "https://work.example");
-            });
-            browser
-        });
-        shoot("passwords-made", || {
-            let mut browser = list();
-            browser.send(PasswordCommand::Generate);
-            maker::vault_draws(&mut browser);
-            browser
-        });
-        shoot("passwords-choosing", || {
-            let mut browser = section(VaultState::Ready, true);
-            browser.send(PasswordCommand::ChoosePassphrase);
-            browser
-        });
-        shoot("passwords-empty", || section(VaultState::Ready, true));
-        shoot("passwords-locked", || section(VaultState::Locked, false));
-        shoot("passwords-nokeychain", || {
-            section(VaultState::NoKeychain, true)
-        });
-        shoot("passwords-keylost", || section(VaultState::KeyLost, false));
-        shoot("passwords-notfound", || {
-            let mut browser = list();
-            browser.send(PasswordCommand::Search("zebra".into()));
-            browser
-        });
-    }
 }

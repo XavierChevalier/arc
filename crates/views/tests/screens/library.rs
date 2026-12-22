@@ -3,7 +3,6 @@
 mod archive;
 mod downloads;
 mod history;
-pub(crate) mod shots;
 
 use crate::support::{Screen, crop, picture, screen};
 use image::RgbaImage;
