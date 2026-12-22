@@ -116,6 +116,7 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
         system: boot.system.clone(),
         default_browser: DefaultBrowser::Unknown,
         prompt_memory: PromptMemory::default(),
+        leaving: None,
         filters_asked_at: None,
         ids,
         asks: Asks::default(),

@@ -21,6 +21,7 @@ use crate::features::passwords::Vault;
 use crate::features::prompts::{Prompt, PromptMemory};
 use crate::features::settings::SettingsForm;
 use crate::features::tweaks::TweakImport;
+use crate::features::windows::Leaving;
 use crate::internal_page::InternalPage;
 use crate::ports::system::{DefaultBrowser, SystemPreferences};
 use crate::ports::vocabulary::Language;
@@ -92,6 +93,8 @@ pub struct State {
     /// Derived from the settings.
     pub keymap: Keymap,
     pub(crate) prompt_memory: PromptMemory,
+    /// The browser, or its last window, ends as soon as the pages agree.
+    pub(crate) leaving: Option<Leaving>,
     /// When the filter lists were last asked for.
     pub(crate) filters_asked_at: Option<Timestamp>,
     pub(crate) ids: IdSequence,
@@ -195,7 +198,7 @@ impl State {
         saved.chain(&self.private_exceptions)
     }
 
-    /// The question a window has to show: the oldest one about a page on screen.
+    /// The question a window has to show about a page on screen: the first of those that wait.
     pub fn prompt_for(&self, tab: TabId) -> Option<&Prompt> {
         self.prompts.iter().find(|prompt| prompt.tab == tab)
     }

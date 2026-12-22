@@ -10,7 +10,7 @@ mod speech;
 use crate::stage::situations::{ask, reading, split};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
-use solstice_application::features::prompts::{Answer, PageQuestion};
+use solstice_application::features::prompts::{Answer, Departure, PageQuestion};
 use solstice_application::ports::engine::{RequestId, Secret};
 use solstice_domain::ids::{DownloadId, PromptId};
 use solstice_domain::permissions::PermissionKind;
@@ -94,9 +94,9 @@ fn open_application() -> PageQuestion {
     }
 }
 
-fn leave(closing: bool) -> PageQuestion {
+fn leave(departure: Departure) -> PageQuestion {
     let request = REQUEST;
-    PageQuestion::LeavePage { request, closing }
+    PageQuestion::LeavePage { request, departure }
 }
 
 /// The questions whose positive answer can be regretted.
@@ -104,7 +104,7 @@ fn risky() -> [PageQuestion; 6] {
     [
         permission(vec![PermissionKind::Camera]),
         permission(vec![PermissionKind::ScreenCapture]),
-        leave(false),
+        leave(Departure::Elsewhere),
         open_application(),
         dangerous_file("setup.exe"),
         certificate::expired(),
@@ -183,15 +183,17 @@ fn escape_refuses() {
 
 #[test]
 fn leaving_a_page_says_what_may_be_lost() {
-    for (closing, question, action) in [
-        (false, "Leave this page?", "Leave"),
-        (true, "Close this tab?", "Close tab"),
+    for (departure, question, action) in [
+        (Departure::Elsewhere, "Leave this page?", "Leave"),
+        (Departure::Tab, "Close this tab?", "Close tab"),
+        (Departure::Window, "Close this window?", "Close window"),
+        (Departure::Browser, "Quit now?", "Quit"),
     ] {
-        let (screen, _) = asked(leave(closing));
+        let (screen, _) = asked(leave(departure));
         assert_eq!(title(&screen), question);
         assert!(screen.exists("What you did on example.com may not be saved."));
-        assert_eq!(behind(leave(closing), action), Answer::Accept);
-        assert_eq!(behind(leave(closing), "Stay"), Answer::Refuse);
+        assert_eq!(behind(leave(departure), action), Answer::Accept);
+        assert_eq!(behind(leave(departure), "Stay"), Answer::Refuse);
     }
 }
 

@@ -1,8 +1,8 @@
 //! Opening and closing windows.
 
 use super::WindowCommand;
+use super::leaving::{End, leave};
 use crate::core::Context;
-use crate::effect::Effect;
 use crate::features::tabs::{self, Farewell};
 use crate::ports::vocabulary::Text;
 use crate::state::{Question, SavedWindow, Session, State, Window, WindowKind};
@@ -92,21 +92,34 @@ fn forget_tools(ctx: &mut Context<'_>) -> BTreeMap<TabId, TabId> {
     inspected
 }
 
-/// Closes a window. The page of a mini window may object; the tabs of the others stay.
+/// Closes a window. The page of a mini window may object; the tabs of the others stay. The last
+/// window takes every page along, and waits until they agree.
 pub(super) fn close(ctx: &mut Context<'_>, id: WindowId) {
     let Some(window) = ctx.state.window(id) else {
         return;
     };
-    let is_last = ctx.state.windows.len() == 1;
-    if is_last && ends_with_its_windows(ctx.state) && running_downloads(ctx.state) > 0 {
+    let mini_tab = window.mini_tab;
+    if ctx.state.windows.len() == 1 {
         ctx.window = id;
-        quit(ctx);
+        end_with_it(ctx);
         return;
     }
-    match window.mini_tab {
+    match mini_tab {
         // The window follows its page.
         Some(tab) => tabs::ask_to_close(ctx, tab, Farewell::Close),
         None => remove(ctx.state, id),
+    }
+}
+
+/// The current window is the last one, or was. Every page leaves with it, wherever it is.
+pub(super) fn end_with_it(ctx: &mut Context<'_>) {
+    let last = Some(ctx.window);
+    if !ends_with_its_windows(ctx.state) {
+        leave(ctx, End::LastWindow, last);
+    } else if running_downloads(ctx.state) > 0 {
+        quit(ctx);
+    } else {
+        leave(ctx, End::Browser, last);
     }
 }
 
@@ -115,11 +128,12 @@ pub(super) fn remove(state: &mut State, id: WindowId) {
     state.focus_order.retain(|other| *other != id);
 }
 
-/// Ends the browser, unless files are still coming and the user would rather wait.
+/// Ends the browser, unless files are still coming and the user would rather wait, or a page has
+/// something to lose.
 pub(super) fn quit(ctx: &mut Context<'_>) {
     let count = running_downloads(ctx.state);
     if count == 0 {
-        ctx.effect(Effect::Quit);
+        leave(ctx, End::Browser, None);
         return;
     }
     if ctx.window().is_none() {
@@ -130,7 +144,7 @@ pub(super) fn quit(ctx: &mut Context<'_>) {
 }
 
 /// On macOS an application outlives its windows; elsewhere nobody could reach it any more.
-pub(super) fn ends_with_its_windows(state: &State) -> bool {
+fn ends_with_its_windows(state: &State) -> bool {
     state.environment.platform != Platform::MacOs
 }
 

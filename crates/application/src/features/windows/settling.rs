@@ -1,7 +1,8 @@
 //! Puts order after an event, whichever feature handled it: windows show tabs that exist, live
 //! pages belong to somebody, and what depends on a tab leaves with it.
 
-use super::lifecycle::{self, ends_with_its_windows, first_space};
+use super::leaving;
+use super::lifecycle::{self, first_space};
 use super::succession::{Glimpse, succeed};
 use crate::core::{Context, storage_kind};
 use crate::features::{browsing, media, tabs};
@@ -30,16 +31,11 @@ impl Before {
     }
 
     pub(crate) fn settle(self, ctx: &mut Context<'_>) {
+        leaving::proceed(ctx);
         close_empty_windows(ctx.state);
         forget_private_tabs(ctx.state);
         if ctx.state.windows.is_empty() {
-            if !self.windows.is_empty() && ends_with_its_windows(ctx.state) {
-                lifecycle::quit(ctx);
-            }
-            if ctx.state.windows.is_empty() {
-                // Nothing may play or work behind the back of the user.
-                ctx.state.pages.clear();
-            }
+            self.follow_the_last_window(ctx);
         }
         let windows: Vec<_> = ctx.state.windows.keys().copied().collect();
         for id in windows {
@@ -54,6 +50,18 @@ impl Before {
             tabs::tell_all(ctx.state);
         }
         tabs::name_internal_pages(ctx);
+    }
+
+    /// The last window left by itself, with its page for instance: those of its tabs have to agree
+    /// too.
+    fn follow_the_last_window(&self, ctx: &mut Context<'_>) {
+        if !self.windows.is_empty() && ctx.state.leaving.is_none() {
+            lifecycle::end_with_it(ctx);
+        }
+        if ctx.state.windows.is_empty() && ctx.state.leaving.is_none() {
+            // Nothing may play or work behind the back of the user.
+            ctx.state.pages.clear();
+        }
     }
 
     /// The time a tab was last seen decides when it leaves the sidebar.
@@ -142,8 +150,10 @@ fn settle_window(ctx: &mut Context<'_>, id: WindowId, before: Option<&Glimpse>) 
     });
     let covering = window.covering_tab;
     ctx.state.windows.insert(id, window);
-    for tab in &panes {
-        tabs::load(ctx, *tab);
+    if leaving::lets_pages_load(ctx.state) {
+        for tab in &panes {
+            tabs::load(ctx, *tab);
+        }
     }
     let covers = |tab: TabId| {
         let live = ctx.state.page(tab);

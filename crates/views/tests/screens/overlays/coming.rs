@@ -10,7 +10,7 @@ use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::folders::FeedEditor;
 use solstice_application::features::media::MiniPlayerCommand;
 use solstice_application::features::permissions::SiteCommand;
-use solstice_application::features::prompts::PageQuestion;
+use solstice_application::features::prompts::{Departure, PageQuestion};
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::switcher::SwitcherCommand;
 use solstice_application::ports::engine::RequestId;
@@ -90,7 +90,7 @@ fn questions() -> [Visit; 2] {
     };
     let leaving = PageQuestion::LeavePage {
         request: RequestId(1),
-        closing: false,
+        departure: Departure::Elsewhere,
     };
     [
         Visit::asking("a question that can wait", permission),

@@ -9,7 +9,9 @@ mod answers;
 
 use solstice_application::Effect;
 use solstice_application::effect::SystemRequest;
-use solstice_application::features::prompts::{Answer, PageQuestion, Prompt, PromptCommand};
+use solstice_application::features::prompts::{
+    Answer, Departure, PageQuestion, Prompt, PromptCommand,
+};
 use solstice_application::ports::engine::{
     CertificateSummary, DialogKind, EngineEvent, EngineRequest, FileChoice, RequestId, Secret,
 };
@@ -100,6 +102,21 @@ fn a_question_is_answered_once() {
     };
     assert_eq!(engine_requests(&mut browser), [accepted]);
     assert!(browser.state().prompts.is_empty());
+}
+
+#[test]
+fn leaving_a_page_is_decided_before_what_else_it_asks() {
+    let (mut browser, tab) = on_page();
+    browser.report(authentication(1, tab));
+    browser.report(leave(2, tab));
+    let decision = pending(&browser, tab).question;
+    assert!(matches!(decision, PageQuestion::LeavePage { .. }));
+    answer(&mut browser, tab, Answer::Refuse);
+    let rest = pending(&browser, tab).question;
+    assert!(
+        matches!(rest, PageQuestion::Authentication { .. }),
+        "{rest:?}"
+    );
 }
 
 #[test]
@@ -251,8 +268,8 @@ fn a_tab_that_objects_to_being_closed_comes_to_the_front() {
     assert_eq!(browser.active_tab(), Some(tab));
     let question = pending(&browser, tab).question;
     let request = RequestId(1);
-    let closing = true;
-    assert_eq!(question, PageQuestion::LeavePage { request, closing });
+    let departure = Departure::Tab;
+    assert_eq!(question, PageQuestion::LeavePage { request, departure });
 }
 
 #[test]

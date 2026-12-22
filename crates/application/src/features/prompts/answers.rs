@@ -1,10 +1,10 @@
 //! What each answer does. Refusing is always possible, and always tells the engine.
 
 use super::memory::TrustedCertificate;
-use super::{Answer, PageQuestion, PromptCommand};
+use super::{Answer, Departure, PageQuestion, PromptCommand};
 use crate::core::Context;
 use crate::effect::SystemRequest;
-use crate::features::{downloads, passwords, permissions, tabs};
+use crate::features::{downloads, passwords, permissions, tabs, windows};
 use crate::ports::engine::{CertificateSummary, DialogKind, EngineRequest, RequestId};
 use solstice_domain::ids::TabId;
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
@@ -43,12 +43,8 @@ pub(super) fn give(ctx: &mut Context<'_>, tab: TabId, question: PageQuestion, an
                 trust(ctx, tab, &url, certificate.as_ref());
             }
         }
-        PageQuestion::LeavePage { request, .. } => {
-            let leave = agreed;
-            ctx.engine(EngineRequest::AnswerLeavePage { request, leave });
-            if !leave {
-                tabs::keep(ctx, tab);
-            }
+        PageQuestion::LeavePage { request, departure } => {
+            leave_page(ctx, tab, request, departure, agreed);
         }
         PageQuestion::Dialog {
             request,
@@ -73,6 +69,30 @@ pub(super) fn give(ctx: &mut Context<'_>, tab: TabId, question: PageQuestion, an
             downloads::accept(ctx, download);
         }
         PageQuestion::DangerousDownload { download, .. } => downloads::refuse(ctx, download),
+    }
+}
+
+fn leave_page(
+    ctx: &mut Context<'_>,
+    tab: TabId,
+    request: RequestId,
+    departure: Departure,
+    leave: bool,
+) {
+    match departure {
+        Departure::Window | Departure::Browser if leave => windows::give_up(ctx, tab, request),
+        _ => {
+            ctx.engine(EngineRequest::AnswerLeavePage { request, leave });
+            if leave {
+                windows::go_on(ctx);
+            } else {
+                tabs::keep(ctx, tab);
+            }
+        }
+    }
+    // A question also loses its object when its page is gone, which is no reason to stay.
+    if !leave && departure != Departure::Elsewhere && ctx.state.page(tab).is_some() {
+        windows::stay(ctx);
     }
 }
 

@@ -63,8 +63,8 @@ pub(crate) fn view(view: &View<'_>, prompt: &Prompt) -> Element {
             };
             certificate::view(view, prompt, &doubt)
         }
-        PageQuestion::LeavePage { closing, .. } => {
-            choices::leave(view, prompt, &of_tab(), *closing)
+        PageQuestion::LeavePage { departure, .. } => {
+            choices::leave(view, prompt, &of_tab(), *departure)
         }
         PageQuestion::Dialog {
             kind,

@@ -108,6 +108,7 @@ proptest! {
         let mut world = World::new(platform, front);
         for (deed, pick) in &story {
             (deed.run)(&mut world, *pick);
+            world.listen();
         }
         let Some(window) = world.window() else {
             return Ok(());

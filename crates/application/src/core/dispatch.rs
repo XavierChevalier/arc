@@ -157,7 +157,11 @@ fn system(ctx: &mut Context<'_>, fact: SystemEvent) {
         SystemEvent::FilesChosen { ask, paths } => reply(ctx, ask, Reply::Files(paths)),
         SystemEvent::Fetched { ask, result } => reply(ctx, ask, Reply::Fetched(result)),
         SystemEvent::NotificationClicked(ask) => reply(ctx, ask, Reply::NotificationClicked),
-        SystemEvent::AddressesReceived(addresses) => routing::receive(ctx, addresses),
+        SystemEvent::AddressesReceived(addresses) => {
+            // Whoever sends something to the browser needs it: this is no time to end.
+            windows::stay(ctx);
+            routing::receive(ctx, addresses);
+        }
         SystemEvent::PreferencesChanged(preferences) => ctx.state.system = preferences,
         SystemEvent::DefaultBrowserChecked(answer) => settings::on_default_browser(ctx, answer),
         SystemEvent::MenuChosen(id) => {
