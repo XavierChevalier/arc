@@ -66,6 +66,7 @@ fn named_key(name: NamedKey) -> Key {
         NamedKey::End => Key::End,
         NamedKey::PageUp => Key::PageUp,
         NamedKey::PageDown => Key::PageDown,
+        NamedKey::ContextMenu => Key::ContextMenu,
         other => function_key(other).map_or(Key::Other, Key::Function),
     }
 }
@@ -126,7 +127,7 @@ fn shortcut_key(key: &Key) -> Option<shortcuts::Key> {
         Key::PageUp => shortcuts::Key::PageUp,
         Key::PageDown => shortcuts::Key::PageDown,
         Key::Function(number) => shortcuts::Key::Function(*number),
-        Key::Insert | Key::Other => return None,
+        Key::Insert | Key::ContextMenu | Key::Other => return None,
     })
 }
 
