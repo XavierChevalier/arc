@@ -41,7 +41,7 @@ fn is_inside(inner: Rect, outer: Rect) -> bool {
 fn furnished_windows() -> Vec<Browser> {
     let (mut panes, tabs) = two_panes();
     on_page(&mut panes, tabs[0], |page| {
-        page.find = Some(FindState::default())
+        page.find = Some(FindState::default());
     });
     let (mut mini, tab) = reading();
     on_window(&mut mini, |window| {
