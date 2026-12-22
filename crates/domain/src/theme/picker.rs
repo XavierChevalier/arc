@@ -189,6 +189,28 @@ mod tests {
         }
     }
 
+    /// By how much the rim moves between two hues that a screen does not tell apart. Nothing nearly
+    /// everywhere, but close to pure blue half a degree is worth a fifth of the wheel.
+    fn steepness(lightness: f32, hue: f32) -> f32 {
+        let rims = [-0.5, 0.0, 0.5].map(|turn| max_chroma(lightness, hue + turn));
+        let [least, most] = [f32::min, f32::max].map(|pick| rims.into_iter().reduce(pick).unwrap());
+        1.0 - least / most
+    }
+
+    #[test]
+    fn the_rim_is_only_steep_next_to_pure_blue() {
+        let steep = |hue: f32| (40..85).any(|it| steepness(it as f32 / 100.0, hue) > 0.05);
+        let hues: Vec<f32> = (0_u16..360)
+            .map(f32::from)
+            .filter(|hue| steep(*hue))
+            .collect();
+        assert!(hues.contains(&264.0), "{hues:?}");
+        assert!(
+            hues.iter().all(|hue| (258.0..266.0).contains(hue)),
+            "{hues:?}"
+        );
+    }
+
     proptest! {
         #[test]
         fn a_color_is_found_again_from_its_place_on_the_wheel(color in any_color()) {
@@ -204,7 +226,8 @@ mod tests {
             let place = WheelPosition::new(radius * angle.cos(), radius * angle.sin());
             let found = WheelPosition::of(place.color(lightness));
             let distance = (place.x - found.x).hypot(place.y - found.y);
-            prop_assert!(distance < 0.08, "{place:?} became {found:?}");
+            let allowed = 0.08 + steepness(lightness, angle.to_degrees());
+            prop_assert!(distance < allowed, "{place:?} became {found:?}");
         }
 
         #[test]
