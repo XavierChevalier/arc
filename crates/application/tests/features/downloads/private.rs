@@ -39,6 +39,18 @@ fn a_transfer_stops_with_the_window() {
 }
 
 #[test]
+fn a_file_without_a_place_yet_is_given_up_with_the_window() {
+    let mut browser = Browser::new();
+    browser.send(WindowCommand::NewPrivate);
+    let tab = browser.open("https://files.example/");
+    offer(&mut browser, FILE, tab, "gift.pdf", "application/pdf");
+    browser.take_effects();
+    browser.send(WindowCommand::Close);
+    let requests = engine_requests(&mut browser);
+    assert!(requests.contains(&EngineRequest::CancelDownload(FILE)));
+}
+
+#[test]
 fn a_notification_does_not_name_the_file() {
     let (mut browser, _) = receiving();
     leave_the_browser(&mut browser);

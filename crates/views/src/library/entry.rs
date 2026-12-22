@@ -44,7 +44,7 @@ pub(super) fn row_of(
         .key("page")
         .role(Role::Link)
         .label(entry.title.clone())
-        .description(entry.site.clone())
+        .description(format!("{}, {}", entry.site, entry.time))
         .fill_space()
         .full_height()
         .gap(10.0)
@@ -66,6 +66,7 @@ pub(super) fn row_of(
     );
     row()
         .role(Role::ListItem)
+        .label(entry.title.clone())
         .hover_group()
         .height(HEIGHT)
         .radius(9.0)

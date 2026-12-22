@@ -9,7 +9,7 @@ mod clearing;
 mod downloads;
 mod engine_form;
 mod general;
-mod import;
+pub(crate) mod import;
 mod links;
 mod order;
 mod parts;
@@ -23,6 +23,8 @@ mod sections;
 mod shortcuts;
 mod sketch;
 mod spaces;
+
+pub(crate) use parts::change;
 
 use crate::Element;
 use crate::library::parts::pane_width;
@@ -60,4 +62,9 @@ pub(crate) fn view(view: &View<'_>, section: SettingsSection) -> Element {
         .fill(view.tokens().colors.panel)
         .child(sections::view(view, section, is_narrow))
         .child(content)
+}
+
+/// What sites may learn. The welcome page asks too.
+pub(crate) fn protections(view: &View<'_>) -> Element {
+    privacy::on_sites(view).element(view)
 }

@@ -32,16 +32,22 @@ pub enum PasswordCommand {
     Search(String),
     Unlock(Secret),
     Lock,
+    /// Opens the form to choose a passphrase.
+    ChoosePassphrase,
     SetPassphrase(Secret),
-    /// What the passphrase becomes while the user types it. Opens the form if needed.
-    TypePassphrase(Secret),
+    /// Whether the passphrase can be read while it is typed.
     ShowPassphrase(bool),
     CancelPassphrase,
+    /// Asks the vault for news: the keychain of the system may answer by now.
+    TryAgain,
     /// Shows one password; hides the others.
     Reveal(CredentialId),
     Hide,
     Copy(CredentialId),
+    /// Asks for confirmation.
     Delete(CredentialId),
+    /// The user confirmed.
+    DeleteAnyway(CredentialId),
     /// Fills the login form of a page.
     Fill {
         tab: TabId,
@@ -71,10 +77,7 @@ pub struct Vault {
     /// A passphrase opens the vault, rather than the keychain of the system: it can be locked.
     pub has_passphrase: bool,
     pub recipe: PasswordRecipe,
-    /// Being typed.
-    pub passphrase: Option<PassphraseForm>,
-    /// The last passphrase was wrong or too short.
-    pub problem: Option<PassphraseProblem>,
+    pub passphrase: PassphraseForm,
     /// Pages with a login form on screen.
     pub(crate) login_forms: BTreeSet<TabId>,
     /// When the passwords on screen hide by themselves.
@@ -94,8 +97,7 @@ impl Default for Vault {
             credentials: Vec::new(),
             revealed: None,
             recipe: PasswordRecipe::default(),
-            passphrase: None,
-            problem: None,
+            passphrase: PassphraseForm::default(),
             generated: None,
             has_passphrase: false,
             login_forms: BTreeSet::new(),
@@ -125,25 +127,27 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
     match command {
         C::Search(query) => vault.query = query,
         C::Unlock(passphrase) => {
-            vault.problem = None;
+            vault.passphrase.problem = None;
             ctx.effect(Effect::Vault(VaultRequest::Unlock(passphrase)));
         }
         C::Lock => {
             vault.hide();
             ctx.effect(Effect::Vault(VaultRequest::Lock));
         }
+        C::ChoosePassphrase => vault.choose_passphrase(),
         C::SetPassphrase(passphrase) => {
-            vault.problem = None;
+            vault.passphrase.problem = None;
             vault.changes_passphrase = true;
             ctx.effect(Effect::Vault(VaultRequest::SetPassphrase(passphrase)));
         }
-        C::TypePassphrase(text) => vault.type_passphrase(text),
-        C::ShowPassphrase(is_visible) => vault.show_passphrase(is_visible),
+        C::ShowPassphrase(is_readable) => vault.passphrase.is_readable = is_readable,
         C::CancelPassphrase => vault.forget_passphrase(),
+        C::TryAgain => ctx.effect(Effect::Vault(VaultRequest::Refresh)),
         C::Reveal(id) => showing::ask(ctx, id, Purpose::ShowPassword(id)),
         C::Hide => vault.hide(),
         C::Copy(id) => showing::ask(ctx, id, Purpose::CopyPassword(id)),
-        C::Delete(id) => ctx.effect(Effect::Vault(VaultRequest::Delete(id))),
+        C::Delete(id) => ask_to_delete(ctx, id),
+        C::DeleteAnyway(id) => ctx.effect(Effect::Vault(VaultRequest::Delete(id))),
         C::Fill { tab, credential } => forms::fill(ctx, tab, credential),
         C::Generate => showing::generate(ctx, true),
         C::ChangeRecipe(recipe) => showing::change_recipe(ctx, recipe),
@@ -157,6 +161,15 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
         }
         C::Reset => ctx.confirm(Question::ResetPasswords, C::ResetAnyway),
         C::ResetAnyway => ctx.effect(Effect::Vault(VaultRequest::Reset)),
+    }
+}
+
+fn ask_to_delete(ctx: &mut Context<'_>, id: CredentialId) {
+    let mut known = ctx.state.vault.credentials.iter();
+    if let Some(credential) = known.find(|known| known.id == id) {
+        let origin = credential.origin.clone();
+        let agreed = PasswordCommand::DeleteAnyway(id);
+        ctx.confirm(Question::DeletePassword { origin }, agreed);
     }
 }
 
@@ -174,6 +187,7 @@ pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
             in_page: false,
             ..
         }
+        | EngineEvent::LoadFailed { tab, .. }
         | EngineEvent::Crashed { tab }
         | EngineEvent::Closed { tab } => {
             ctx.state.vault.login_forms.remove(tab);
@@ -247,10 +261,11 @@ pub(crate) fn refused(ctx: &mut Context<'_>, error: &VaultError) {
     vault.forget_sent();
     match error {
         VaultError::WrongPassphrase => {
-            vault.forget_passphrase();
-            vault.problem = Some(PassphraseProblem::Wrong);
+            vault.passphrase.problem = Some(PassphraseProblem::Wrong);
         }
-        VaultError::WeakPassphrase => vault.problem = Some(PassphraseProblem::TooShort),
+        VaultError::WeakPassphrase => {
+            vault.passphrase.problem = Some(PassphraseProblem::TooShort);
+        }
         VaultError::Locked => is_locked(ctx),
         // The list was out of date: the vault sends the right one.
         VaultError::NotFound => ctx.effect(Effect::Vault(VaultRequest::Refresh)),

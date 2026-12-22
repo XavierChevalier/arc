@@ -30,7 +30,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     )
 }
 
-fn on_sites(view: &View<'_>) -> Group {
+pub(super) fn on_sites(view: &View<'_>) -> Group {
     let words = view.words;
     let settings = &view.state.settings;
     Group::new(words.settings_on_sites())

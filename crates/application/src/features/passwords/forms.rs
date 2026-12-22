@@ -6,9 +6,10 @@ use crate::core::Context;
 use crate::effect::{Effect, VaultRequest};
 use crate::ports::engine::{EngineRequest, Secret, StorageKind};
 use crate::ports::storage::VaultState;
-use crate::state::State;
+use crate::state::{LivePage, State};
 use solstice_domain::credentials::{self, CredentialMatch, CredentialSummary};
 use solstice_domain::ids::{CredentialId, ProfileId, TabId};
+use solstice_domain::page::ConnectionSecurity;
 use solstice_domain::web_address::origin_of;
 
 /// What the vault knows for the login form of a page, best first. Private windows know nothing.
@@ -48,6 +49,11 @@ pub(super) fn fill_waiting(ctx: &mut Context<'_>) {
 fn fill_by_itself(ctx: &mut Context<'_>, tab: TabId) {
     let state = &*ctx.state;
     if state.vault.state != VaultState::Ready {
+        return;
+    }
+    // Whoever stands between the user and the site could be the one who gets the password.
+    let is_doubtful = |live: &LivePage| live.page.security == ConnectionSecurity::Broken;
+    if state.page(tab).is_none_or(is_doubtful) {
         return;
     }
     let page = regular_profile(state, tab).zip(state.address(tab));
@@ -92,7 +98,8 @@ pub(super) fn give(
         .state
         .page(tab)
         .and_then(|page| origin_of(&page.page.url));
-    if shown.as_deref() != Some(origin) {
+    let is_same_page = shown.as_deref() == Some(origin);
+    if !is_same_page || regular_profile(ctx.state, tab) != Some(credential.profile) {
         return;
     }
     ctx.engine(EngineRequest::FillCredentials {

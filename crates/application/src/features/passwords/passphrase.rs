@@ -1,14 +1,7 @@
-//! The passphrase of the vault, while the user types it.
+//! The place where the user types a passphrase. The words themselves stay in the interface until
+//! they are sent: the state never holds them.
 
 use super::Vault;
-use crate::ports::engine::Secret;
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PassphraseForm {
-    pub text: Secret,
-    /// The user wants to read what was typed.
-    pub is_visible: bool,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PassphraseProblem {
@@ -16,21 +9,32 @@ pub enum PassphraseProblem {
     TooShort,
 }
 
-impl Vault {
-    pub(super) fn type_passphrase(&mut self, text: Secret) {
-        self.problem = None;
-        let is_visible = self.passphrase.as_ref().is_some_and(|form| form.is_visible);
-        self.passphrase = Some(PassphraseForm { text, is_visible });
-    }
+/// How the form is used. It is always there while the vault is locked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PassphraseForm {
+    /// The user is choosing a new passphrase.
+    pub is_choosing: bool,
+    /// The user wants to read what is typed.
+    pub is_readable: bool,
+    /// Why the last one was refused.
+    pub problem: Option<PassphraseProblem>,
+}
 
-    pub(super) fn show_passphrase(&mut self, is_visible: bool) {
-        if let Some(form) = &mut self.passphrase {
-            form.is_visible = is_visible;
-        }
+impl PassphraseForm {
+    pub(super) fn is_untouched(self) -> bool {
+        self == Self::default()
+    }
+}
+
+impl Vault {
+    pub(super) fn choose_passphrase(&mut self) {
+        self.passphrase = PassphraseForm {
+            is_choosing: true,
+            ..PassphraseForm::default()
+        };
     }
 
     pub(super) fn forget_passphrase(&mut self) {
-        self.passphrase = None;
-        self.problem = None;
+        self.passphrase = PassphraseForm::default();
     }
 }

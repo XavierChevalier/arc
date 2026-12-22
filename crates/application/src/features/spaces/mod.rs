@@ -36,6 +36,11 @@ pub enum SpaceCommand {
         space: SpaceId,
         name: String,
     },
+    /// Changes its colours at once, without the editor.
+    Paint {
+        space: SpaceId,
+        theme: SpaceTheme,
+    },
     Move {
         space: SpaceId,
         index: usize,
@@ -94,6 +99,14 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: SpaceCommand) {
         SpaceCommand::SaveDraft => editor::save(ctx),
         SpaceCommand::CancelDraft => editor::cancel(ctx),
         SpaceCommand::Rename { space, name } => rename(ctx, space, name),
+        SpaceCommand::Paint { space, theme } => {
+            let update = SpaceUpdate {
+                theme: Some(theme),
+                ..SpaceUpdate::default()
+            };
+            // Painting a space that just left changes nothing.
+            let _ = ctx.state.workspace.update_space(space, update);
+        }
         SpaceCommand::Move { space, index } => {
             // Moving a space that just left changes nothing.
             let _ = ctx.state.workspace.move_space(space, index);

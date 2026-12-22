@@ -183,3 +183,17 @@ fn live_pages_load_again_when_their_space_changes_profile() {
     let page = browser.engine().page(hidden).unwrap();
     assert_eq!((page.zoom, page.muted), (1.5, true));
 }
+
+#[test]
+fn a_space_can_be_painted_without_its_editor() {
+    let mut browser = Browser::new();
+    let space = browser.window().space;
+    let theme = PRESETS[6].theme();
+    let paint = SpaceCommand::Paint {
+        space,
+        theme: theme.clone(),
+    };
+    browser.send(paint);
+    assert_eq!(current(&browser).theme, theme);
+    assert_eq!(browser.window().overlay, None);
+}

@@ -17,10 +17,11 @@ use solstice_application::event::StorageEvent;
 use solstice_application::features::import::{
     ImportCommand, ImportProblem, ImportSource, WelcomeCommand, WelcomeStep,
 };
+use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::toasts::Message;
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::internal_page::InternalPage;
+use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::ports::system::{AskId, FileDialogKind, SystemEvent};
 use solstice_application::state::Window;
 use solstice_application::{Documents, Effect};

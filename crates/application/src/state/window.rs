@@ -98,6 +98,9 @@ pub enum Question {
     OpenDangerousFile {
         file_name: String,
     },
+    DeletePassword {
+        origin: String,
+    },
     ResetPasswords,
     /// Some files are still coming.
     QuitDuringDownloads {

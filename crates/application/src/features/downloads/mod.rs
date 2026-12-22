@@ -39,6 +39,8 @@ pub enum DownloadCommand {
 #[derive(Clone, Debug)]
 pub struct Transfer {
     pub tab: Option<TabId>,
+    /// The address of the file. The tab may show another site by the time the user hears of it.
+    pub source: String,
     pub danger: Option<Danger>,
     pub(crate) meter: TransferMeter,
 }

@@ -185,6 +185,8 @@ fn item(tokens: &Tokens, words: Words, file: &Row) -> Element {
     row()
         .key(("download", file.id.0))
         .role(Role::ListItem)
+        .label(file.name.clone())
+        .description(file.details.clone())
         .hover_group()
         .full_height()
         .gap(2.0)

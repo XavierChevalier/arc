@@ -1,6 +1,7 @@
 //! "Are you sure?"
 
 use crate::Element;
+use crate::library::parts::origin_name;
 use crate::prompts::page_text;
 use crate::stage::lettering;
 use crate::view::View;
@@ -84,6 +85,11 @@ fn asked(words: Words, question: &Question) -> Asked {
             words.confirm_open_file(&page_text::plain_line(file_name, 200)),
             words.confirm_open_file_hint(),
             words.confirm_open_file_action(),
+        ),
+        Question::DeletePassword { origin } => (
+            words.vault_confirm_delete(&page_text::plain_line(&origin_name(origin), 80)),
+            words.vault_confirm_delete_note(),
+            words.vault_confirm_delete_action(),
         ),
         Question::ResetPasswords => (
             words.confirm_reset_passwords(),

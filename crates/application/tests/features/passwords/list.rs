@@ -3,7 +3,7 @@
 use super::*;
 use solstice_application::command::Command;
 use solstice_application::effect::SystemRequest;
-use solstice_application::features::passwords::PassphraseProblem;
+use solstice_application::features::passwords::{PassphraseForm, PassphraseProblem};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::Message;
 use solstice_application::ports::storage::{RandomBytes, VaultError};
@@ -172,10 +172,10 @@ fn a_wrong_passphrase_is_explained_until_the_right_one() {
     let requests = vault_requests(&mut browser);
     assert_eq!(requests, [VaultRequest::Unlock(passphrase)]);
     browser.storage(StorageEvent::VaultRefused(VaultError::WrongPassphrase));
-    let problem = browser.state().vault.problem;
+    let problem = browser.state().vault.passphrase.problem;
     assert_eq!(problem, Some(PassphraseProblem::Wrong));
     vault_is(&mut browser, VaultState::Ready, known);
-    assert_eq!(browser.state().vault.problem, None);
+    assert_eq!(browser.state().vault.passphrase.problem, None);
 }
 
 #[test]
@@ -198,7 +198,7 @@ fn only_a_vault_with_a_passphrase_can_be_locked() {
     let requests = vault_requests(&mut browser);
     assert_eq!(requests, [VaultRequest::SetPassphrase(short)]);
     browser.storage(StorageEvent::VaultRefused(VaultError::WeakPassphrase));
-    let problem = browser.state().vault.problem;
+    let problem = browser.state().vault.passphrase.problem;
     assert_eq!(problem, Some(PassphraseProblem::TooShort));
     vault_is(&mut browser, VaultState::Ready, Vec::new());
     assert!(!browser.state().vault.has_passphrase);
@@ -222,13 +222,27 @@ fn erasing_everything_takes_a_confirmation() {
 }
 
 #[test]
+fn deleting_a_password_takes_a_confirmation() {
+    let mut browser = list();
+    browser.send(PasswordCommand::Delete(ADA));
+    assert_eq!(vault_requests(&mut browser), []);
+    let Some(Overlay::Confirm(confirmation)) = &browser.window().overlay else {
+        panic!("a confirmation");
+    };
+    let origin = BANK.to_owned();
+    assert_eq!(confirmation.question, Question::DeletePassword { origin });
+    browser.send(Command::Confirm(true));
+    assert_eq!(vault_requests(&mut browser), [VaultRequest::Delete(ADA)]);
+}
+
+#[test]
 fn a_deleted_password_leaves_the_screen_with_its_row() {
     let mut browser = list();
     browser.send(PasswordCommand::Reveal(ADA));
     vault_gives(&mut browser);
     browser.take_effects();
     browser.send(PasswordCommand::Delete(ADA));
-    assert_eq!(vault_requests(&mut browser), [VaultRequest::Delete(ADA)]);
+    browser.send(Command::Confirm(true));
     vault_is(&mut browser, VaultState::Ready, Vec::new());
     assert_eq!(shown(&browser), None);
 }
@@ -241,29 +255,30 @@ fn a_list_out_of_date_is_asked_again() {
 }
 
 #[test]
-fn a_passphrase_being_typed_goes_away_once_the_vault_has_it() {
+fn the_form_of_a_new_passphrase_closes_once_the_vault_has_it() {
     let mut browser = list();
     let known = browser.state().vault.credentials.clone();
-    let typed = |browser: &Browser| browser.state().vault.passphrase.clone();
-    let passphrase = Secret::new("sunrise over the lake");
-    browser.send(PasswordCommand::TypePassphrase(passphrase.clone()));
+    let form = |browser: &Browser| browser.state().vault.passphrase;
+    browser.send(PasswordCommand::ChoosePassphrase);
     browser.send(PasswordCommand::ShowPassphrase(true));
-    browser.send(PasswordCommand::TypePassphrase(Secret::new("too short")));
-    browser.send(PasswordCommand::SetPassphrase(Secret::new("too short")));
+    browser.send(PasswordCommand::SetPassphrase(Secret::new("short")));
     browser.storage(StorageEvent::VaultRefused(VaultError::WeakPassphrase));
-    let form = typed(&browser).unwrap();
-    assert!(form.is_visible, "it can be corrected");
-    assert_eq!(form.text, Secret::new("too short"));
-    browser.send(PasswordCommand::TypePassphrase(passphrase.clone()));
-    assert_eq!(browser.state().vault.problem, None);
+    let refused = PassphraseForm {
+        is_choosing: true,
+        is_readable: true,
+        problem: Some(PassphraseProblem::TooShort),
+    };
+    assert_eq!(form(&browser), refused, "it can be corrected");
+    let passphrase = Secret::new("sunrise over the lake");
     browser.send(PasswordCommand::SetPassphrase(passphrase));
+    assert_eq!(form(&browser).problem, None);
     vault_is(&mut browser, VaultState::Ready, known);
-    assert_eq!(typed(&browser), None);
+    assert_eq!(form(&browser), PassphraseForm::default());
     assert!(browser.state().vault.has_passphrase);
 }
 
 #[test]
-fn a_passphrase_being_typed_does_not_outlive_its_page() {
+fn the_form_of_a_new_passphrase_does_not_outlive_its_page() {
     for leave in [
         |browser: &mut Browser| browser.send(PasswordCommand::CancelPassphrase),
         |browser: &mut Browser| {
@@ -271,8 +286,18 @@ fn a_passphrase_being_typed_does_not_outlive_its_page() {
         },
     ] {
         let mut browser = list();
-        browser.send(PasswordCommand::TypePassphrase(Secret::new("sunrise")));
+        browser.send(PasswordCommand::ChoosePassphrase);
+        assert!(browser.state().vault.passphrase.is_choosing);
         leave(&mut browser);
-        assert_eq!(browser.state().vault.passphrase, None);
+        assert!(!browser.state().vault.passphrase.is_choosing);
     }
+}
+
+#[test]
+fn a_keychain_that_was_silent_can_be_asked_again() {
+    let mut browser = list();
+    vault_is(&mut browser, VaultState::NoKeychain, Vec::new());
+    browser.take_effects();
+    browser.send(PasswordCommand::TryAgain);
+    assert_eq!(vault_requests(&mut browser), [VaultRequest::Refresh]);
 }
