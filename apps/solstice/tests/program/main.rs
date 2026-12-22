@@ -14,6 +14,8 @@ mod display;
 
 use display::Display;
 use solstice_app::launch::Data;
+use solstice_application::ports::storage::{DocumentKey, Documents as _};
+use solstice_domain::settings::{ExternalLinkTarget, Settings};
 use solstice_storage::Directories;
 use solstice_testkit::web_server::{Site, WebServer};
 use std::path::Path;
@@ -53,6 +55,9 @@ impl Running {
             .arg(address)
             .env("DISPLAY", display.name())
             .env_remove("WAYLAND_DISPLAY")
+            // Nobody listens there: the test speaks to this machine only.
+            .env("https_proxy", "http://127.0.0.1:1")
+            .env("HTTPS_PROXY", "http://127.0.0.1:1")
             .stdin(Stdio::null());
         Self(command.spawn().expect("the program"))
     }
@@ -79,6 +84,17 @@ impl Drop for Running {
     }
 }
 
+/// Links given by other programs become tabs, as the user chose.
+fn choose_tabs(directories: &Directories) {
+    let data = Data::load(directories).expect("a usable directory");
+    let settings = Settings {
+        external_links: ExternalLinkTarget::ActiveSpace,
+        ..Settings::default()
+    };
+    data.documents.save(DocumentKey::Settings, settings);
+    assert!(data.documents.flush().is_empty());
+}
+
 #[test]
 fn the_program_says_its_version_without_starting() {
     let answer = Command::new(PROGRAM).arg("--version").output();
@@ -99,6 +115,8 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
     let site = Site::new().page("/first", sheet).page("/second", "<title>Second</title>");
     let server = WebServer::start(site).expect("a free port");
     let directory = tempfile::tempdir().expect("a directory");
+    let directories = Directories::rooted_at(directory.path());
+    choose_tabs(&directories);
     let first = server.url("/first");
     let mut browser = Running::start(directory.path(), &display, &first);
 
@@ -112,11 +130,10 @@ fn a_page_is_on_screen_then_everything_is_saved_when_the_session_ends() {
     wait("the second page", || {
         (!server.requests_for("/second").is_empty()).then_some(())
     });
-    // Pages arrive in the session with their title.
     browser.ask_to_leave();
     assert!(browser.end().success());
 
-    let saved = Data::load(&Directories::rooted_at(directory.path())).expect("sane files");
+    let saved = Data::load(&directories).expect("sane files");
     assert!(!saved.recovered);
     let workspace = saved.saved.workspace.expect("a saved workspace");
     for address in [first, second] {
