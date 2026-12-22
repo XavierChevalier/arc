@@ -56,11 +56,15 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
     let is_first = documents.workspace.is_none();
     let language = Language::choose(documents.settings.language, &boot.system.locale);
     let mut workspace = Tracked::new(documents.workspace.unwrap_or_else(|| {
-        Workspace::new_default(
-            &mut ids,
+        // Numbered as at the first launch: when the workspace was lost, the passwords, the history
+        // and the cookies of its first profile are found again.
+        let workspace = Workspace::new_default(
+            &mut IdSequence::default(),
             &words.text(language, &Text::DefaultProfile),
             &words.text(language, &Text::DefaultSpace),
-        )
+        );
+        workspace.reserve_ids(&mut ids);
+        workspace
     }));
     if is_first {
         // Counts as a change, so that it gets written.
