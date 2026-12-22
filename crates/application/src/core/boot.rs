@@ -87,6 +87,7 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
         ),
         notes: TrackedMap::new(documents.notes.into_iter().map(|note| (note.id, note))),
         private: None,
+        private_exceptions: Vec::new(),
         pages: BTreeMap::new(),
         windows: BTreeMap::new(),
         focus_order: Vec::new(),

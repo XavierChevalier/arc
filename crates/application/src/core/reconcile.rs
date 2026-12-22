@@ -102,7 +102,7 @@ impl Mirror {
         let mut requests = Vec::new();
         let policy = NetworkPolicy {
             block_trackers: state.settings.block_trackers,
-            tracker_exceptions: state.settings.tracker_exceptions.clone(),
+            tracker_exceptions: state.tracker_exceptions().cloned().collect(),
             block_third_party_cookies: state.settings.block_third_party_cookies,
             global_privacy_control: state.settings.global_privacy_control,
         };

@@ -9,6 +9,7 @@ use solstice_application::features::find::FindCommand;
 use solstice_application::features::folders::FolderCommand;
 use solstice_application::features::library::LibraryCommand;
 use solstice_application::features::media::MiniPlayerCommand;
+use solstice_application::features::permissions::SiteCommand;
 use solstice_application::features::preview::PreviewCommand;
 use solstice_application::features::prompts::{Answer, PromptCommand};
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
@@ -22,6 +23,7 @@ use solstice_domain::geometry::{Point, Rect};
 use solstice_domain::ids::{PromptId, TabId};
 use solstice_domain::page::Disposition;
 use solstice_domain::shortcuts::catalogue;
+use solstice_domain::web_address::host_of;
 use solstice_domain::workspace::{ArchiveAfter, Destination, FolderContent, SplitSide};
 
 pub(super) const DISPOSITIONS: [Disposition; 7] = [
@@ -174,6 +176,11 @@ deeds! {
     "restore" => |w, p| LibraryCommand::Restore(archived(w, p));
     "forget an archived tab" => |w, p| LibraryCommand::RemoveArchived(archived(w, p));
     "clear the archive" => |w, _p| LibraryCommand::ClearArchive;
+    "lift the protection" => |w, p| SiteCommand::SetProtection {
+        host: host_of(&w.address(p)).unwrap_or_default(),
+        on: p.1 % 2 == 0,
+    };
+    "type" => |w, p| CommandBarCommand::SetText(w.address(p));
     "submit" => |w, p| CommandBarCommand::Submit {
         index: None,
         disposition: DISPOSITIONS[p.1 % DISPOSITIONS.len()],

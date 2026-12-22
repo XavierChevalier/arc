@@ -156,7 +156,7 @@ fn protection(view: &View<'_>, site: &Site) -> Option<Element> {
     let host = without_www(site.host.as_deref()?).to_owned();
     let words = view.words;
     let settings = &view.state.settings;
-    let excepted = settings.tracker_exceptions.iter().any(|exception| {
+    let excepted = view.state.tracker_exceptions().any(|exception| {
         let rest = host.strip_suffix(exception.as_str());
         rest.is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
     });

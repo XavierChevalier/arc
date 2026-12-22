@@ -1,10 +1,11 @@
 //! What sites are allowed to do, and the panel about the site on screen.
 
 use crate::core::Context;
-use crate::effect::SystemRequest;
+use crate::effect::{Effect, SystemRequest};
 use crate::features::toasts::Message;
 use crate::ports::engine::{EngineRequest, StorageKind};
-use crate::state::{Overlay, State};
+use crate::ports::storage::DocumentKey;
+use crate::state::{Overlay, State, WindowKind};
 use solstice_domain::ids::{ProfileId, TabId};
 use solstice_domain::permissions::{
     Grants, PermissionDecision, PermissionGrant, PermissionKind, PermissionOutcome,
@@ -113,12 +114,14 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: SiteCommand) {
                 }
                 None => {
                     ctx.state.grants.reset(profile, &origin, permission);
+                    ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
                 }
             }
         }
         SiteCommand::ResetPermissions(origin) => {
             if let Some(profile) = current_profile(ctx) {
                 ctx.state.grants.reset_origin(profile, &origin);
+                ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
             }
         }
         SiteCommand::SetProtection { host, on } => set_protection(ctx, &host, on),
@@ -150,26 +153,33 @@ fn toggle_panel(ctx: &mut Context<'_>) {
 
 fn set_protection(ctx: &mut Context<'_>, host: &str, on: bool) {
     let host = host.trim_matches('.').to_lowercase();
-    if host.is_empty() || covered(&ctx.state.settings.tracker_exceptions, &host) != on {
+    let mut exceptions = ctx.state.tracker_exceptions();
+    let is_lifted = exceptions.any(|exception| is_within(&host, exception));
+    drop(exceptions);
+    if host.is_empty() || is_lifted != on {
         return;
     }
-    let exceptions = &mut ctx.state.settings.tracker_exceptions;
+    // An exception for a whole site also covers its sub-domains.
+    let covers = |exception: &String| is_within(&host, exception);
+    let is_private = ctx
+        .window()
+        .is_some_and(|it| it.kind == WindowKind::Private);
     if on {
-        // An exception for a whole site also covers its sub-domains.
-        exceptions.retain(|exception| !is_within(&host, exception));
+        ctx.state.private_exceptions.retain(|it| !covers(it));
+        if ctx.state.settings.tracker_exceptions.iter().any(covers) {
+            let saved = &mut ctx.state.settings.tracker_exceptions;
+            saved.retain(|it| !covers(it));
+            ctx.effect(Effect::ForgetPrevious(DocumentKey::Settings));
+        }
+    } else if is_private {
+        ctx.state.private_exceptions.push(host.clone());
     } else {
-        exceptions.push(host.clone());
+        ctx.state.settings.tracker_exceptions.push(host.clone());
     }
     // The page was loaded under the other rule.
     reload_if(ctx, |address| {
         host_of(address).is_some_and(|shown| is_within(&shown, &host) || shown == host)
     });
-}
-
-fn covered(exceptions: &[String], host: &str) -> bool {
-    exceptions
-        .iter()
-        .any(|exception| is_within(host, exception))
 }
 
 fn is_within(host: &str, parent: &str) -> bool {
