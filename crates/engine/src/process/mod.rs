@@ -31,6 +31,16 @@ pub enum StartError {
     LibraryNotFound,
 }
 
+/// The version of Chromium this program was built with, as people know it: `151.0.7922.109`.
+pub fn chromium_version() -> String {
+    use cef::sys::{
+        CHROME_VERSION_BUILD, CHROME_VERSION_MAJOR, CHROME_VERSION_MINOR, CHROME_VERSION_PATCH,
+    };
+    let (major, minor) = (CHROME_VERSION_MAJOR, CHROME_VERSION_MINOR);
+    let (build, patch) = (CHROME_VERSION_BUILD, CHROME_VERSION_PATCH);
+    format!("{major}.{minor}.{build}.{patch}")
+}
+
 /// Must be the first thing `main` does. Chromium starts this same program again for its other
 /// processes; for those, the work is done here and `main` must return the code at once.
 ///

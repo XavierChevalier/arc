@@ -331,6 +331,7 @@ fn environment(folders: &UserFolders) -> Environment {
         home: Some(folders.home.clone()),
         downloads: folders.downloads.clone(),
         version: env!("CARGO_PKG_VERSION").into(),
+        engine_version: solstice_engine::chromium_version(),
     }
 }
 

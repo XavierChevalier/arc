@@ -41,6 +41,7 @@ fn dress(browser: &mut Browser, section: SettingsSection, form: bool) {
             browser.send(ProfileCommand::Create { name: "Work".into() });
             browser.send(SpaceCommand::StartCreating);
             browser.send(SpaceCommand::SaveDraft);
+            browser.send(SettingsCommand::Open(section));
             if form { browser.send(SettingsCommand::EditProfile(None)); }
         }
         SettingsSection::Search if form => {
@@ -48,6 +49,35 @@ fn dress(browser: &mut Browser, section: SettingsSection, form: bool) {
             browser.send(SettingsCommand::DraftEngine(EngineDraft { name: "Catalogue".into(), keyword: "w".into(), ..EngineDraft::default() }));
             browser.send(SettingsCommand::SaveEngine);
         }
+        SettingsSection::Links => {
+            let space = browser.state().workspace.spaces()[0].id;
+            for (kind, pattern, target) in [
+                (MatchKind::Host, "github.com", RouteTarget::Space(space)),
+                (MatchKind::Contains, "/meetings/", RouteTarget::MiniWindow),
+                (MatchKind::Regex, r"^https://.+\.example\.com/very/long/path/which/never/ends/and/goes/on", RouteTarget::ActiveSpace),
+                (MatchKind::Host, "old.example.com", RouteTarget::Space(solstice_domain::ids::SpaceId(999))),
+            ] {
+                browser.send(RoutingCommand::Add { kind, pattern: pattern.into(), target });
+            }
+            if form { browser.send(SettingsCommand::EditRule(None)); browser.send(SettingsCommand::SaveRule); }
+        }
+        SettingsSection::Shortcuts => {
+            browser.send(SettingsCommand::RemoveShortcut("reload"));
+            browser.arrange(|state| state.settings.reduce_motion = true);
+            browser.send(SettingsCommand::RecordShortcut("close-tab"));
+            if form {
+                let press = |c| KeyPress { modifiers: Modifiers::primary(Platform::Linux), key: Key::Char(c), base: None };
+                browser.send(SettingsCommand::KeysPressed(press('T')));
+            }
+        }
+        SettingsSection::Privacy => {
+            browser.arrange(|state| state.settings.tracker_exceptions = vec!["example.com".into(), "journal.example".into()]);
+            if form { browser.send(SettingsCommand::DraftException("a b".into())); browser.send(SettingsCommand::AddException); }
+        }
         _ => {}
     }
 }
+
+use solstice_application::features::routing::RoutingCommand;
+use solstice_domain::routing::{MatchKind, RouteTarget};
+use solstice_domain::shortcuts::{Key, KeyPress, Modifiers, Platform};

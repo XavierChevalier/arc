@@ -95,6 +95,10 @@ impl Group {
         self
     }
 
+    pub(super) const fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
     pub(super) fn element(self, view: &View<'_>) -> Element {
         let tokens = view.tokens();
         let line = tokens.colors.separator;
