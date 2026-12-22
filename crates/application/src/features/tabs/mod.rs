@@ -46,6 +46,11 @@ pub enum TabCommand {
     UndoClose(Vec<Departed>),
     /// Puts the tabs of the same site next to each other in the day of the current space.
     SortBySite,
+    /// Puts back in this order the rows that are still in the day of that space.
+    UndoSort {
+        space: SpaceId,
+        rows: Vec<ItemId>,
+    },
     ReopenClosed,
     Duplicate(ItemId),
     TogglePin(ItemId),
@@ -98,6 +103,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: TabCommand) {
         TabCommand::ClearToday => closing::clear_today(ctx),
         TabCommand::UndoClose(rows) => closing::undo(ctx, &rows),
         TabCommand::SortBySite => arranging::sort_by_site(ctx),
+        TabCommand::UndoSort { space, rows } => arranging::undo_sort(ctx, space, &rows),
         TabCommand::ReopenClosed => closing::reopen(ctx),
         TabCommand::Duplicate(item) => arranging::duplicate(ctx, item),
         TabCommand::TogglePin(item) => arranging::toggle_pin(ctx, item),

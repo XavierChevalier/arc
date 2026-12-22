@@ -107,3 +107,22 @@ fn undoing_leaves_a_tab_that_came_back_since_where_the_user_put_it() {
     assert_eq!(today(&browser), items([right]));
     assert_eq!(archive(&browser), []);
 }
+
+#[test]
+fn undoing_a_sort_leaves_what_moved_since_where_the_user_put_it() {
+    let mut browser = Browser::new();
+    let [first, alone, second, news] = [
+        "https://docs.rs/one",
+        "https://alone.example/",
+        "https://docs.rs/two",
+        "https://news.example/",
+    ]
+    .map(|url| browser.open(url));
+    browser.send(TabCommand::SortBySite);
+    assert_eq!(today(&browser), items([second, first, news, alone]));
+    browser.send(TabCommand::TogglePin(alone.into()));
+    let new = browser.open(PAGE);
+    undo(&mut browser);
+    assert_eq!(pinned(&browser), items([alone]));
+    assert_eq!(today(&browser), items([new, news, second, first]));
+}

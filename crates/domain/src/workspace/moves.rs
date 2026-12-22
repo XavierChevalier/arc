@@ -2,6 +2,7 @@
 
 use super::{Destination, Section, Workspace, WorkspaceError};
 use crate::ids::{ItemId, SpaceId, TabId};
+use std::collections::BTreeMap;
 
 impl Workspace {
     /// Moves an item, with all it contains.
@@ -27,6 +28,25 @@ impl Workspace {
         let index = if shifted { index - 1 } else { index };
         if let Some(destination) = destination.container().at(index) {
             self.attach(item, destination);
+        }
+        Ok(())
+    }
+
+    /// Puts items of the day of a space in this order, in the places they take together. The others
+    /// do not move, and the ones that are not directly there any more are not fetched.
+    pub fn reorder_today(
+        &mut self,
+        space: SpaceId,
+        order: &[ItemId],
+    ) -> Result<(), WorkspaceError> {
+        let today = &mut self.space_mut(space)?.today;
+        let ranks: BTreeMap<ItemId, usize> = order.iter().copied().zip(0..).collect();
+        let mut listed: Vec<ItemId> = today.clone();
+        listed.retain(|item| ranks.contains_key(item));
+        listed.sort_by_key(|item| ranks.get(item));
+        let places = today.iter_mut().filter(|item| ranks.contains_key(item));
+        for (place, item) in places.zip(listed) {
+            *place = item;
         }
         Ok(())
     }

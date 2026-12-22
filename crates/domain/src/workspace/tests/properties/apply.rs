@@ -171,6 +171,10 @@ impl World {
                 self.ws.set_ratios(split, &sizes[..panes])
             }
             A::MovePane(tab, at) => self.ws.move_pane(self.pick_pane(*tab), *at),
+            A::Reorder(order) => {
+                let order: Vec<_> = order.iter().map(|i| self.pick_item(*i)).collect();
+                self.ws.reorder_today(shown, &order)
+            }
             A::Collapse(folder, on) => self.ws.set_collapsed(self.pick_folder(*folder), *on),
             A::Navigate(tab) => self.ws.set_url(self.pick_tab(*tab), "https://b.test/"),
             A::ResetHome(tab) => self.ws.reset_home(self.pick_tab(*tab)).map(drop),

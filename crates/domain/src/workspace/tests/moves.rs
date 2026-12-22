@@ -207,3 +207,14 @@ fn an_item_is_located_through_the_folders_and_splits_around_it() {
     assert_eq!(location.space, None);
     assert_eq!(location.profile, world.profile);
 }
+
+#[test]
+fn putting_items_of_the_day_in_order_moves_no_other() {
+    let mut world = World::new();
+    let [new, a, b, other, c, pinned] = world.tabs(world.today());
+    world.ws.move_item(pinned, world.pinned()).unwrap();
+    let order = items(&[c, pinned, b, a]);
+    world.ws.reorder_today(world.space, &order).unwrap();
+    assert_eq!(world.today_items(), items(&[new, c, b, other, a]));
+    assert_eq!(world.pinned_items(), items(&[pinned]));
+}

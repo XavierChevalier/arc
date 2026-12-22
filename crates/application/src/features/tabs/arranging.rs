@@ -208,8 +208,15 @@ pub(super) fn sort_by_site(ctx: &mut Context<'_>) {
     if after == before {
         return;
     }
-    let to = Destination::Today { space, index: 0 };
-    move_all(ctx, &after, to);
-    let undo = TabCommand::Move { items: before, to };
+    // It was just found.
+    let _ = ctx.workspace_mut().reorder_today(space, &after);
+    let rows = before;
+    let undo = TabCommand::UndoSort { space, rows };
     toasts::show(ctx, Message::TabsSorted, Some((Offer::Undo, undo.into())));
+}
+
+/// What the user moved elsewhere since stays there.
+pub(super) fn undo_sort(ctx: &mut Context<'_>, space: SpaceId, rows: &[ItemId]) {
+    // The space may have left since.
+    let _ = ctx.workspace_mut().reorder_today(space, rows);
 }
