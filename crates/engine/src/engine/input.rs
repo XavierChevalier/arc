@@ -1,4 +1,6 @@
+use crate::devtools::{Command, Session};
 use crate::locks::lock;
+use crate::mapping::editing;
 use crate::mapping::input::{Press, flags, mouse, precise_wheel, press, set_held, whole_pixels};
 use crate::mapping::keys::stroke;
 use crate::mapping::text::utf16_offset;
@@ -6,8 +8,15 @@ use crate::page::Page;
 use cef::{CefString, CompositionUnderline, ImplBrowser, ImplBrowserHost, MouseButtonType, Range};
 use solstice_application::ports::engine::{Button, KeyInput, Modifiers, PageInput};
 use solstice_domain::geometry::Point;
+use solstice_domain::shortcuts::Platform;
+use std::sync::Arc;
 use std::time::Instant;
 
+const PLATFORM: Platform = if cfg!(target_os = "macos") {
+    Platform::MacOs
+} else {
+    Platform::Linux
+};
 const ESCAPE: u16 = 0x1b;
 /// Tells Chromium to compose at the current selection.
 const HERE: Range = Range {
@@ -16,7 +25,7 @@ const HERE: Range = Range {
 };
 
 impl Page {
-    pub(crate) fn input(&self, input: PageInput) {
+    pub(crate) fn input(self: &Arc<Self>, input: PageInput) {
         match input {
             PageInput::PointerMoved {
                 position,
@@ -164,7 +173,7 @@ impl Page {
         }
     }
 
-    fn key(&self, key: &KeyInput) {
+    fn key(self: &Arc<Self>, key: &KeyInput) {
         if key.pressed && key.virtual_key == ESCAPE && self.is_dragging() {
             self.abandon_drag();
             return;
@@ -173,7 +182,7 @@ impl Page {
             lock(&self.visit).touched(Instant::now());
         }
         let Some(host) = self.host() else { return };
-        let stroke = stroke(key);
+        let stroke = stroke(key, PLATFORM);
         for event in &stroke.events {
             host.send_key_event(Some(event));
         }
@@ -186,6 +195,10 @@ impl Page {
         let Some(host) = self.host() else { return };
         if text.is_empty() {
             host.ime_cancel_composition();
+        if let Some(command) = editing::command(key, PLATFORM) {
+            let command = Command::new("Input.dispatchKeyEvent", command);
+            return self.tell(&Session::Page, &command);
+        }
             lock(&self.view).composition = None;
             return;
         }
