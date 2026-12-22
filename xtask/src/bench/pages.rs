@@ -50,7 +50,7 @@ const ARTICLE: &str = "<!doctype html><title>Article</title>
   for (let index = 0; index < 400; index++)
     document.body.append(Object.assign(document.createElement('p'),
       { textContent: `Paragraph ${index}. `.repeat(12) }));
-  onload = () => fetch(`/loaded${location.search}`);
+  onload = () => setTimeout(() => fetch(`/settled?${Number(!document.hidden)}`), 2000);
 </script>";
 
 /// What a page said, and when.
@@ -74,7 +74,7 @@ impl Pages {
             .page("/arrival", ARRIVAL)
             .page("/journey", JOURNEY)
             .page("/article", ARTICLE);
-        for path in ["/painted", "/scrolled", "/loaded"] {
+        for path in ["/painted", "/scrolled", "/settled"] {
             let sender = sender.clone();
             site = site.route(path, move |request| {
                 // Nobody listens any more once the measures are over.
@@ -116,6 +116,15 @@ impl Pages {
 }
 
 impl Word {
+    #[cfg(test)]
+    pub(super) fn said(path: &str, figure: f64) -> Self {
+        Self {
+            at: Instant::now(),
+            path: path.into(),
+            figures: vec![figure],
+        }
+    }
+
     pub(super) fn figures(&self) -> &[f64] {
         &self.figures
     }

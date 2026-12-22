@@ -13,7 +13,7 @@ use crate::cargo::{self, Build};
 use crate::failure::{Failure, Result, run};
 use browser::{Browser, Running};
 use figures::{Figures, Line, table};
-use pages::Pages;
+use pages::{Pages, Word};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread::sleep;
@@ -167,6 +167,18 @@ fn journeys(browsers: &[Browser], pages: &Pages) -> Result<Vec<Line>> {
         .collect())
 }
 
+/// A page on screen costs more than a tab behind it: browsers that do not show as many cannot be
+/// compared.
+fn one_on_screen(browser: &str, settled: &[Word]) -> Result<()> {
+    let shown = settled.iter().filter(|word| word.figures() == [1.0]);
+    match (shown.count(), settled.len()) {
+        (1, _) => Ok(()),
+        (shown, all) => Err(Failure::Refused(format!(
+            "{browser} shows {shown} pages of {all} at the same time, instead of one"
+        ))),
+    }
+}
+
 /// The memory taken by some pages, and the work done while nobody touches anything.
 fn at_rest(browsers: &[Browser], pages: &Pages, count: usize) -> Result<(Line, Line)> {
     let addresses = pages.articles(count);
@@ -174,7 +186,9 @@ fn at_rest(browsers: &[Browser], pages: &Pages, count: usize) -> Result<(Line, L
     for browser in browsers {
         let (running, _directory) = start(browser, pages, &addresses)?;
         let (mut taken, mut done) = (Figures::default(), Figures::default());
-        if (0..count).all(|_| pages.wait_for("/loaded").is_some()) {
+        let settled: Option<Vec<_>> = (0..count).map(|_| pages.wait_for("/settled")).collect();
+        if let Some(settled) = settled {
+            one_on_screen(&browser.name, &settled)?;
             sleep(CALM);
             let before = usage::of(running.id())?;
             let start = Instant::now();
@@ -210,6 +224,17 @@ mod tests {
         assert_eq!(request.against, Some("/opt/chromium".into()));
         assert_eq!(request.options, ["--no-sandbox"]);
         assert_eq!(parse("").unwrap(), Request::default());
+    }
+
+    #[test]
+    fn browsers_that_show_several_pages_at_once_are_not_compared() {
+        let settled = |shown: &[f64]| -> Vec<Word> {
+            let words = shown.iter().map(|shown| Word::said("/settled", *shown));
+            words.collect()
+        };
+        assert!(one_on_screen("this one", &settled(&[0.0, 1.0, 0.0])).is_ok());
+        assert!(one_on_screen("this one", &settled(&[1.0, 1.0, 1.0])).is_err());
+        assert!(one_on_screen("this one", &settled(&[0.0, 0.0])).is_err());
     }
 
     #[test]

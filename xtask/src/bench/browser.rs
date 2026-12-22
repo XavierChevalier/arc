@@ -8,8 +8,19 @@ use std::time::{Duration, Instant};
 
 /// Time given to a browser to save its data and leave.
 const FAREWELL: Duration = Duration::from_secs(8);
-/// The session of somebody who has seen the welcome already.
-const SESSION: &str = r#"{"version":0,"value":{"windows":[],"welcomed":true}}"#;
+/// Somebody who has seen the welcome already, and for whom addresses given at the launch become tabs
+/// of one window, as in other browsers. Each would otherwise get a small window of its own, on
+/// screen at the same time as the others.
+const HABITS: [(&str, &str); 2] = [
+    (
+        "session.json",
+        r#"{"version":0,"value":{"windows":[],"welcomed":true}}"#,
+    ),
+    (
+        "settings.json",
+        r#"{"version":0,"value":{"external_links":"active-space"}}"#,
+    ),
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -84,11 +95,13 @@ impl Browser {
 fn greet(directory: &Path) -> Result<()> {
     let documents = directory.join("data/documents");
     fs::create_dir_all(&documents).map_err(Failure::at(&documents))?;
-    let session = documents.join("session.json");
-    if session.exists() {
-        return Ok(());
+    for (name, document) in HABITS {
+        let path = documents.join(name);
+        if !path.exists() {
+            fs::write(&path, document).map_err(Failure::at(&path))?;
+        }
     }
-    fs::write(&session, SESSION).map_err(Failure::at(&session))
+    Ok(())
 }
 
 /// A browser under way. It does not outlive this.
