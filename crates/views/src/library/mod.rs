@@ -13,12 +13,12 @@ mod kind;
 mod notes;
 pub(crate) mod parts;
 mod sections;
+pub(crate) mod side;
 mod tweaks;
 
 use crate::Element;
 use crate::view::View;
 use solstice_application::internal_page::{InternalPage, LibrarySection};
-use solstice_ui::prelude::*;
 
 /// Under this width, the names of the sections leave their place to the lists.
 const ROOM_FOR_NAMES: f32 = 640.0;
@@ -33,16 +33,6 @@ pub(crate) fn view(view: &View<'_>, section: LibrarySection) -> Element {
         LibrarySection::Tweaks => tweaks::view(view),
     };
     let width = parts::pane_width(view, InternalPage::Library(section));
-    let content = column()
-        .key(("section", section as u64))
-        .fill_space()
-        .full_height()
-        .child(content)
-        .enter(Presence::fade().slide(0.0, 8.0), motion::PANELS);
-    row()
-        .full()
-        .align(Align::Stretch)
-        .fill(view.tokens().colors.panel)
-        .child(sections::view(view, section, width < ROOM_FOR_NAMES))
-        .child(content)
+    let side = sections::side(view, section, width < ROOM_FOR_NAMES);
+    side::page(view, side, content)
 }

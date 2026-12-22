@@ -2,7 +2,7 @@
 
 use super::days::time_of_day;
 use super::parts::{self, INDENT};
-use super::sections;
+use super::side;
 use crate::Element;
 use crate::view::View;
 use solstice_application::Command;
@@ -20,11 +20,7 @@ const MIN_WIDTH: f32 = 200.0;
 pub(super) fn picture_size(view: &View<'_>, section: LibrarySection) -> Size {
     let pane = parts::pane_width(view, InternalPage::Library(section));
     let is_narrow = pane < super::ROOM_FOR_NAMES;
-    let names = if is_narrow {
-        sections::NARROW
-    } else {
-        sections::WIDE
-    };
+    let names = if is_narrow { side::NARROW } else { side::WIDE };
     let room = (pane - names - 2.0 * parts::MARGIN).min(parts::MEASURE) - 2.0 * INDENT;
     let columns = ((room + GAP) / (MIN_WIDTH + GAP)).floor().max(1.0);
     let width = ((room - (columns - 1.0) * GAP) / columns).floor().max(1.0);

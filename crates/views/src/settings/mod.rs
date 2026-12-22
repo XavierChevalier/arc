@@ -28,9 +28,9 @@ pub(crate) use parts::change;
 
 use crate::Element;
 use crate::library::parts::pane_width;
+use crate::library::side;
 use crate::view::View;
 use solstice_application::internal_page::{InternalPage, SettingsSection};
-use solstice_ui::prelude::*;
 
 /// Under this width, the names of the sections leave their place to the settings.
 const ROOM_FOR_NAMES: f32 = 680.0;
@@ -50,18 +50,7 @@ pub(crate) fn view(view: &View<'_>, section: SettingsSection) -> Element {
         SettingsSection::About => about::view(view),
     };
     let is_narrow = pane_width(view, InternalPage::Settings(section)) < ROOM_FOR_NAMES;
-    let content = column()
-        .key(("section", section as u64))
-        .fill_space()
-        .full_height()
-        .child(content)
-        .enter(Presence::fade().slide(0.0, 8.0), motion::PANELS);
-    row()
-        .full()
-        .align(Align::Stretch)
-        .fill(view.tokens().colors.panel)
-        .child(sections::view(view, section, is_narrow))
-        .child(content)
+    side::page(view, sections::side(view, section, is_narrow), content)
 }
 
 /// What sites may learn. The welcome page asks too.
