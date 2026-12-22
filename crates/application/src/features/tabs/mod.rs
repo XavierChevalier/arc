@@ -12,7 +12,7 @@ pub(crate) use closing::{Farewell, ask_to_close, closed, forget_closing, keep, s
 pub(crate) use home::title_of;
 pub(crate) use opening::{
     activate, activate_tab, admit, insert, is_tools, load, open, open_from, open_tab,
-    show_internal, space_for, storage_here, storage_of,
+    show_internal, space_for, storage_here,
 };
 pub(crate) use titles::{name_internal_pages, row_title, tell as tell_title, tell_all};
 

@@ -109,11 +109,12 @@ fn open_tabs<'a>(state: &'a State, window: &Window, bar: &CommandBar) -> Vec<Ope
         state.active_tab(window).into_iter().collect()
     };
     let workspace = state.workspace_of(window);
+    let locations = workspace.locations();
     let others = workspace.tabs().filter(|tab| !on_screen.contains(&tab.id));
     others
         .map(|tab| OpenTab {
             tab,
-            space: workspace.locate(tab.id).and_then(|place| place.space),
+            space: locations.get(&tab.id).and_then(|place| place.space),
             title: sidebar_title(tab, state.settings.tidy_tab_titles),
         })
         .collect()

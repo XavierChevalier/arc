@@ -43,6 +43,16 @@ proptest! {
     }
 
     #[test]
+    fn looking_for_every_tab_finds_what_looking_for_each_one_does(steps in steps()) {
+        let world = after(&steps);
+        let locations = world.ws.locations();
+        prop_assert_eq!(locations.len(), world.ws.tab_count());
+        for (tab, location) in locations {
+            prop_assert_eq!(world.ws.locate(tab), Some(location));
+        }
+    }
+
+    #[test]
     fn a_saved_workspace_is_read_back_identical(steps in steps()) {
         let world = after(&steps);
         let file = serde_json::to_string(&world.ws).unwrap();

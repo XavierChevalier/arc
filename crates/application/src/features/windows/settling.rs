@@ -3,7 +3,7 @@
 
 use super::lifecycle::{self, ends_with_its_windows, first_space};
 use super::succession::{Glimpse, succeed};
-use crate::core::Context;
+use crate::core::{Context, storage_kind};
 use crate::features::{browsing, media, tabs};
 use crate::state::{LivePage, State, Window, WindowKind};
 use solstice_domain::ids::{TabId, WindowId};
@@ -177,12 +177,18 @@ fn remember(state: &State, window: &mut Window) {
 
 /// A page keeps its cookies to its profile: a tab that changes profile loads again in the new one.
 fn change_storage(ctx: &mut Context<'_>) {
-    let moved: Vec<_> = ctx
-        .state
-        .pages
-        .iter()
+    let private = ctx.state.private.as_ref();
+    let private = private.map(|private| (WindowKind::Private, private.locations()));
+    let known = [(WindowKind::Main, ctx.state.workspace.locations())];
+    let known: Vec<_> = known.into_iter().chain(private).collect();
+    let storage_of = |tab: &TabId| {
+        let mut found = known.iter();
+        found.find_map(|(kind, all)| Some(storage_kind(*kind, all.get(tab)?.profile)))
+    };
+    let pages = ctx.state.pages.iter();
+    let moved: Vec<_> = pages
         .filter_map(|(tab, live)| {
-            let storage = tabs::storage_of(ctx.state, *tab)?;
+            let storage = storage_of(tab)?;
             (storage != live.storage).then_some((*tab, storage))
         })
         .collect();
