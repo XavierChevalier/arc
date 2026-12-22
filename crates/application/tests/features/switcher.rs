@@ -1,9 +1,12 @@
 //! Going through recent tabs while a key is held.
 
+use solstice_application::features::actions::is_available;
 use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::switcher::SwitcherCommand;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::windows::WindowCommand;
 use solstice_domain::ids::TabId;
+use solstice_domain::shortcuts::ids;
 use solstice_domain::workspace::SplitSide;
 use solstice_testkit::browser::Browser;
 
@@ -139,4 +142,43 @@ fn after_a_launch_the_tabs_of_the_day_are_offered() {
     assert_eq!(tabs.remove(0), third);
     tabs.sort();
     assert_eq!(tabs, [first, second]);
+}
+
+/// A window that shows nothing yet, in a space with tabs.
+fn new_window(browser: &mut Browser) {
+    browser.send(WindowCommand::New);
+    assert_eq!(browser.active_tab(), None);
+}
+
+#[test]
+fn with_nothing_on_screen_the_switcher_opens_on_the_most_recent_tab() {
+    let mut browser = Browser::new();
+    let [_, second, third] = open_three(&mut browser);
+    new_window(&mut browser);
+    browser.send(SwitcherCommand::Next);
+    assert_eq!(selected(&browser), Some(third));
+    browser.send(SwitcherCommand::Next);
+    assert_eq!(selected(&browser), Some(second));
+}
+
+#[test]
+fn with_nothing_on_screen_going_backwards_starts_with_the_oldest() {
+    let mut browser = Browser::new();
+    open_three(&mut browser);
+    new_window(&mut browser);
+    browser.send(SwitcherCommand::Previous);
+    let tabs = &browser.window().switcher().unwrap().tabs;
+    assert_eq!(selected(&browser), tabs.last().copied());
+}
+
+#[test]
+fn the_only_tab_can_be_reached_when_it_is_not_on_screen() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    new_window(&mut browser);
+    let can_switch = is_available(browser.state(), browser.window(), ids::SWITCH_TAB);
+    assert!(can_switch);
+    browser.send(SwitcherCommand::Next);
+    browser.send(SwitcherCommand::Commit);
+    assert_eq!(browser.active_tab(), Some(tab));
 }

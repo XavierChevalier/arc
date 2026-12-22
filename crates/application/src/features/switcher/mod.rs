@@ -22,7 +22,7 @@ pub enum SwitcherCommand {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Switcher {
-    /// Most recently used first; the first one is on screen.
+    /// Most recently used first: the first one is on screen, unless the window shows nothing.
     pub tabs: Vec<TabId>,
     pub selected: usize,
 }
@@ -49,36 +49,40 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: SwitcherCommand) {
 }
 
 fn step(ctx: &mut Context<'_>, forward: bool) {
-    if ctx
-        .window()
-        .is_some_and(|window| window.switcher().is_none())
-    {
-        open(ctx);
-    }
-    if let Some(window) = ctx.window_mut()
-        && let Some(Overlay::Switcher(switcher)) = &mut window.overlay
-    {
-        let count = switcher.tabs.len();
-        let step = if forward { 1 } else { count - 1 };
-        switcher.selected = (switcher.selected + step) % count;
-    }
+    let Some(window) = ctx.window_mut() else {
+        return;
+    };
+    let Some(Overlay::Switcher(switcher)) = &mut window.overlay else {
+        return open(ctx, forward);
+    };
+    let count = switcher.tabs.len();
+    let step = if forward { 1 } else { count - 1 };
+    switcher.selected = (switcher.selected + step) % count;
 }
 
 pub(crate) fn can_open(state: &State, window: &Window) -> bool {
-    recent_tabs(state, window).len() > 1
+    let tabs = recent_tabs(state, window);
+    first_elsewhere(state, window, &tabs) < tabs.len()
 }
 
-fn open(ctx: &mut Context<'_>) {
+fn open(ctx: &mut Context<'_>, forward: bool) {
     let Some(window) = ctx.window() else {
         return;
     };
     let tabs = recent_tabs(ctx.state, window);
-    if tabs.len() > 1
+    let nearest = first_elsewhere(ctx.state, window, &tabs);
+    if nearest < tabs.len()
         && let Some(window) = ctx.window_mut()
     {
-        let selected = 0;
+        let selected = if forward { nearest } else { tabs.len() - 1 };
         window.overlay = Some(Overlay::Switcher(Switcher { tabs, selected }));
     }
+}
+
+/// The position of the most recent tab that is not on screen already.
+fn first_elsewhere(state: &State, window: &Window, tabs: &[TabId]) -> usize {
+    let shown = state.active_tab(window);
+    usize::from(shown.is_some() && tabs.first() == shown.as_ref())
 }
 
 fn close(ctx: &mut Context<'_>) -> Option<Switcher> {
