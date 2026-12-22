@@ -170,6 +170,12 @@ impl Server {
             .cloned()
             .collect()
     }
+
+    /// Forgets the requests made so far for `path` with this query.
+    pub(crate) fn forget_requests(&self, path: &str, query: &str) {
+        let is_other = |request: &Request| request.path != path || request.query != query;
+        lock(&self.site.requests).retain(is_other);
+    }
 }
 
 fn accept(listener: TcpListener, serve: impl Fn(TcpStream) + Clone + Send + 'static) {

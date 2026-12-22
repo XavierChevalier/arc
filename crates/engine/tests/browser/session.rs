@@ -128,11 +128,13 @@ impl Session {
 
     /// Publishes a page that says when it is on screen.
     pub(crate) fn prepare(&mut self, path: &str, html: &str) -> String {
+        // An earlier page may have said so from the same address.
+        self.server.forget_requests("/painted", path);
         self.server.page(path, &format!("{html}{SOMETHING_TO_SEE}"))
     }
 
     /// Opens a page made of `html` and waits until it is loaded and on screen: Chromium ignores
-    /// what the user does before that. Each check needs paths of its own.
+    /// what the user does before that.
     pub(crate) fn show(&mut self, path: &str, html: &str) -> Result<TabId, String> {
         let url = self.prepare(path, html);
         self.show_address(&url, path)

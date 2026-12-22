@@ -37,9 +37,8 @@ impl Data {
             ..Saved::default()
         };
         for key in documents.keys()? {
-            match key {
-                DocumentKey::Board(_) => saved.boards.extend(reader.read(key)?),
-                _ => {}
+            if let DocumentKey::Board(_) = key {
+                saved.boards.extend(reader.read(key)?);
             }
         }
         let recovered = reader.recovered;

@@ -322,9 +322,8 @@ impl Browser {
 
     fn delete(&mut self, key: DocumentKey) {
         let saved = &mut self.documents;
-        match key {
-            DocumentKey::Board(id) => saved.boards.retain(|board| board.id != id),
-            _ => {}
+        if let DocumentKey::Board(id) = key {
+            saved.boards.retain(|board| board.id != id);
         }
     }
 }

@@ -103,7 +103,7 @@ fn every_action_is_listed_when_the_bar_opens_on_actions() {
     let settings = listed("settings").expect("the settings are an action");
     assert_eq!(settings.title, "settings");
     assert_eq!(settings.subtitle, "Ctrl+,");
-    assert!(listed("new-note").is_some());
+    assert!(listed("new-board").is_some());
     assert!(
         listed("edit-address").is_none(),
         "only makes sense from a key"
