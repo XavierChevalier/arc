@@ -1,5 +1,5 @@
-//! Finding words in the active page. The bar is open while the page has a
-//! [`FindState`](solstice_domain::page::FindState).
+//! Finding words in the page on screen, or in the preview over it. The bar is open while the page
+//! has a [`FindState`](solstice_domain::page::FindState).
 
 use crate::core::Context;
 use crate::ports::engine::{EngineEvent, EngineRequest};
@@ -18,7 +18,7 @@ pub enum FindCommand {
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: FindCommand) {
     let window = ctx.window();
-    let Some(tab) = window.and_then(|window| ctx.state.active_tab(window)) else {
+    let Some(tab) = window.and_then(|window| ctx.state.seen_tab(window)) else {
         return;
     };
     match command {

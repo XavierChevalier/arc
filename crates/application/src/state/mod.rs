@@ -162,6 +162,13 @@ impl State {
         }
     }
 
+    /// The page the user looks at, which orders about "the page" are for: a preview hides the tab
+    /// it floats over.
+    pub fn seen_tab(&self, window: &Window) -> Option<TabId> {
+        let preview = window.preview.map(|preview| preview.tab);
+        preview.or_else(|| self.active_tab(window))
+    }
+
     /// The row on screen: a tab, or the split that holds it.
     pub fn active_item(&self, window: &Window) -> Option<ItemId> {
         let tab = self.active_tab(window)?;

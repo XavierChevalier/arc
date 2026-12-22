@@ -19,13 +19,12 @@ pub(super) struct Situation<'a> {
 
 impl<'a> Situation<'a> {
     pub(super) fn new(state: &'a State, window: &'a Window) -> Self {
-        let tab = state.active_tab(window);
         Self {
             state,
             window,
             workspace: state.workspace_of(window),
-            tab,
-            seen: window.preview.map(|preview| preview.tab).or(tab),
+            tab: state.active_tab(window),
+            seen: state.seen_tab(window),
         }
     }
 
