@@ -93,6 +93,7 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
         mini_player: None,
         transfers: Transfers::default(),
         feeds: BTreeMap::new(),
+        feed_attempts: BTreeMap::new(),
         library: Library::default(),
         vault: Vault::default(),
         settings_form: SettingsForm::default(),

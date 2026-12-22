@@ -22,6 +22,7 @@ pub use words::TestWords;
 use solstice_application::effect::{Document, SystemRequest, WindowRequest};
 use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::internal_page::InternalPage;
 use solstice_application::ports::engine::EngineEvent;
 use solstice_application::ports::system::{SystemEvent, SystemPreferences};
 use solstice_application::state::{Environment, State, Window};
@@ -52,9 +53,18 @@ impl Default for Browser {
 }
 
 impl Browser {
-    /// The first launch.
+    /// A new browser with an empty window: the welcome page was closed at once.
     pub fn new() -> Self {
         Self::with_documents(Documents::default())
+    }
+
+    /// The first launch, on the welcome page.
+    pub fn first_launch() -> Self {
+        Self::first_launch_with(boot_with(Documents::default()))
+    }
+
+    pub fn first_launch_with(boot: Boot) -> Self {
+        Self::start(boot, START)
     }
 
     /// A launch with data already saved.
@@ -62,7 +72,14 @@ impl Browser {
         Self::boot(boot_with(documents), START)
     }
 
+    /// The welcome page would be in the way of every test: it is closed when it opens.
     pub fn boot(boot: Boot, now: Timestamp) -> Self {
+        let mut browser = Self::start(boot, now);
+        browser.arrange(close_welcome_page);
+        browser
+    }
+
+    fn start(boot: Boot, now: Timestamp) -> Self {
         let documents = boot.documents.clone();
         let (core, effects) = Core::new(boot, Box::new(TestWords), now);
         let mut browser = Self {
@@ -79,7 +96,7 @@ impl Browser {
     /// Ends the browser and starts it again with what was saved.
     #[must_use]
     pub fn relaunch(self) -> Self {
-        Self::boot(boot_with(self.documents), self.now)
+        Self::start(boot_with(self.documents), self.now)
     }
 
     pub fn state(&self) -> &State {
@@ -267,6 +284,23 @@ impl Browser {
                 saved.notes.push(note);
             }
         }
+    }
+}
+
+fn close_welcome_page(state: &mut State) {
+    let mut tabs = state.workspace.tabs();
+    let welcome = tabs.find(|tab| InternalPage::parse(&tab.url) == Some(InternalPage::Welcome));
+    let Some(welcome) = welcome.map(|tab| tab.id) else {
+        return;
+    };
+    drop(tabs);
+    state
+        .workspace
+        .remove(welcome)
+        .expect("the tab was just found");
+    for window in state.windows.values_mut() {
+        window.active.retain(|_, tab| *tab != welcome);
+        window.recent.retain(|tab| *tab != welcome);
     }
 }
 

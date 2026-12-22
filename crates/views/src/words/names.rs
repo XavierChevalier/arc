@@ -17,6 +17,7 @@ impl Words {
             Text::NewBoard => self.new_board(),
             Text::NewNote => self.new_note(),
             Text::ImportedFolder => self.imported_folder(),
+            Text::ExportFileName => self.export_file_name(),
             Text::WelcomePage => self.welcome_page(),
             Text::SettingsPage => self.settings_page(),
             Text::LibraryPage => self.library_page(),
@@ -38,6 +39,7 @@ words! {
     new_board => "Untitled board" | "Tableau sans titre";
     new_note => "Untitled note" | "Note sans titre";
     imported_folder => "Imported" | "Importés";
+    export_file_name => "Solstice bookmarks" | "Signets Solstice";
     welcome_page => "Welcome" | "Bienvenue";
     settings_page => "Settings" | "Réglages";
     library_page => "Library" | "Bibliothèque";

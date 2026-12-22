@@ -6,7 +6,7 @@ use crate::ports::engine::EngineRequest;
 use crate::ports::system::ClipboardContent;
 use crate::ports::vocabulary::{Text, Vocabulary};
 use crate::state::{Confirmation, Overlay, Question, State, Window, WindowKind};
-use solstice_domain::ids::WindowId;
+use solstice_domain::ids::{IdSequence, WindowId};
 use solstice_domain::time::Timestamp;
 use solstice_domain::workspace::{Workspace, WorkspaceError};
 
@@ -66,6 +66,18 @@ impl Context<'_> {
         match &mut self.state.private {
             Some(private) if is_private => private,
             _ => &mut self.state.workspace,
+        }
+    }
+
+    /// For the operations of the workspace that create something.
+    pub(crate) fn workspace_and_ids(&mut self) -> (&mut Workspace, &mut IdSequence) {
+        let is_private = self
+            .window()
+            .is_some_and(|window| window.kind == WindowKind::Private);
+        let state = &mut *self.state;
+        match &mut state.private {
+            Some(private) if is_private => (private, &mut state.ids),
+            _ => (&mut state.workspace, &mut state.ids),
         }
     }
 

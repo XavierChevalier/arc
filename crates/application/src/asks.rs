@@ -56,6 +56,15 @@ impl Asks {
         self.pending.remove(&ask)
     }
 
+    /// Nobody waits for these answers any more: they will be ignored. Returns the asks, for what
+    /// can be cancelled.
+    pub(crate) fn withdraw(&mut self, purpose: &Purpose) -> Vec<AskId> {
+        self.pending
+            .extract_if(.., |_, pending| pending == purpose)
+            .map(|(ask, _)| ask)
+            .collect()
+    }
+
     /// The answer, if it comes, will be ignored.
     pub(crate) fn forget(&mut self, ask: AskId) {
         self.pending.remove(&ask);
@@ -72,6 +81,17 @@ mod tests {
         let ask = asks.remember(Purpose::HistoryList);
         assert_eq!(asks.answer(ask), Some(Purpose::HistoryList));
         assert_eq!(asks.answer(ask), None);
+    }
+
+    #[test]
+    fn asks_are_withdrawn_by_purpose() {
+        let mut asks = Asks::default();
+        let first = asks.remember(Purpose::Feed(FolderId(1)));
+        let second = asks.remember(Purpose::Feed(FolderId(1)));
+        let other = asks.remember(Purpose::Feed(FolderId(2)));
+        assert_eq!(asks.withdraw(&Purpose::Feed(FolderId(1))), [first, second]);
+        assert_eq!(asks.answer(first), None);
+        assert_eq!(asks.answer(other), Some(Purpose::Feed(FolderId(2))));
     }
 
     #[test]

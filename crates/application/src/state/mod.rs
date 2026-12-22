@@ -13,7 +13,7 @@ pub use window::{Confirmation, Overlay, Question, Window, WindowKind};
 use crate::asks::Asks;
 use crate::features::boards::BoardSession;
 use crate::features::downloads::Transfers;
-use crate::features::folders::FeedStatus;
+use crate::features::folders::{Attempt, FeedStatus};
 use crate::features::import::{Import, WelcomeStep};
 use crate::features::library::Library;
 use crate::features::media::MiniPlayer;
@@ -77,6 +77,8 @@ pub struct State {
     pub mini_player: Option<MiniPlayer>,
     pub transfers: Transfers,
     pub feeds: BTreeMap<FolderId, FeedStatus>,
+    /// When to ask each feed again.
+    pub(crate) feed_attempts: BTreeMap<FolderId, Attempt>,
     pub library: Library,
     pub vault: Vault,
     pub settings_form: SettingsForm,

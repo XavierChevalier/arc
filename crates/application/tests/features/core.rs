@@ -3,11 +3,12 @@
 use solstice_application::event::WindowEvent;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::ports::engine::{EngineRequest, StorageKind};
-use solstice_application::{Effect, Event};
+use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
+use solstice_application::{Command, Core, Documents, Effect, Event};
 use solstice_domain::geometry::Size;
+use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
-use solstice_testkit::browser::Browser;
+use solstice_testkit::browser::{Browser, START, TestWords, boot_with};
 
 fn open_in(browser: &mut Browser, disposition: Disposition) {
     browser.send(TabCommand::Open {
@@ -172,4 +173,52 @@ fn closing_the_last_window_quits_and_keeps_the_session() {
     browser.send(WindowCommand::Close);
     assert_eq!(browser.take_effects().last(), Some(&Effect::Quit));
     assert_eq!(browser.relaunch().active_tab(), Some(tab));
+}
+
+/// The engine takes its time to close a page, and has no room for two in the same tab.
+#[test]
+fn a_page_wanted_again_opens_once_the_previous_one_is_gone() {
+    let (mut core, _) = Core::new(boot_with(Documents::default()), Box::new(TestWords), START);
+    let window = core.state().front_window().unwrap();
+    let open = TabCommand::Open {
+        url: "https://example.com/".into(),
+        disposition: Disposition::NewTab,
+    };
+    core.handle(Event::Command(window, Command::Tab(open)), START);
+    let tab = core
+        .state()
+        .active_tab(core.state().window(window).unwrap());
+    let tab = tab.unwrap();
+    let close = Effect::Engine(EngineRequest::Close { tab });
+
+    let page = core.state().page(tab).unwrap().clone();
+    let closing = core.arrange(START, |state| {
+        state.pages.remove(&tab);
+    });
+    assert!(closing.contains(&close));
+
+    let wanted = core.arrange(START, |state| {
+        state.pages.insert(tab, page);
+    });
+    assert!(!wanted.iter().any(|effect| opens(effect, tab)));
+
+    let gone = Event::Engine(EngineEvent::Closed { tab });
+    let effects = core.handle(gone, START);
+    assert_eq!(effects.iter().filter(|e| opens(e, tab)).count(), 1);
+    assert!(core.state().page(tab).is_some());
+}
+
+fn opens(effect: &Effect, tab: TabId) -> bool {
+    matches!(effect, Effect::Engine(EngineRequest::Open { tab: opened, .. }) if *opened == tab)
+}
+
+#[test]
+fn a_page_on_screen_that_left_by_itself_opens_again_without_being_asked_to_close() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    browser.take_effects();
+    browser.report(EngineEvent::Closed { tab });
+    let effects = browser.take_effects();
+    assert!(!effects.contains(&Effect::Engine(EngineRequest::Close { tab })));
+    assert!(effects.iter().any(|effect| opens(effect, tab)));
 }
