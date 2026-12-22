@@ -166,6 +166,7 @@ fn another_application_opens_only_with_the_agreement_of_the_user() {
     let asked = EngineEvent::ExternalProtocol {
         tab,
         url: url.clone(),
+        user_gesture: true,
     };
     browser.report(asked.clone());
     // A script insists.

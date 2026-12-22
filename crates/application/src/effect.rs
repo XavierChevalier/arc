@@ -101,6 +101,11 @@ pub enum VaultRequest {
         credential: CredentialId,
         password: Secret,
     },
+    /// To make a password of. Answered by `RandomBytesDrawn`; nothing is saved.
+    DrawRandomBytes {
+        ask: AskId,
+        count: usize,
+    },
     Delete(CredentialId),
     DeleteProfile(ProfileId),
     Reset,
@@ -127,6 +132,12 @@ pub enum FileRequest {
         png: Arc<[u8]>,
     },
     Delete(PathBuf),
+    /// The names of what a directory holds, to avoid replacing anything. Answered by
+    /// `DirectoryListed`, with nothing when the directory does not exist or cannot be read.
+    ListDirectory {
+        ask: AskId,
+        path: PathBuf,
+    },
     /// Keeps an image for a board. Answered by `AssetStored`, or refused when it is not one.
     StoreAsset {
         ask: AskId,

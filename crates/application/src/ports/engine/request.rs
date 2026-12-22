@@ -180,7 +180,7 @@ pub enum EngineRequest {
     },
     AnswerAuthentication {
         request: RequestId,
-        credentials: Option<(String, String)>,
+        credentials: Option<(String, Secret)>,
     },
     /// Overrides a certificate error for this session only.
     AnswerCertificate {

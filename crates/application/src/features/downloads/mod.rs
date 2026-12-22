@@ -1,8 +1,17 @@
 //! Files coming from the web.
 
+mod list;
+mod messages;
+mod offers;
+mod progress;
+
+pub(crate) use list::{settle, started, worth_saving};
+pub(crate) use offers::{accept, refuse};
+
 use crate::core::Context;
-use crate::ports::engine::EngineEvent;
+use crate::ports::engine::{EngineEvent, StorageKind};
 use crate::reply::Reply;
+use offers::Offer;
 use solstice_domain::ids::{DownloadId, TabId};
 use solstice_domain::library::{Danger, Download, TransferMeter};
 use solstice_domain::time::Timestamp;
@@ -17,13 +26,16 @@ pub enum DownloadCommand {
     Retry(DownloadId),
     /// A file that can run code asks for confirmation first.
     Open(DownloadId),
+    /// The user confirmed.
+    OpenAnyway(DownloadId),
     Reveal(DownloadId),
-    /// Takes it off the list; the file stays.
+    /// Takes it off the list; the file stays, unless it is still coming.
     Remove(DownloadId),
     ClearFinished,
 }
 
-/// What is known about a transfer while it lasts; never saved.
+/// What is known about a transfer while it lasts, from the moment the file is offered; never
+/// saved.
 #[derive(Clone, Debug)]
 pub struct Transfer {
     pub tab: Option<TabId>,
@@ -31,13 +43,21 @@ pub struct Transfer {
     pub(crate) meter: TransferMeter,
 }
 
-/// Newest first.
+/// The transfers of this session.
 #[derive(Clone, Debug, Default)]
-pub struct Transfers(pub(crate) BTreeMap<DownloadId, Transfer>);
+pub struct Transfers {
+    lasting: BTreeMap<DownloadId, Transfer>,
+    /// Files that have no place yet.
+    offers: BTreeMap<DownloadId, Offer>,
+    /// The storage of the page each file came from.
+    origins: BTreeMap<DownloadId, StorageKind>,
+    /// Downloads that start again, by address: the new one takes the place of the old one.
+    retried: BTreeMap<String, DownloadId>,
+}
 
 impl Transfers {
     pub fn get(&self, download: DownloadId) -> Option<&Transfer> {
-        self.0.get(&download)
+        self.lasting.get(&download)
     }
 
     /// Bytes per second.
@@ -51,16 +71,49 @@ impl Transfers {
             .meter
             .time_left(now, download.total_bytes)
     }
+
+    /// Whether the file comes from a private window: nothing about it may be written down.
+    pub fn is_private(&self, download: DownloadId) -> bool {
+        matches!(self.origins.get(&download), Some(StorageKind::Ephemeral(_)))
+    }
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: DownloadCommand) {
-    let _ = (ctx, command);
+    list::handle(ctx, &command);
 }
 
 pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
-    let _ = (ctx, fact);
+    match fact {
+        EngineEvent::DownloadOffered {
+            download,
+            tab,
+            url,
+            file_name,
+            mime_type,
+            total_bytes,
+        } => {
+            let offer = Offer {
+                tab: *tab,
+                url: url.clone(),
+                file_name: file_name.clone(),
+                mime_type: mime_type.clone(),
+                total_bytes: *total_bytes,
+            };
+            offers::receive(ctx, *download, offer);
+        }
+        EngineEvent::DownloadProgress {
+            download,
+            received_bytes,
+            total_bytes,
+            state,
+        } => progress::report(ctx, *download, *received_bytes, *total_bytes, *state),
+        _ => {}
+    }
 }
 
 pub(crate) fn on_reply(ctx: &mut Context<'_>, download: DownloadId, reply: Reply) {
-    let _ = (ctx, download, reply);
+    match reply {
+        Reply::NotificationClicked => messages::show_list(ctx),
+        reply => offers::place(ctx, download, reply),
+    }
 }

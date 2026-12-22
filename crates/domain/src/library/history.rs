@@ -109,6 +109,14 @@ pub fn group_by_day(
         .collect()
 }
 
+/// The day an instant belongs to, for anything else than a history.
+pub fn day_of(at: Timestamp, now: Timestamp, utc_offset_minutes: i32) -> DayLabel {
+    label(
+        local_day(at, utc_offset_minutes),
+        local_day(now, utc_offset_minutes),
+    )
+}
+
 fn label(day: i64, today: i64) -> DayLabel {
     match today - day {
         0 => DayLabel::Today,

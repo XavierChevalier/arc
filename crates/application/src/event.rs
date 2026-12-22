@@ -4,7 +4,7 @@ use crate::asks::AskId;
 use crate::command::Command;
 use crate::features::import::ImportSource;
 use crate::ports::engine::{EngineEvent, Secret};
-use crate::ports::storage::{HistoryPage, SaveFailure, VaultError, VaultState};
+use crate::ports::storage::{HistoryPage, RandomBytes, SaveFailure, VaultError, VaultState};
 use crate::ports::system::{SystemEvent, WindowPlacement};
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::geometry::Size;
@@ -67,6 +67,10 @@ pub enum StorageEvent {
         ask: AskId,
         same: bool,
     },
+    RandomBytesDrawn {
+        ask: AskId,
+        bytes: RandomBytes,
+    },
     AssetStored {
         ask: AskId,
         name: String,
@@ -85,6 +89,10 @@ pub enum StorageEvent {
     FileRefused {
         ask: AskId,
         reason: String,
+    },
+    DirectoryListed {
+        ask: AskId,
+        names: Vec<String>,
     },
     TextPasted {
         ask: AskId,

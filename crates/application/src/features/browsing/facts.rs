@@ -50,7 +50,6 @@ pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
             disposition,
             user_gesture,
         } => links::open_requested(ctx, *opener, url, *disposition, *user_gesture),
-        EngineEvent::ExternalProtocol { tab, url } => links::left_for_application(ctx, *tab, url),
         EngineEvent::ContextMenu { tab, target } => open_menu(ctx, *tab, target),
         EngineEvent::FullscreenChanged { tab, fullscreen } => {
             fullscreen::changed(ctx, *tab, *fullscreen);

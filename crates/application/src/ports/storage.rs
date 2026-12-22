@@ -226,6 +226,26 @@ pub struct NewCredential {
     pub at: Timestamp,
 }
 
+/// Drawn by the system to make a password of: as secret as the password itself.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RandomBytes(Vec<u8>);
+
+impl RandomBytes {
+    pub const fn new(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+
+    pub fn as_slice(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for RandomBytes {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("RandomBytes(…)")
+    }
+}
+
 /// Saved passwords, encrypted at rest.
 pub trait PasswordVault: Send {
     fn state(&mut self) -> VaultState;

@@ -14,6 +14,7 @@ use solstice_application::ports::engine::{EngineEvent, RequestId};
 use solstice_domain::permissions::PermissionKind;
 use std::os::raw::c_int;
 use std::sync::Arc;
+use std::time::Instant;
 
 wrap_permission_handler! {
     pub(crate) struct Permissions {
@@ -73,11 +74,13 @@ impl Page {
     fn ask_permission(&self, question: Question, origin: &str, permissions: Vec<PermissionKind>) {
         let request = self.shared.questions.ask(self.key, question);
         let origin = site_origin(origin).unwrap_or_else(|| origin.to_owned());
+        let user_gesture = lock(&self.visit).has_gesture(Instant::now());
         self.report(move |tab| EngineEvent::PermissionAsked {
             request,
             tab,
             origin,
             permissions,
+            user_gesture,
         });
     }
 

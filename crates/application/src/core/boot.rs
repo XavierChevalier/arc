@@ -4,6 +4,7 @@ use crate::features::downloads::Transfers;
 use crate::features::import::{Import, WelcomeStep};
 use crate::features::library::Library;
 use crate::features::passwords::Vault;
+use crate::features::prompts::PromptMemory;
 use crate::features::settings::SettingsForm;
 use crate::ports::system::{DefaultBrowser, SystemPreferences};
 use crate::ports::vocabulary::{Language, Text, Vocabulary};
@@ -107,6 +108,8 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
         reading: BTreeSet::new(),
         system: boot.system.clone(),
         default_browser: DefaultBrowser::Unknown,
+        prompt_memory: PromptMemory::default(),
+        filters_asked_at: None,
         ids,
         asks: Asks::default(),
     }

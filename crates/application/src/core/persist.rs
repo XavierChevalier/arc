@@ -1,6 +1,7 @@
 //! Turns changes of the state into documents to save.
 
 use crate::effect::{Document, Effect};
+use crate::features::{downloads, permissions};
 use crate::ports::storage::DocumentKey;
 use crate::state::State;
 
@@ -22,13 +23,13 @@ pub(super) fn changes(state: &mut State) -> Vec<Effect> {
         documents.push(Document::RoutingRules((*state.rules).clone()));
     }
     if state.grants.take_changed() {
-        documents.push(Document::Permissions((*state.grants).clone()));
+        documents.push(Document::Permissions(permissions::worth_saving(state)));
     }
     if state.never_save.take_changed() {
         documents.push(Document::NeverSavePasswords((*state.never_save).clone()));
     }
     if state.downloads.take_changed() {
-        documents.push(Document::Downloads((*state.downloads).clone()));
+        documents.push(Document::Downloads(downloads::worth_saving(state)));
     }
     for id in state.boards.take_changed() {
         match state.boards.get(id) {

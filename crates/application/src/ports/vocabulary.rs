@@ -59,6 +59,9 @@ pub enum Text {
     LibraryPage,
     /// Start of the name of a saved picture of a page.
     CaptureFileName,
+    /// Titles of file dialogs.
+    SaveFile,
+    ChooseFile,
     DownloadFinished,
     DownloadFailed,
 }

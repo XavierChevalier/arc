@@ -27,6 +27,13 @@ impl<T> Tracked<T> {
         self.revision
     }
 
+    /// A change that is not worth writing down by itself, such as the progress of a download. It
+    /// is saved with the next one that is.
+    pub(crate) fn update_quietly(&mut self, change: impl FnOnce(&mut T)) {
+        self.revision += 1;
+        change(&mut self.value);
+    }
+
     /// Whether the value changed since the last call.
     pub(crate) fn take_changed(&mut self) -> bool {
         std::mem::take(&mut self.changed)

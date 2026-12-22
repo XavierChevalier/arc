@@ -136,6 +136,8 @@ pub enum EngineEvent {
         tab: TabId,
         origin: String,
         permissions: Vec<PermissionKind>,
+        /// The user just clicked or typed in this very document.
+        user_gesture: bool,
     },
     AuthenticationAsked {
         request: RequestId,
@@ -219,6 +221,8 @@ pub enum EngineEvent {
     ExternalProtocol {
         tab: TabId,
         url: String,
+        /// The user just clicked, typed or chose an address; the page may have changed since.
+        user_gesture: bool,
     },
 }
 

@@ -30,6 +30,7 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
     if !boot.addresses.is_empty() {
         routing::receive(ctx, boot.addresses);
     }
+    downloads::started(ctx);
     tick(ctx);
     before.settle(ctx);
     settle(ctx);
@@ -49,10 +50,15 @@ pub(super) fn event(ctx: &mut Context<'_>, event: Event) {
     settle(ctx);
 }
 
-/// What follows from what is on screen, however it came there.
+/// What follows from what is on screen, however it came there, and what lost its reason to be:
+/// questions of a page that closed, a password whose list left the screen, files of a private
+/// window.
 fn settle(ctx: &mut Context<'_>) {
     sidebar::settle(ctx);
     library::settle(ctx);
+    prompts::settle(ctx);
+    passwords::settle(ctx);
+    downloads::settle(ctx);
 }
 
 pub(super) fn command(ctx: &mut Context<'_>, command: Command) {
@@ -167,6 +173,10 @@ fn storage(ctx: &mut Context<'_>, fact: StorageEvent) {
             },
         ),
         StorageEvent::PasswordCompared { ask, same } => reply(ctx, ask, Reply::SamePassword(same)),
+        StorageEvent::RandomBytesDrawn { ask, bytes } => {
+            reply(ctx, ask, Reply::RandomBytes(bytes));
+        }
+        StorageEvent::DirectoryListed { ask, names } => reply(ctx, ask, Reply::Names(names)),
         StorageEvent::AssetStored { ask, name, size } => {
             reply(ctx, ask, Reply::Asset { name, size });
         }
@@ -215,9 +225,11 @@ fn reply(ctx: &mut Context<'_>, ask: AskId, reply: Reply) {
         Purpose::BoardImage(board) => boards::on_reply(ctx, board, reply),
         Purpose::ImportFile | Purpose::ExportPlace => import::on_reply(ctx, &purpose, reply),
         Purpose::TweaksFromClipboard => tweaks::on_reply(ctx, reply),
-        Purpose::FillPassword { .. } | Purpose::ShowPassword(_) | Purpose::CopyPassword(_) => {
-            passwords::on_reply(ctx, &purpose, reply);
-        }
+        Purpose::FillPassword { .. }
+        | Purpose::ShowPassword(_)
+        | Purpose::CopyPassword(_)
+        | Purpose::ComparePassword(_)
+        | Purpose::GeneratePassword { .. } => passwords::on_reply(ctx, &purpose, reply),
     }
 }
 
@@ -225,4 +237,5 @@ fn tick(ctx: &mut Context<'_>) {
     tabs::tick(ctx);
     folders::tick(ctx);
     permissions::tick(ctx);
+    passwords::tick(ctx);
 }

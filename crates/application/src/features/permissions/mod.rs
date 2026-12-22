@@ -1,7 +1,21 @@
 //! What sites are allowed to do, and the panel about the site on screen.
 
 use crate::core::Context;
-use solstice_domain::permissions::{PermissionDecision, PermissionKind};
+use crate::effect::SystemRequest;
+use crate::features::toasts::Message;
+use crate::ports::engine::{EngineRequest, StorageKind};
+use crate::state::{Overlay, State};
+use solstice_domain::ids::{ProfileId, TabId};
+use solstice_domain::permissions::{
+    Grants, PermissionDecision, PermissionGrant, PermissionKind, PermissionOutcome,
+    PermissionRequest, decide_together,
+};
+use solstice_domain::time::DAY;
+use solstice_domain::web_address::{host_of, origin_of};
+use std::collections::BTreeSet;
+
+/// The lists change every day, and what they block hardly does.
+const REFRESH_FILTERS_EVERY: i64 = 3 * DAY;
 
 /// About the site of the active tab, in the profile of its space.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,10 +38,178 @@ pub enum SiteCommand {
     ClearData(String),
 }
 
+/// What a page wants to do.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Asked<'a> {
+    pub(crate) tab: TabId,
+    pub(crate) origin: &'a str,
+    pub(crate) user_gesture: bool,
+}
+
+/// Rules on a request before anybody is bothered with it.
+pub(crate) fn outcome(
+    state: &State,
+    asked: Asked<'_>,
+    permissions: &[PermissionKind],
+) -> PermissionOutcome {
+    let Some(profile) = profile_of(state, asked.tab) else {
+        return PermissionOutcome::Denied;
+    };
+    let request = PermissionRequest {
+        profile,
+        origin: asked.origin,
+        user_gesture: asked.user_gesture,
+    };
+    decide_together(&state.grants, request, permissions)
+}
+
+/// Keeps an answer about the site a tab shows. Sites that are nobody's in particular, such as
+/// files of this computer, are asked about every time.
+pub(crate) fn remember(
+    ctx: &mut Context<'_>,
+    tab: TabId,
+    origin: &str,
+    permission: PermissionKind,
+    decision: PermissionDecision,
+) {
+    if let Some(profile) = profile_of(ctx.state, tab) {
+        // Refused for the sites and the permissions that cannot be remembered: they stay asked.
+        let _ = ctx.state.grants.set(profile, origin, permission, decision);
+    }
+}
+
+fn profile_of(state: &State, tab: TabId) -> Option<ProfileId> {
+    let (StorageKind::Persistent(profile) | StorageKind::Ephemeral(profile)) =
+        state.page(tab)?.storage;
+    Some(profile)
+}
+
+/// The answers, without those given in private windows, whose profile is never saved.
+pub(crate) fn worth_saving(state: &State) -> Grants {
+    let profiles = state.workspace.profiles();
+    let saved: BTreeSet<_> = profiles.iter().map(|profile| profile.id).collect();
+    let grants: Vec<PermissionGrant> = (*state.grants).clone().into();
+    let kept = grants
+        .into_iter()
+        .filter(|grant| saved.contains(&grant.profile));
+    kept.collect::<Vec<_>>().into()
+}
+
 pub(crate) fn handle(ctx: &mut Context<'_>, command: SiteCommand) {
-    let _ = (ctx, command);
+    match command {
+        SiteCommand::TogglePanel => toggle_panel(ctx),
+        SiteCommand::SetPermission {
+            origin,
+            permission,
+            decision,
+        } => {
+            let Some(profile) = current_profile(ctx) else {
+                return;
+            };
+            match decision {
+                Some(decision) => {
+                    // The panel only offers what can be remembered.
+                    let _ = ctx.state.grants.set(profile, &origin, permission, decision);
+                }
+                None => {
+                    ctx.state.grants.reset(profile, &origin, permission);
+                }
+            }
+        }
+        SiteCommand::ResetPermissions(origin) => {
+            if let Some(profile) = current_profile(ctx) {
+                ctx.state.grants.reset_origin(profile, &origin);
+            }
+        }
+        SiteCommand::SetProtection { host, on } => set_protection(ctx, &host, on),
+        SiteCommand::ClearData(origin) => clear_data(ctx, origin),
+    }
+}
+
+/// Of the page on screen, or of the space when it shows a page of the browser.
+fn current_profile(ctx: &Context<'_>) -> Option<ProfileId> {
+    let window = ctx.window()?;
+    let shown = ctx.state.active_tab(window);
+    shown
+        .and_then(|tab| profile_of(ctx.state, tab))
+        .or_else(|| ctx.state.active_profile(window))
+}
+
+fn active_page(ctx: &Context<'_>) -> Option<TabId> {
+    let tab = ctx.state.active_tab(ctx.window()?)?;
+    ctx.state.page(tab).map(|_| tab)
+}
+
+fn toggle_panel(ctx: &mut Context<'_>) {
+    let has_site = active_page(ctx).is_some();
+    if let Some(window) = ctx.window_mut() {
+        let is_open = matches!(window.overlay, Some(Overlay::SitePanel));
+        window.overlay = (has_site && !is_open).then_some(Overlay::SitePanel);
+    }
+}
+
+fn set_protection(ctx: &mut Context<'_>, host: &str, on: bool) {
+    let host = host.trim_matches('.').to_lowercase();
+    if host.is_empty() || covered(&ctx.state.settings.tracker_exceptions, &host) != on {
+        return;
+    }
+    let exceptions = &mut ctx.state.settings.tracker_exceptions;
+    if on {
+        // An exception for a whole site also covers its sub-domains.
+        exceptions.retain(|exception| !is_within(&host, exception));
+    } else {
+        exceptions.push(host.clone());
+    }
+    // The page was loaded under the other rule.
+    reload_if(ctx, |address| {
+        host_of(address).is_some_and(|shown| is_within(&shown, &host) || shown == host)
+    });
+}
+
+fn covered(exceptions: &[String], host: &str) -> bool {
+    exceptions
+        .iter()
+        .any(|exception| is_within(host, exception))
+}
+
+fn is_within(host: &str, parent: &str) -> bool {
+    host.strip_suffix(parent)
+        .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+}
+
+fn clear_data(ctx: &mut Context<'_>, origin: String) {
+    let Some(profile) = current_profile(ctx) else {
+        return;
+    };
+    ctx.engine(EngineRequest::ClearData {
+        profile,
+        origin: Some(origin.clone()),
+        cookies: true,
+        // The cache is shared by every site, and holds nothing about the user.
+        cache: false,
+    });
+    reload_if(ctx, |address| origin_of(address).as_ref() == Some(&origin));
+    ctx.say(Message::DataCleared);
+}
+
+/// Loads the page on screen again, if it is about the site concerned.
+fn reload_if(ctx: &mut Context<'_>, concerned: impl Fn(&str) -> bool) {
+    let Some(tab) = active_page(ctx) else {
+        return;
+    };
+    if ctx.state.address(tab).is_some_and(concerned) {
+        let ignore_cache = true;
+        ctx.engine(EngineRequest::Reload { tab, ignore_cache });
+    }
 }
 
 pub(crate) fn tick(ctx: &mut Context<'_>) {
-    let _ = ctx;
+    let asked_lately = ctx
+        .state
+        .filters_asked_at
+        .is_some_and(|asked| ctx.now.since(asked) < REFRESH_FILTERS_EVERY);
+    if ctx.state.settings.block_trackers && !asked_lately {
+        ctx.state.filters_asked_at = Some(ctx.now);
+        ctx.system(SystemRequest::RefreshFilters);
+    }
 }
