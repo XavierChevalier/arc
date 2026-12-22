@@ -3,7 +3,7 @@
 mod maker;
 mod vault;
 
-use crate::library::{at_night, card, in_french};
+use crate::library::{at_night, in_french, section_of_card};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::effect::{Effect, VaultRequest};
@@ -246,7 +246,7 @@ fn the_list_looks_like_its_reference() {
     let mut browser = list();
     browser.send(PasswordCommand::Reveal(BANK));
     vault_gives(&mut browser);
-    assert_golden("screens/passwords-list", &card(browser, 1.0));
+    assert_golden("screens/passwords-list", &section_of_card(browser));
 }
 
 #[test]
@@ -254,13 +254,13 @@ fn an_empty_list_looks_like_its_reference() {
     let mut browser = section(VaultState::Ready, true);
     at_night(&mut browser);
     browser.send(PasswordCommand::ChoosePassphrase);
-    assert_golden("screens/passwords-empty", &card(browser, 1.0));
+    assert_golden("screens/passwords-empty", &section_of_card(browser));
 }
 
 #[test]
 fn a_locked_vault_looks_like_its_reference() {
     let browser = section(VaultState::Locked, false);
-    assert_golden("screens/passwords-locked", &card(browser, 1.0));
+    assert_golden("screens/passwords-locked", &section_of_card(browser));
 }
 
 #[test]
@@ -270,7 +270,7 @@ fn a_new_password_looks_like_its_reference() {
     at_night(&mut browser);
     browser.send(PasswordCommand::Generate);
     maker::vault_draws(&mut browser);
-    assert_golden("screens/passwords-new", &card(browser, 1.0));
+    assert_golden("screens/passwords-new", &section_of_card(browser));
 }
 
 mod shots {

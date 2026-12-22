@@ -11,6 +11,7 @@ use solstice_application::Command;
 use solstice_application::features::library::LibraryCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::internal_page::LibrarySection;
+use solstice_domain::geometry::Rect;
 use solstice_domain::library::DownloadStatus;
 use solstice_domain::page::Disposition;
 use solstice_domain::settings::LanguagePreference;
@@ -39,6 +40,19 @@ pub(crate) fn at_night(browser: &mut Browser) {
 pub(crate) fn card(browser: Browser, scale: f32) -> RgbaImage {
     let card = browser.state().layout(browser.window()).card;
     crop(&picture(browser, scale), card, scale)
+}
+
+/// The same without the list of sections, which other tests look at.
+pub(crate) fn section_of_card(browser: Browser) -> RgbaImage {
+    const SECTIONS: f32 = 216.0;
+    let card = card(browser, 1.0);
+    let place = Rect {
+        x: SECTIONS,
+        y: 0.0,
+        width: card.width() as f32 - SECTIONS,
+        height: card.height() as f32,
+    };
+    crop(&card, place, 1.0)
 }
 
 fn ago(hours: i64, minutes: i64) -> Timestamp {

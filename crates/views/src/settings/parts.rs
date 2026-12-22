@@ -21,7 +21,7 @@ const EDGE: f32 = 4.0;
 const PADDING: f32 = 11.0;
 
 /// The settings as they would be after `change`, to be sent back.
-pub(super) fn change(view: &View<'_>, change: impl FnOnce(&mut Settings)) -> Command {
+pub(crate) fn change(view: &View<'_>, change: impl FnOnce(&mut Settings)) -> Command {
     let mut settings = (*view.state.settings).clone();
     change(&mut settings);
     SettingsCommand::Replace(Box::new(settings)).into()

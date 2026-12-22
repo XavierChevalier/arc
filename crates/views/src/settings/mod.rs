@@ -25,6 +25,8 @@ mod shortcuts;
 mod sketch;
 mod spaces;
 
+pub(crate) use parts::change;
+
 use crate::Element;
 use crate::library::parts::pane_width;
 use crate::view::View;
@@ -61,4 +63,9 @@ pub(crate) fn view(view: &View<'_>, section: SettingsSection) -> Element {
         .fill(view.tokens().colors.panel)
         .child(sections::view(view, section, is_narrow))
         .child(content)
+}
+
+/// What sites may learn. The welcome page asks too.
+pub(crate) fn protections(view: &View<'_>) -> Element {
+    privacy::on_sites(view).element(view)
 }
