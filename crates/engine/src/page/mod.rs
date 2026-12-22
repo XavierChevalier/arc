@@ -103,7 +103,11 @@ impl Page {
             role,
             storage,
             shared: Arc::clone(shared),
-            view: Mutex::default(),
+            view: Mutex::new(View {
+                // The application only shows and hides pages of its own.
+                visible: role == Role::Errand,
+                ..View::default()
+            }),
             visit: Mutex::default(),
             requests: Mutex::default(),
             drag: Mutex::default(),

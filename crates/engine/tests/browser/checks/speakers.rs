@@ -37,6 +37,10 @@ fn window_of(session: &mut Session, opener: TabId) -> Result<TabId, String> {
         url,
         storage: STORAGE,
     });
+    session.request(EngineRequest::SetVisible {
+        tab: window,
+        visible: true,
+    });
     Ok(window)
 }
 

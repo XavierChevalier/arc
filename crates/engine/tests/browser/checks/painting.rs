@@ -1,6 +1,6 @@
 use super::checks;
 use crate::pictures::Picture;
-use crate::session::{Outcome, Session, ensure, title_of};
+use crate::session::{Outcome, STORAGE, Session, ensure, title_of};
 use solstice_application::ports::engine::{CaptureArea, EngineEvent, EngineRequest, FrameLayer};
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::TabId;
@@ -8,6 +8,7 @@ use solstice_domain::ids::TabId;
 checks![
     pictures_have_the_size_and_the_scale_asked_for,
     a_page_without_background_is_white,
+    a_new_page_is_hidden_until_it_is_shown,
     a_hidden_page_stops_painting_and_comes_back,
     a_drop_down_is_painted_apart_and_goes_away,
     zoom_changes_the_size_of_things_for_one_page,
@@ -46,6 +47,21 @@ fn a_page_without_background_is_white(session: &mut Session) -> Outcome {
     session.picture(tab, "a white page", |picture| {
         picture.color(5, 5) == [255; 3]
     })
+}
+
+/// Tabs opened in the background would otherwise paint and work for nobody.
+fn a_new_page_is_hidden_until_it_is_shown(session: &mut Session) -> Outcome {
+    let html = "<body style='background:#f00'><script>
+        const tell = () => document.title = document.visibilityState;
+        document.onvisibilitychange = tell; onload = tell</script>";
+    let url = session.server.page("/background", html);
+    let tab = session.open_hidden(&url, STORAGE);
+    session.title(tab, "hidden")?;
+    session.never("something", |_| None::<()>)?;
+    ensure!(!session.has_picture(tab), "a page nobody sees was painted");
+    session.request(EngineRequest::SetVisible { tab, visible: true });
+    session.title(tab, "visible")?;
+    session.picture(tab, "the page", is_red)
 }
 
 fn a_hidden_page_stops_painting_and_comes_back(session: &mut Session) -> Outcome {

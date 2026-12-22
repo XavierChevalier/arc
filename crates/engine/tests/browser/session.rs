@@ -110,6 +110,14 @@ impl Session {
     }
 
     pub(crate) fn open_in(&mut self, url: &str, storage: StorageKind) -> TabId {
+        let tab = self.open_hidden(url, storage);
+        self.engine
+            .request(EngineRequest::SetVisible { tab, visible: true });
+        tab
+    }
+
+    /// Opens a page like a tab in the background.
+    pub(crate) fn open_hidden(&mut self, url: &str, storage: StorageKind) -> TabId {
         let tab = self.new_tab();
         self.engine.request(EngineRequest::Open {
             tab,

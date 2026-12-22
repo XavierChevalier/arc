@@ -41,7 +41,7 @@ impl Default for View {
         Self {
             size: Size::new(1024.0, 768.0),
             scale: 1.0,
-            visible: true,
+            visible: false,
             focused: false,
             zoom: 1.0,
             muted: false,

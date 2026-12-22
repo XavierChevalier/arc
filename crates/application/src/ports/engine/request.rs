@@ -38,6 +38,7 @@ pub struct NetworkPolicy {
 /// Orders to the engine. Unknown pages are ignored: a page may close at any time.
 #[derive(Clone, Debug, PartialEq)]
 pub enum EngineRequest {
+    /// Nobody sees the page until [`Self::SetVisible`] says so, wherever it was opened from.
     Open {
         tab: TabId,
         url: String,
