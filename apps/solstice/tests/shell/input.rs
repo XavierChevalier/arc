@@ -179,6 +179,14 @@ fn a_window_held_by_an_empty_area_follows_the_pointer() {
 }
 
 #[test]
+fn a_hand_that_shakes_does_not_move_the_window() {
+    let (mut bench, (x, y)) = hold_the_window();
+    bench.hover(x + 2.0, y - 2.0);
+    bench.browser.step();
+    assert!(!asked(&bench, &WindowRequest::StartMoving));
+}
+
+#[test]
 fn a_double_click_on_an_empty_area_enlarges_the_window_without_moving_it() {
     let (mut bench, _) = hold_the_window();
     bench.input(Input::PointerReleased(PointerButton::Primary));
