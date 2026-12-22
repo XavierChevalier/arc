@@ -14,10 +14,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// On Linux Chromium's own printing opens windows, even just to complain about the printer. On
-/// macOS it shows the panel of the system, which is what users expect.
-pub(crate) const INTERCEPTED_PRINTING: bool = cfg!(target_os = "linux");
-
 /// What is being laid out for paper.
 #[derive(Debug, Default)]
 pub(crate) struct Paperwork {

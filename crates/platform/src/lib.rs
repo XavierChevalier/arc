@@ -41,6 +41,7 @@ pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{
     AddressReceiver, PreferencesWatcher, SystemDesktop, SystemMenuBar, SystemNotifier,
+    SystemPrinter,
 };
 pub use reporter::Reporter;
 pub use single_instance::{InstanceListener, hand_over};

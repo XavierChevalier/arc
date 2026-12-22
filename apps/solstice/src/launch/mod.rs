@@ -235,6 +235,7 @@ fn engine_options(
 }
 
 #[cfg(target_os = "macos")]
+#[expect(clippy::unnecessary_wraps, reason = "other systems have none")]
 fn menu_bar(reporter: Reporter) -> Option<Box<dyn solstice_application::ports::system::MenuBar>> {
     Some(Box::new(solstice_platform::SystemMenuBar::new(reporter)))
 }
@@ -244,23 +245,12 @@ fn menu_bar(_: Reporter) -> Option<Box<dyn solstice_application::ports::system::
     None
 }
 
-/// The print dialog. On macOS pages open it themselves.
+/// The print dialog.
 #[derive(Debug, Default)]
-struct Paper {
-    #[cfg(target_os = "linux")]
-    printer: solstice_platform::SystemPrinter,
-}
+struct Paper(solstice_platform::SystemPrinter);
 
 impl Printer for Paper {
-    #[cfg(target_os = "linux")]
     fn print(&mut self, file: PathBuf) {
-        self.printer.print(file, "Solstice");
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    fn print(&mut self, file: PathBuf) {
-        if let Err(error) = std::fs::remove_file(file) {
-            tracing::warn!(%error, "a printed page was not deleted");
-        }
+        self.0.print(file, "Solstice");
     }
 }

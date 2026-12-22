@@ -1,7 +1,6 @@
 //! What pages keep on this machine: one storage per profile, plus one in memory for its private
 //! pages.
 
-use super::printing::INTERCEPTED_PRINTING;
 use super::profile;
 use crate::handlers::network::StorageEvents;
 use crate::page::Shared;
@@ -137,7 +136,7 @@ const FIXED: &[(&str, Preference)] = &[
     ("browser.enable_spellchecking", Flag(SPELLING)),
     ("spellcheck.use_spelling_service", Flag(false)),
     // In case a page finds the way to it.
-    ("printing.enabled", Flag(!INTERCEPTED_PRINTING)),
+    ("printing.enabled", Flag(false)),
     // Neither looks up nor connects to a site before the user goes there.
     ("net.network_prediction_options", Number(2)),
     ("privacy_sandbox.m1.topics_enabled", Flag(false)),

@@ -4,7 +4,6 @@ use super::protocol::{Command, Event, Incoming, inject, read};
 use super::scripts;
 use super::theatre::Theatre;
 use super::worlds::{Session, Worlds};
-use crate::engine::printing::INTERCEPTED_PRINTING;
 use crate::locks::lock;
 use crate::page::{Page, Role};
 use crate::tasks::on_ui_thread;
@@ -168,9 +167,8 @@ impl Page {
         for command in commands {
             self.tell(session, &command);
         }
-        if INTERCEPTED_PRINTING {
-            self.tell(session, &inject(&scripts::paper(names), None));
-        }
+        // Chromium's own printing opens windows, even just to complain about the printer.
+        self.tell(session, &inject(&scripts::paper(names), None));
         self.intercept_files(session);
         for slot in [Slot::Tweaks, Slot::PrivacySignal] {
             self.install(session, slot);
