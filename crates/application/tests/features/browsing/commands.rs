@@ -9,6 +9,7 @@ use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::ports::engine::{EditCommand, EngineEvent, EngineRequest};
 use solstice_application::ports::system::{AskId, ClipboardContent, FileDialogKind, SystemEvent};
 use solstice_application::{Command, Effect};
+use solstice_domain::geometry::Point;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
 use solstice_testkit::browser::Browser;
@@ -29,6 +30,7 @@ fn with_page() -> (Browser, TabId) {
 fn orders_go_to_the_engine() {
     let (mut browser, tab) = with_page();
     let ignore_cache = true;
+    let place = Point::new(30.0, 40.0);
     let cases = [
         (PageCommand::Back, EngineRequest::Back { tab }),
         (PageCommand::Forward, EngineRequest::Forward { tab }),
@@ -42,6 +44,13 @@ fn orders_go_to_the_engine() {
         (
             PageCommand::ToggleDevTools,
             EngineRequest::ToggleDevTools { tab },
+        ),
+        (
+            PageCommand::Inspect(place),
+            EngineRequest::Inspect {
+                tab,
+                position: place,
+            },
         ),
         (
             PageCommand::TogglePlayback,

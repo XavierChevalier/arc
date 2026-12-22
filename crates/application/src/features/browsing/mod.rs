@@ -17,6 +17,7 @@ pub(crate) use paper::on_pdf_place;
 
 use crate::core::Context;
 use crate::ports::engine::{ContextTarget, EditCommand};
+use solstice_domain::geometry::Point;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
 
@@ -39,6 +40,8 @@ pub enum PageCommand {
     SavePdf,
     ViewSource,
     ToggleDevTools,
+    /// Shows in the developer tools what is at a place of the page.
+    Inspect(Point),
     Edit(EditCommand),
     ReplaceMisspelled(String),
     /// Follows a link chosen from a menu.

@@ -1,5 +1,5 @@
 use super::{RequestId, Secret, StorageKind};
-use solstice_domain::geometry::Size;
+use solstice_domain::geometry::{Point, Size};
 use solstice_domain::ids::{CredentialId, DownloadId, ProfileId, TabId};
 use std::path::PathBuf;
 
@@ -116,6 +116,13 @@ pub enum EngineRequest {
     },
     ToggleDevTools {
         tab: TabId,
+    },
+    /// Shows in the developer tools the element at a place of the page, in logical pixels. Asks
+    /// for them with [`EngineEvent::OpenRequested`], even when they are open: it is for the
+    /// application to bring them on screen.
+    Inspect {
+        tab: TabId,
+        position: Point,
     },
     Capture {
         tab: TabId,

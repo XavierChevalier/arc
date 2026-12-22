@@ -39,6 +39,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, tab: TabId, command: PageCommand) {
         PageCommand::SavePdf => paper::ask_place(ctx, tab),
         PageCommand::ViewSource => ctx.engine(EngineRequest::ViewSource { tab }),
         PageCommand::ToggleDevTools => ctx.engine(EngineRequest::ToggleDevTools { tab }),
+        PageCommand::Inspect(position) => ctx.engine(EngineRequest::Inspect { tab, position }),
         PageCommand::Edit(command) => ctx.engine(EngineRequest::Edit { tab, command }),
         PageCommand::ReplaceMisspelled(word) => {
             ctx.engine(EngineRequest::ReplaceMisspelled { tab, word });

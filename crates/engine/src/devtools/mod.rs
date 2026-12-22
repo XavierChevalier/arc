@@ -15,6 +15,7 @@ mod inspection;
 mod media;
 mod mosaic;
 mod names;
+mod pointing;
 mod protocol;
 mod scripts;
 mod scrolls;

@@ -184,7 +184,14 @@ pub(crate) fn space_for(ctx: &Context<'_>, opener: Option<TabId>) -> Option<Spac
 }
 
 /// Next to the page they inspect, or in a window of their own when that page has no neighbours.
+/// A page has only one of them: when they are open, they come back on screen.
 fn open_tools(ctx: &mut Context<'_>, opener: TabId, url: &str) -> Option<TabId> {
+    if let Some(tools) = tab_at(ctx, url) {
+        windows::stand_by(ctx, tools);
+        windows::raise(ctx);
+        activate_tab(ctx, tools);
+        return Some(tools);
+    }
     if splits::has_room(ctx, opener) {
         splits::open_beside(ctx, url, Some(opener))
     } else if kind(ctx) == Some(WindowKind::Private) {
@@ -192,6 +199,16 @@ fn open_tools(ctx: &mut Context<'_>, opener: TabId, url: &str) -> Option<TabId> 
     } else {
         preview::open_mini(ctx, url, Some(opener))
     }
+}
+
+/// The tab of an address, be it without a live page, or in a window that has no sidebar.
+fn tab_at(ctx: &Context<'_>, url: &str) -> Option<TabId> {
+    let known = ctx.workspace().tabs().find(|tab| tab.url == url);
+    let mut live = ctx.state.pages.iter();
+    known.map(|tab| tab.id).or_else(|| {
+        let there = live.find(|(_, live)| live.page.url == url);
+        there.map(|(tab, _)| *tab)
+    })
 }
 
 /// The developer tools live as long as the page they inspect: they are not worth remembering.
