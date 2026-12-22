@@ -152,6 +152,36 @@ fn the_profile_is_chosen_among_those_there_are() {
 }
 
 #[test]
+fn a_profile_can_be_created_without_leaving_the_editor() {
+    let mut screen = editing();
+    let profile = role(Role::ComboBox).named("Profile");
+    screen.click(&profile);
+    screen.click(role(Role::ListBoxOption).named("New profile…"));
+    let name = role(Role::TextInput).named("Its name");
+    assert!(screen.is_focused(&name));
+    screen.type_text("Family");
+    assert_eq!(draft(&screen).new_profile.as_deref(), Some("Family"));
+    assert_eq!(screen.state().state().workspace.profiles().len(), 2);
+    screen.press_key(Key::Enter);
+    let workspace = &screen.state().state().workspace;
+    let family = workspace.profiles().last().unwrap();
+    assert_eq!(family.name, "Family");
+    assert_eq!(workspace.spaces()[0].profile, family.id);
+}
+
+#[test]
+fn choosing_a_profile_again_gives_up_the_new_one() {
+    let mut screen = editing();
+    let profile = role(Role::ComboBox).named("Profile");
+    for choice in ["New profile…", "Work"] {
+        screen.click(&profile);
+        screen.click(role(Role::ListBoxOption).named(choice));
+    }
+    assert_eq!(draft(&screen).new_profile, None);
+    assert!(!screen.exists(role(Role::TextInput).named("Its name")));
+}
+
+#[test]
 fn a_sky_changes_the_whole_theme_at_once() {
     let mut screen = editing();
     let moonless = role(Role::RadioButton).named("Moonless");

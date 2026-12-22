@@ -99,6 +99,36 @@ fn a_blank_name_is_explained_and_the_editor_stays() {
 }
 
 #[test]
+fn a_space_can_come_with_a_profile_of_its_own() {
+    let mut browser = Browser::new();
+    let personal = current(&browser).profile;
+    browser.send(SpaceCommand::StartCreating);
+    change_draft(&mut browser, |draft| {
+        draft.name = "Work".into();
+        draft.new_profile = Some("Office".into());
+    });
+    browser.send(SpaceCommand::SaveDraft);
+    let profiles = browser.state().workspace.profiles();
+    let office = profiles.iter().find(|profile| profile.name == "Office");
+    assert_eq!(profiles.len(), 2);
+    assert_eq!(Some(current(&browser).profile), office.map(|it| it.id));
+    assert_ne!(current(&browser).profile, personal);
+}
+
+#[test]
+fn no_profile_is_created_for_a_space_that_is_refused() {
+    let mut browser = Browser::new();
+    browser.send(SpaceCommand::StartCreating);
+    change_draft(&mut browser, |draft| {
+        draft.name = " ".into();
+        draft.new_profile = Some("Office".into());
+    });
+    browser.send(SpaceCommand::SaveDraft);
+    browser.send(SpaceCommand::CancelDraft);
+    assert_eq!(browser.state().workspace.profiles().len(), 1);
+}
+
+#[test]
 fn a_draft_cannot_be_turned_towards_another_space() {
     let mut browser = Browser::new();
     let home = browser.window().space;

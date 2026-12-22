@@ -84,6 +84,9 @@ pub struct SpaceDraft {
     pub icon: String,
     pub theme: SpaceTheme,
     pub profile: ProfileId,
+    /// The name of a profile to create with the space, instead of using `profile`. A blank one is
+    /// replaced by a suggestion.
+    pub new_profile: Option<String>,
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: SpaceCommand) {

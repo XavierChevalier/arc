@@ -150,19 +150,50 @@ impl Editor<'_> {
     fn profile(&self) -> Element {
         let words = self.view.words;
         let profiles = self.view.state.workspace.profiles();
-        let chosen = profiles
+        let known = profiles
             .iter()
             .position(|profile| profile.id == self.draft.profile);
+        let chosen = match self.draft.new_profile {
+            Some(_) => Some(profiles.len()),
+            None => known,
+        };
         let choices = profiles.iter().map(|profile| {
-            let id = profile.id;
-            (profile.name.clone(), self.with(|draft| draft.profile = id))
+            let choose = self.with(|draft| {
+                draft.profile = profile.id;
+                draft.new_profile = None;
+            });
+            (Written::from(profile.name.clone()), choose)
         });
+        let create = self.with(|draft| {
+            draft.new_profile.get_or_insert_default();
+        });
+        let choices = choices.chain([(words.space_new_profile(), create)]);
         let choice = select(&self.tokens, words.space_profile(), choices, chosen, "");
         column()
             .shrink(0.0)
             .gap(6.0)
             .child(self.setting(words.space_profile(), choice))
+            .children(
+                self.draft
+                    .new_profile
+                    .as_deref()
+                    .map(|name| self.naming(name)),
+            )
             .child(lettering::muted(&self.tokens, words.space_profile_note()).font(12.0, 16.0))
+    }
+
+    /// The name of the profile that will come with the space.
+    fn naming(&self, name: &str) -> Element {
+        let words = self.view.words;
+        let name = text_field(name.to_owned())
+            .placeholder(words.space_new_profile_hint())
+            .on_change(self.changing(|draft, name| draft.new_profile = Some(name)))
+            .on_submit(|_| SpaceCommand::SaveDraft.into());
+        let field = text_input(&self.tokens, words.space_new_profile_name(), name);
+        self.setting(
+            words.space_new_profile_name(),
+            field.key("profile").autofocus(),
+        )
     }
 
     fn actions(&self) -> Element {

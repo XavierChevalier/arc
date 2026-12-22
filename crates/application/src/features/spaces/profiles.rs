@@ -14,7 +14,7 @@ use solstice_domain::workspace::{ProfileUpdate, WorkspaceError};
 
 pub(super) fn handle(ctx: &mut Context<'_>, command: ProfileCommand) {
     let done = match command {
-        ProfileCommand::Create { name } => create(ctx, &name),
+        ProfileCommand::Create { name } => create(ctx, &name).map(|_| ()),
         ProfileCommand::Rename { profile, name } => {
             let update = ProfileUpdate {
                 name: Some(name),
@@ -38,7 +38,8 @@ pub(super) fn handle(ctx: &mut Context<'_>, command: ProfileCommand) {
     }
 }
 
-fn create(ctx: &mut Context<'_>, name: &str) -> Result<(), WorkspaceError> {
+/// A blank name is replaced by a suggestion.
+pub(super) fn create(ctx: &mut Context<'_>, name: &str) -> Result<ProfileId, WorkspaceError> {
     let suggested = ctx.text(&Text::NewProfile);
     let state = &mut *ctx.state;
     let name = if name.trim().is_empty() {
@@ -48,8 +49,7 @@ fn create(ctx: &mut Context<'_>, name: &str) -> Result<(), WorkspaceError> {
         name.to_owned()
     };
     let after = state.settings.default_archive_after;
-    let created = state.workspace.create_profile(&mut state.ids, &name, after);
-    created.map(|_| ())
+    state.workspace.create_profile(&mut state.ids, &name, after)
 }
 
 fn ask_to_delete(ctx: &mut Context<'_>, profile: ProfileId) -> Result<(), WorkspaceError> {
