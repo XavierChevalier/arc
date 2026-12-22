@@ -1,6 +1,7 @@
 //! The wrapping rows of pebbles at the top of the sidebar.
 
 use super::metrics::{GAP, INSERTION_LINE, PEBBLE};
+use std::ops::RangeInclusive;
 use crate::geometry::{Point, Rect};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -8,18 +9,27 @@ pub struct FavoritesGrid {
     origin: Point,
     columns: usize,
     count: usize,
+    /// Between two pebbles of a row.
+    gap: f32,
 }
 
-const STEP: f32 = PEBBLE + GAP;
+/// Pebbles spread over the width of the sidebar as long as they still read as a group.
+const SPREAD: RangeInclusive<f32> = 6.0..=14.0;
+/// From one row to the next.
+const ROW: f32 = PEBBLE + GAP;
 
 impl FavoritesGrid {
     /// `count` pebbles laid from `origin`, as many per row as `width` allows.
     pub fn new(origin: Point, width: f32, count: usize) -> Self {
-        let columns = ((width + GAP) / STEP).floor().max(1.0) as usize;
+        let tightest = *SPREAD.start();
+        let columns = ((width + tightest) / (PEBBLE + tightest)).floor().max(1.0);
+        let left = width - columns * PEBBLE;
+        let gap = (left / (columns - 1.0).max(1.0)).clamp(tightest, *SPREAD.end());
         Self {
             origin,
-            columns,
+            columns: columns as usize,
             count,
+            gap,
         }
     }
 
@@ -29,7 +39,7 @@ impl FavoritesGrid {
 
     pub fn height(&self) -> f32 {
         let rows = self.count.div_ceil(self.columns);
-        (rows as f32 * STEP - GAP).max(0.0)
+        (rows as f32 * ROW - GAP).max(0.0)
     }
 
     pub fn pebbles(&self) -> impl Iterator<Item = Rect> + '_ {
@@ -39,8 +49,8 @@ impl FavoritesGrid {
     fn pebble(&self, index: usize) -> Rect {
         let (row, column) = (index / self.columns, index % self.columns);
         Rect::new(
-            self.origin.x + column as f32 * STEP,
-            self.origin.y + row as f32 * STEP,
+            self.origin.x + column as f32 * (PEBBLE + self.gap),
+            self.origin.y + row as f32 * ROW,
             PEBBLE,
             PEBBLE,
         )
@@ -52,17 +62,20 @@ impl FavoritesGrid {
     /// next to the pebble under the pointer.
     pub fn insertion(&self, pointer: Point) -> (usize, Rect) {
         let Some(last) = self.count.checked_sub(1) else {
-            return (0, line_at(self.pebble(0), -GAP / 2.0));
+            return (0, line_at(self.pebble(0), -self.gap / 2.0));
         };
-        let cell = |distance: f32| ((distance + GAP / 2.0) / STEP).floor().max(0.0) as usize;
-        let row = cell(pointer.y - self.origin.y).min(last / self.columns);
-        let column = cell(pointer.x - self.origin.x).min(self.columns - 1);
+        let cell = |distance: f32, gap: f32| {
+            let steps = (distance + gap / 2.0) / (PEBBLE + gap);
+            steps.floor().max(0.0) as usize
+        };
+        let row = cell(pointer.y - self.origin.y, GAP).min(last / self.columns);
+        let column = cell(pointer.x - self.origin.x, self.gap).min(self.columns - 1);
         let nearest = (row * self.columns + column).min(last);
         let pebble = self.pebble(nearest);
         if pointer.x < pebble.center().x {
-            (nearest, line_at(pebble, -GAP / 2.0))
+            (nearest, line_at(pebble, -self.gap / 2.0))
         } else {
-            (nearest + 1, line_at(pebble, PEBBLE + GAP / 2.0))
+            (nearest + 1, line_at(pebble, PEBBLE + self.gap / 2.0))
         }
     }
 }
@@ -81,9 +94,9 @@ mod tests {
     use super::*;
     use proptest::prelude::*;
 
-    /// Four columns.
+    /// Four columns, 8 apart.
     fn grid(count: usize) -> FavoritesGrid {
-        FavoritesGrid::new(Point::new(10.0, 20.0), 210.0, count)
+        FavoritesGrid::new(Point::new(10.0, 20.0), 200.0, count)
     }
 
     #[test]
@@ -94,6 +107,17 @@ mod tests {
         assert_eq!(pebbles[3], Rect::new(166.0, 20.0, 44.0, 44.0));
         assert_eq!(pebbles[4], Rect::new(10.0, 72.0, 44.0, 44.0));
         assert!((grid.height() - 96.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_full_row_goes_from_edge_to_edge_and_a_wide_one_stays_together() {
+        let right = |width: f32| {
+            let grid = FavoritesGrid::new(Point::default(), width, 12);
+            let row = grid.pebbles().take(grid.columns());
+            row.last().unwrap().right()
+        };
+        assert!((right(248.0) - 248.0).abs() < 0.01);
+        assert!((right(184.0) - (3.0 * PEBBLE + 28.0)).abs() < 0.01);
     }
 
     #[test]

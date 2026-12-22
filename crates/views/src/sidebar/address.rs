@@ -152,7 +152,7 @@ fn connection(view: &View<'_>, kit: &Kit, security: ConnectionSecurity, loaded: 
     button.on_click(command)
 }
 
-/// Along the bottom of the pill while the page arrives.
+/// Along the flat part of the bottom of the pill while the page arrives.
 fn loading_line(kit: &Kit, page: &Page) -> Option<Element> {
     let accent = kit.tokens.colors.accent;
     page.loading.then(|| {
@@ -173,8 +173,8 @@ fn loading_line(kit: &Kit, page: &Page) -> Option<Element> {
         )
         .key("loading")
         .absolute()
-        .left(0.0)
-        .right(0.0)
+        .left(HEIGHT / 2.0)
+        .right(HEIGHT / 2.0)
         .bottom(0.0)
         .height(2.0)
         .presence(Presence::fade(), motion::FADE)
