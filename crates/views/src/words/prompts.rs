@@ -1,37 +1,10 @@
 //! Questions of pages.
 
 use super::{Words, words};
-use solstice_application::ports::vocabulary::Language;
 use solstice_domain::permissions::PermissionKind;
 use std::borrow::Cow;
 
-const MONTHS: [[&str; 2]; 12] = [
-    ["January", "janvier"],
-    ["February", "février"],
-    ["March", "mars"],
-    ["April", "avril"],
-    ["May", "mai"],
-    ["June", "juin"],
-    ["July", "juillet"],
-    ["August", "août"],
-    ["September", "septembre"],
-    ["October", "octobre"],
-    ["November", "novembre"],
-    ["December", "décembre"],
-];
-
 impl Words {
-    /// The last day of a certificate. Months count from 1.
-    pub fn certificate_day(self, year: i64, month: u8, day: u8) -> String {
-        let names = MONTHS.get(usize::from(month.saturating_sub(1)));
-        let [english, french] = names.copied().unwrap_or_default();
-        match self.language() {
-            Language::English => format!("{day} {english} {year}"),
-            Language::French if day == 1 => format!("1er {french} {year}"),
-            Language::French => format!("{day} {french} {year}"),
-        }
-    }
-
     /// What a site would do with a permission, after "example.com would like to".
     pub fn permission_wish(self, permission: PermissionKind) -> Cow<'static, str> {
         match permission {

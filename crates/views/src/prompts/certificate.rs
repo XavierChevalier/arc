@@ -1,13 +1,14 @@
 //! A site that cannot prove who it is. Takes the place of the page: there is nothing else to see.
 
 use super::certificate_details::Details;
-use super::date;
 use super::sheet::answer;
 use crate::Element;
 use crate::stage::{lettering, names};
 use crate::view::View;
 use solstice_application::features::prompts::{Answer, Prompt};
 use solstice_application::ports::engine::CertificateSummary;
+use solstice_domain::library::CivilDate;
+use solstice_domain::time::{SECOND, Timestamp};
 use solstice_ui::controls::{ButtonLook, button};
 use solstice_ui::motion;
 use solstice_ui::prelude::*;
@@ -78,7 +79,7 @@ fn reason(view: &View<'_>, doubt: &Doubt<'_>) -> Cow<'static, str> {
     match doubt.reason.trim_start_matches("ERR_") {
         "CERT_DATE_INVALID" => doubt
             .certificate
-            .filter(|certificate| certificate.valid_until * 1_000 < view.now.0)
+            .filter(|certificate| end(certificate) < view.now)
             .map_or_else(
                 || words.certificate_out_of_date(),
                 |certificate| words.certificate_expired(&last_day(view, certificate)),
@@ -94,6 +95,10 @@ fn reason(view: &View<'_>, doubt: &Doubt<'_>) -> Cow<'static, str> {
 }
 
 fn last_day(view: &View<'_>, certificate: &CertificateSummary) -> String {
-    let (year, month, day) = date::civil(certificate.valid_until, view.utc_offset_minutes);
-    view.words.certificate_day(year, month, day)
+    let date = CivilDate::at(end(certificate), view.utc_offset_minutes);
+    view.words.full_date(date)
+}
+
+const fn end(certificate: &CertificateSummary) -> Timestamp {
+    Timestamp(certificate.valid_until.saturating_mul(SECOND))
 }

@@ -7,7 +7,6 @@
 mod certificate;
 mod certificate_details;
 mod choices;
-mod date;
 mod page_dialog;
 pub(crate) mod page_text;
 mod permission;

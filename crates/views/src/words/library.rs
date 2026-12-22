@@ -21,27 +21,27 @@ impl Words {
         .into()
     }
 
-    /// "October 6" or "6 octobre".
+    /// "October 6" or "6 octobre", and the year when it is not the current one.
     pub fn date(self, date: CivilDate, this_year: i32) -> String {
-        let CivilDate { year, month, day } = date;
+        if date.year != this_year {
+            return self.full_date(date);
+        }
+        let CivilDate { month, day, .. } = date;
         let month = self.month(month);
-        let elsewhen = year != this_year;
         match self.language() {
-            Language::English if elsewhen => format!("{month} {day}, {year}"),
             Language::English => format!("{month} {day}"),
-            Language::French => {
-                let day = if day == 1 {
-                    "1er".into()
-                } else {
-                    day.to_string()
-                };
-                let year = if elsewhen {
-                    format!(" {year}")
-                } else {
-                    String::new()
-                };
-                format!("{day} {month}{year}")
-            }
+            Language::French if day == 1 => format!("1er {month}"),
+            Language::French => format!("{day} {month}"),
+        }
+    }
+
+    /// "October 6, 2025" or "6 octobre 2025".
+    pub fn full_date(self, date: CivilDate) -> String {
+        let year = date.year;
+        let day = self.date(date, year);
+        match self.language() {
+            Language::English => format!("{day}, {year}"),
+            Language::French => format!("{day} {year}"),
         }
     }
 

@@ -39,7 +39,7 @@ fn the_risk_is_told_before_anything_else() {
     assert_eq!(title(&screen), "Solstice did not open this page");
     let risk = role(Role::Label).containing("really comes from bank.example.com");
     assert!(screen.exists(risk));
-    assert!(screen.exists(role(Role::Label).containing("expired on 1 September 2020")));
+    assert!(screen.exists(role(Role::Label).containing("expired on September 1, 2020")));
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn going_on_takes_one_more_step() {
         screen.settle();
         for detail in [
             "Example Trust Services",
-            "1 September 2020",
+            "September 1, 2020",
             "ERR_CERT_DATE_INVALID",
         ] {
             assert!(screen.exists(detail), "{detail}");
