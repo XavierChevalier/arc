@@ -58,7 +58,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # A screen and a bus of its own: nothing depends on the session of the machine.
       - name: Tests
-        run: ${{ runner.os == 'Linux' && 'dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24"' || '' }} cargo test --workspace --locked
+        run: ${{ runner.os == 'Linux' && 'dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24"' || '' }} cargo test --workspace --locked --no-fail-fast
       # Not what users get, which takes longer to build, but the same steps: it starts the
       # packaged program, and on macOS it is the only check of the application and its signature.
       - name: Packages
