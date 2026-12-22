@@ -23,6 +23,8 @@ mod swipes;
 mod theatre;
 mod windows;
 
+pub(crate) use media::hearing;
+
 use crate::session::{Outcome, Session};
 
 pub(crate) type Check = (&'static str, fn(&mut Session) -> Outcome);

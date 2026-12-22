@@ -1,6 +1,7 @@
 use super::checks;
 use crate::server::Response;
-use crate::session::{Outcome, Session, ensure};
+use crate::session::{Outcome, STORAGE, Session, ensure};
+use crate::sound::{Card, Hearing, hear};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};
 use solstice_domain::ids::TabId;
 use solstice_domain::page::MediaState;
@@ -8,6 +9,8 @@ use solstice_domain::page::MediaState;
 checks![
     what_plays_is_described_and_can_be_paused,
     a_muted_page_still_plays_but_is_silent,
+    a_page_muted_before_it_opens_is_silent,
+    a_muted_page_is_still_silent_elsewhere,
     a_silent_decoration_is_not_media,
     the_sound_stops_with_its_page,
 ];
@@ -34,12 +37,17 @@ fn tone() -> Vec<u8> {
     file
 }
 
-fn player(session: &mut Session, path: &str, attributes: &str) -> Result<TabId, String> {
+fn prepare_player(session: &mut Session, path: &str, attributes: &str) -> String {
     session.publish("/tone.wav", Response::of("audio/wav", tone()));
     let html = format!("<title>Player</title><audio id=a src='/tone.wav' {attributes}></audio><script>
         navigator.mediaSession.metadata = new MediaMetadata({{ title: 'A tone', artist: 'Nobody' }});
         onclick = () => a.play()</script>");
-    let tab = session.show(path, &html)?;
+    session.prepare(path, &html)
+}
+
+fn player(session: &mut Session, path: &str, attributes: &str) -> Result<TabId, String> {
+    let url = prepare_player(session, path, attributes);
+    let tab = session.show_address(&url, path)?;
     // Pages may not make noise before the user touches them.
     session.click(tab, 300.0, 300.0);
     Ok(tab)
@@ -78,10 +86,39 @@ fn what_plays_is_described_and_can_be_paused(session: &mut Session) -> Outcome {
     media(session, "the rest", |media| media.playing).map(|_| ())
 }
 
-fn a_muted_page_still_plays_but_is_silent(session: &mut Session) -> Outcome {
-    let tab = player(session, "/muted", "")?;
-    audible(session, tab, true)?;
+fn a_muted_page_still_plays_but_is_silent(_: &mut Session) -> Outcome {
+    hear("muted")
+}
+
+fn a_page_muted_before_it_opens_is_silent(_: &mut Session) -> Outcome {
+    hear("muted before")
+}
+
+fn a_muted_page_is_still_silent_elsewhere(_: &mut Session) -> Outcome {
+    hear("muted elsewhere")
+}
+
+const HEARINGS: [(&str, Hearing); 3] = [
+    ("muted", mutes_while_it_plays),
+    ("muted before", mutes_before_it_opens),
+    ("muted elsewhere", mutes_then_goes_elsewhere),
+];
+
+/// What [`hear`] runs in another process.
+pub(crate) fn hearing(name: &str) -> Option<Hearing> {
+    let mut hearings = HEARINGS.into_iter();
+    hearings.find_map(|(known, check)| (known == name).then_some(check))
+}
+
+/// For as long as we listen.
+const ENDLESS: &str = "loop";
+
+fn mutes_while_it_plays(session: &mut Session, card: &Card) -> Outcome {
+    let tab = player(session, "/muted", ENDLESS)?;
+    card.sounds(session)?;
+    session.events.clear();
     session.request(EngineRequest::SetMuted { tab, muted: true });
+    card.falls_silent(session)?;
     session.never("a pause", |event| match event {
         EngineEvent::MediaChanged {
             media: Some(media), ..
@@ -89,12 +126,42 @@ fn a_muted_page_still_plays_but_is_silent(session: &mut Session) -> Outcome {
         _ => None,
     })?;
     session.request(EngineRequest::SetMuted { tab, muted: false });
-    session.never("a pause", |event| match event {
-        EngineEvent::MediaChanged {
-            media: Some(media), ..
-        } if !media.playing => Some(()),
-        _ => None,
-    })
+    card.sounds(session)
+}
+
+fn mutes_before_it_opens(session: &mut Session, card: &Card) -> Outcome {
+    let url = prepare_player(session, "/quiet", ENDLESS);
+    let tab = session.open_in(&url, STORAGE);
+    // The profile is still opening: there is no browser to mute.
+    session.request(EngineRequest::SetMuted { tab, muted: true });
+    session.on_screen(tab, "/quiet")?;
+    session.click(tab, 300.0, 300.0);
+    audible(session, tab, true)?;
+    card.falls_silent(session)?;
+    ensure!(!card.was_heard(), "it was heard first");
+    session.request(EngineRequest::SetMuted { tab, muted: false });
+    card.sounds(session)
+}
+
+fn mutes_then_goes_elsewhere(session: &mut Session, card: &Card) -> Outcome {
+    let tab = session.show("/before", "<p>nothing to hear</p>")?;
+    session.request(EngineRequest::SetMuted { tab, muted: true });
+    let path = "/elsewhere";
+    let url = session.server.address("localhost", path);
+    let ignore_cache = false;
+    for journey in [
+        EngineRequest::Navigate { tab, url },
+        EngineRequest::Reload { tab, ignore_cache },
+    ] {
+        prepare_player(session, path, ENDLESS);
+        session.request(journey);
+        session.on_screen(tab, path)?;
+        session.click(tab, 300.0, 300.0);
+        audible(session, tab, true)?;
+        card.falls_silent(session)?;
+    }
+    session.request(EngineRequest::SetMuted { tab, muted: false });
+    card.sounds(session)
 }
 
 fn a_silent_decoration_is_not_media(session: &mut Session) -> Outcome {

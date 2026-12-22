@@ -36,6 +36,7 @@ wrap_display_handler! {
                 let address = string(url);
                 self.page.note_site_of(&address);
                 self.page.address_changed(&address);
+                self.page.stay_muted();
             }
         }
 

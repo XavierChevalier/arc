@@ -13,6 +13,7 @@ mod network_log;
 mod pictures;
 mod server;
 mod session;
+mod sound;
 mod traces;
 mod visit;
 
@@ -31,6 +32,9 @@ fn main() -> ExitCode {
     }
     if let Some((directory, steps)) = visit::asked() {
         return visit::run(&directory, &steps);
+    }
+    if let Some(name) = sound::asked() {
+        return checks::hearing(&name).map_or(ExitCode::FAILURE, sound::run);
     }
     let wanted: Vec<String> = std::env::args()
         .skip(1)
