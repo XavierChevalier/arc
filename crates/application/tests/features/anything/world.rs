@@ -1,8 +1,10 @@
 //! A browser in use, and what can be picked in it.
 
+use super::promises;
 use solstice_application::effect::{FileRequest, SystemRequest};
 use solstice_application::event::WindowEvent;
 use solstice_application::features::downloads::DownloadCommand;
+use solstice_application::features::prompts::{Answer, PromptCommand};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, RequestId};
@@ -96,6 +98,30 @@ impl World {
                 .system(SystemEvent::MenuChosen(ids::NEW_WINDOW.into()));
         };
         self.browser.send_from(window, command);
+    }
+
+    /// Refuses what pages on screen ask, and closes what is open over the one in front. Tells
+    /// whether there was something.
+    pub(super) fn clear_the_screen(&mut self) -> bool {
+        let mut had_something = false;
+        while self.step_back() {
+            had_something = true;
+        }
+        had_something
+    }
+
+    fn step_back(&mut self) -> bool {
+        let before = promises::seen(&self.browser);
+        let on_screen = self.state().placements();
+        let mut prompts = self.state().prompts.iter();
+        let prompt = prompts.find(|prompt| on_screen.contains_key(&prompt.tab));
+        if let Some(prompt) = prompt.map(|prompt| prompt.id) {
+            let answer = Answer::Refuse;
+            self.send(PromptCommand { prompt, answer });
+        } else {
+            self.send(Command::Dismiss);
+        }
+        promises::seen(&self.browser) != before
     }
 
     pub(super) fn report(&mut self, fact: EngineEvent) {

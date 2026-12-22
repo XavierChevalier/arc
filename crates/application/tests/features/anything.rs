@@ -21,22 +21,13 @@ use solstice_testkit::browser::Browser;
 use std::fmt;
 use world::{Pick, World};
 
-/// These show something, which may be there already.
-const SHOWS: [&str; 18] = [
-    ids::EDIT_ADDRESS,
-    ids::NEW_TAB,
-    ids::SHOW_ACTIONS,
-    ids::FIND,
-    ids::RENAME_TAB,
-    ids::NEW_SPACE,
-    ids::EDIT_SPACE,
-    ids::NEW_LIVE_FOLDER,
+/// These lead to a page of the browser, or to a panel that Escape leaves there. It may be on screen
+/// already.
+const LEAD_SOMEWHERE: [&str; 8] = [
     ids::NEW_TWEAK,
     ids::SETTINGS,
     ids::IMPORT_DATA,
     ids::CLEAR_BROWSING_DATA,
-    ids::CAPTURE,
-    ids::CAPTURE_FULL_PAGE,
     ids::LIBRARY,
     ids::ARCHIVE,
     ids::HISTORY,
@@ -68,6 +59,13 @@ fn scene() -> impl Strategy<Value = (Platform, WindowKind)> {
     let platforms = vec![Platform::Linux, Platform::MacOs];
     let front = vec![WindowKind::Main, WindowKind::Private, WindowKind::Mini];
     (select(platforms), select(front))
+}
+
+fn does_nothing(world: &mut World, action: &'static str) -> bool {
+    world.listen();
+    let before = promises::seen(&world.browser);
+    world.send(Command::Action(action));
+    world.listen().is_empty() && promises::seen(&world.browser) == before
 }
 
 proptest! {
@@ -116,10 +114,14 @@ proptest! {
         let offered = |id: &&str| is_available(world.state(), window, id);
         let offered: Vec<_> = catalogue().map(|action| action.id).filter(offered).collect();
         let action = *choice.get(&offered);
-        world.listen();
-        let before = promises::seen(&world.browser);
-        world.send(Command::Action(action));
-        let did_nothing = world.listen().is_empty() && promises::seen(&world.browser) == before;
-        prop_assert!(!did_nothing || SHOWS.contains(&action), "{} does nothing", action);
+        let mut did_nothing = does_nothing(&mut world, action);
+        // What it opens or asks may be on screen already. Once that is gone, it has to come back.
+        if did_nothing && world.clear_the_screen() {
+            let window = world.window().expect("only the user closes windows");
+            let is_offered = is_available(world.state(), window, action);
+            did_nothing = is_offered && does_nothing(&mut world, action);
+        }
+        let is_there = LEAD_SOMEWHERE.contains(&action);
+        prop_assert!(!did_nothing || is_there, "{} does nothing", action);
     }
 }
