@@ -55,6 +55,23 @@ fn request(target: NodeId, action: Action) -> ActionRequest {
 }
 
 #[test]
+fn a_tooltip_that_repeats_the_name_is_not_read_twice() {
+    let screen: Harness<(), ()> = Harness::of(|| {
+        let one = row().role(Role::Button).label("Copy").tooltip("Copy");
+        let other = row()
+            .role(Role::Button)
+            .label("Paste")
+            .tooltip("Paste here");
+        row().children([one, other])
+    });
+    assert_eq!(screen.find("Copy").description, None);
+    assert_eq!(
+        screen.find("Paste").description.as_deref(),
+        Some("Paste here")
+    );
+}
+
+#[test]
 fn the_screen_can_be_read_in_words() {
     let screen = Harness::new(true, sidebar);
     let expected = "\

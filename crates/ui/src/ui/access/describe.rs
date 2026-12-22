@@ -3,7 +3,7 @@
 use crate::element::Opening;
 use crate::geometry::Point;
 use crate::scene::Rect;
-use crate::semantics::{accessible_value, is_expanded};
+use crate::semantics::{accessible_description, accessible_value, is_expanded};
 use crate::tree::Node;
 use accesskit::{Action, HasPopup, Live, Role, Toggled};
 
@@ -14,9 +14,8 @@ pub(super) fn state<M>(node: &Node<M>, access: &mut accesskit::Node) {
     if node.flags.focus_trap {
         access.set_modal();
     }
-    let description = node.semantics.as_ref().and_then(|s| s.description.clone());
-    if let Some(description) = description.or_else(|| node.tooltip.clone()) {
-        access.set_description(description.as_ref());
+    if let Some(description) = accessible_description(node) {
+        access.set_description(description);
     }
     let selectable = matches!(
         access.role(),

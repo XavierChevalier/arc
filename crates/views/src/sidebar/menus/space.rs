@@ -70,7 +70,9 @@ pub(in crate::sidebar) fn of_empty_area(kit: &Kit) -> Menu {
             tabs.into_iter().flatten().collect(),
             folders(kit, kit.space),
             sort.into_iter().chain(clear).collect(),
-            entry(ids::EDIT_SPACE, "palette", edit).into_iter().collect(),
+            entry(ids::EDIT_SPACE, "palette", edit)
+                .into_iter()
+                .collect(),
         ])
     })
 }

@@ -56,7 +56,11 @@ fn well_stocked() -> Browser {
     browser.send(TabCommand::Activate(second.into()));
     browser.send(TabCommand::Close(second.into()));
     browser.send(TabCommand::Activate(talk.into()));
-    wake(&mut browser, &[radio, handbook, news, map, trains, talk], |_| {});
+    wake(
+        &mut browser,
+        &[radio, handbook, news, map, trains, talk],
+        |_| {},
+    );
     // Its feed was just read: it can be read again.
     let status = FeedStatus {
         refreshed_at: Some(browser.now()),
@@ -102,7 +106,13 @@ fn assert_every_entry_works(browser: fn() -> Browser, on: &Query) {
 
 #[test]
 fn no_entry_is_there_for_nothing() {
-    let rows = ["Handbook", "Flats", "Recipes", "News", "Map and 1 more side by side"];
+    let rows = [
+        "Handbook",
+        "Flats",
+        "Recipes",
+        "News",
+        "Map and 1 more side by side",
+    ];
     for title in rows {
         assert_every_entry_works(well_stocked, &row(title));
     }
@@ -130,7 +140,7 @@ fn a_private_window_only_offers_what_it_can_do() {
     screen.secondary_click(role(Role::Tab));
     let names = names(&screen);
     assert!(!names.is_empty());
-    for edits in ["Edit space", "Delete space", "New space", "Rename"] {
+    for edits in ["Edit space…", "Delete space…", "New space", "Rename"] {
         assert!(!names.iter().any(|name| name == edits), "{names:?}");
     }
 }
@@ -153,7 +163,13 @@ fn a_tab_can_go_to_another_space() {
     browser.send(SpaceCommand::SaveDraft);
     let garden = browser.window().space;
     browser.send(SpaceCommand::Switch(known.space));
-    let name = browser.state().workspace.space(garden).unwrap().name.clone();
+    let name = browser
+        .state()
+        .workspace
+        .space(garden)
+        .unwrap()
+        .name
+        .clone();
     let screen = choose(browser, row("News"), &["Move to space", &name]);
     let moves = TabCommand::MoveToSpace {
         items: vec![known.news.into()],

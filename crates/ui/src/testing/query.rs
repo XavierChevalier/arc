@@ -125,6 +125,8 @@ pub struct Found {
     pub role: Option<Role>,
     pub name: String,
     pub value: Option<String>,
+    /// Of a slider or a progress bar.
+    pub amount: Option<f32>,
     pub description: Option<String>,
     /// In window coordinates.
     pub bounds: Rect,
@@ -186,14 +188,15 @@ fn describe<M: Clone + 'static>(ui: &Ui<M>, index: Index) -> Found {
     let tree = ui.tree();
     let node = &tree.nodes[index];
     let semantics = node.semantics.clone().unwrap_or_default();
-    let description = semantics.description.or_else(|| node.tooltip.clone());
+    let description = semantics::accessible_description(node).map(str::to_owned);
     Found {
         id: node.id,
         key: node.key.clone(),
         role: semantics::role(node),
         name: accessible_name(tree, index).unwrap_or_default(),
         value: semantics::accessible_value(node).map(Into::into),
-        description: description.map(Into::into),
+        amount: semantics.amount.map(|(amount, _)| amount),
+        description,
         bounds: node.place.window_rect(),
         visible: is_visible(&node.place),
         focused: ui.focused_id() == Some(node.id),
