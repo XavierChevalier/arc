@@ -28,6 +28,10 @@ const VISITS: [&str; 2] = [
     "profile.content_settings.exceptions.media_engagement",
 ];
 
+/// What keeps things without being a site, and is never noted: the files of this machine, all
+/// together, and the developer tools.
+const NOT_SITES: [&str; 2] = ["file:///", "devtools://devtools/"];
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Clearing {
     /// Every site if there is none.
@@ -71,7 +75,11 @@ impl Clearing {
         if !self.cookies {
             return Vec::new();
         }
-        sites.take(storage, self.origin.as_deref())
+        let mut keys = sites.take(storage, self.origin.as_deref());
+        if self.origin.is_none() {
+            keys.extend(NOT_SITES.map(str::to_owned));
+        }
+        keys
     }
 
     /// The rest, which takes a page that has access to the storage. It closes when it is done.
@@ -241,7 +249,15 @@ mod tests {
         sites.note(PRIVATE, SHOP);
         assert!(taken(&sites, None, false).is_empty());
         assert!(taken(&sites, Some(SHOP), false).is_empty());
-        assert_eq!(taken(&sites, None, true), ["https://shop.example/"]);
+        assert_eq!(taken(&sites, None, true)[0], "https://shop.example/");
+    }
+
+    #[test]
+    fn local_files_and_the_developer_tools_go_with_everything_and_not_with_one_site() {
+        let sites = Sites::new("/nowhere".into());
+        let everything = ["file:///", "devtools://devtools/"];
+        assert_eq!(taken(&sites, None, true), everything);
+        assert_eq!(taken(&sites, Some(SHOP), true), ["https://shop.example/"]);
     }
 
     #[test]

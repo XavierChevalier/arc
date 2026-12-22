@@ -160,7 +160,8 @@ struct Key {
 const FLEETING: &str = "^1";
 
 impl Key {
-    /// Nothing for a document that cannot keep anything.
+    /// Nothing for a document that cannot keep anything, or that is not from a site: what a local
+    /// file keeps goes every time, without being noted.
     fn parse(key: &str) -> Option<Self> {
         let (origin, partition) = key.split_at(key.find('^').unwrap_or(key.len()));
         if partition.starts_with(FLEETING) {
@@ -219,9 +220,17 @@ mod tests {
     fn a_document_that_cannot_keep_anything_is_not_a_site() {
         let sites = sites(&place());
         let fleeting = "https://ads.example/^112^234";
-        for origin in ["", "null", "://", "about:blank", "file:///home", fleeting] {
+        for origin in ["", "null", "://", "about:blank", fleeting] {
             sites.note(PROFILE, origin);
         }
+        assert!(sites.take(PROFILE, None).is_empty());
+    }
+
+    #[test]
+    fn a_local_file_is_not_a_site() {
+        let sites = sites(&place());
+        sites.note(PROFILE, "file://");
+        sites.note(PROFILE, "file:///home/ada/taxes.html");
         assert!(sites.take(PROFILE, None).is_empty());
     }
 

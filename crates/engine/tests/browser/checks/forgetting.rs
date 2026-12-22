@@ -3,7 +3,7 @@
 
 use super::checks;
 use super::lifetime::visit;
-use crate::session::{Outcome, Session, ensure};
+use crate::session::{Outcome, Session, ensure, title_of};
 use crate::traces::files_that_name;
 use crate::visit::{FORGET_EVERYTHING, FORGET_VISITS};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
@@ -14,6 +14,8 @@ checks![
     what_sites_kept_can_be_cleared_after_the_history_alone_was,
     only_sites_that_kept_something_are_named_once_the_history_is_cleared,
     what_is_cleared_right_before_the_end_is_cleared,
+    what_a_local_file_kept_is_cleared_with_everything,
+    what_the_developer_tools_kept_is_cleared_with_everything,
 ];
 
 const KEEP: &str = "<script>localStorage.kept = 'here'; document.title = 'was kept'</script>";
@@ -108,4 +110,48 @@ fn what_is_cleared_right_before_the_end_is_cleared(session: &mut Session) -> Out
     let directory = session.directory.join("a life without a trace");
     live(session, &directory, &[&keeps, FORGET_EVERYTHING])?;
     leaves_no_trace("stayed.test", &directory)
+}
+
+fn what_a_local_file_kept_is_cleared_with_everything(session: &mut Session) -> Outcome {
+    let profile = ProfileId(13);
+    let local = |name: &str, html| -> Result<String, String> {
+        let path = session.directory.join(name);
+        std::fs::write(&path, html).map_err(|error| error.to_string())?;
+        Ok(format!("file://{}", path.display()))
+    };
+    let (keep, look) = (local("keeps.html", KEEP)?, local("looks.html", LOOK)?);
+    say(session, &keep, profile)?;
+    let kept = say(session, &look, profile)?;
+    ensure!(kept == "[here]", "nothing was kept: {kept}");
+    clear(session, profile, true);
+    forgets(session, &look, profile)
+}
+
+/// They keep their settings, and what was typed in their console, like a site would.
+fn what_the_developer_tools_kept_is_cleared_with_everything(session: &mut Session) -> Outcome {
+    let profile = ProfileId(14);
+    let url = session
+        .server
+        .page("/examined", "<title>was examined</title>");
+    let tab = session.open_in(&url, StorageKind::Persistent(profile));
+    session.title(tab, "was examined")?;
+    session.request(EngineRequest::ToggleDevTools { tab });
+    let address = session.event("the tools to open", |event| match event {
+        EngineEvent::OpenRequested { url, .. } => Some(url.clone()),
+        _ => None,
+    })?;
+    let tools = session.open_in(&address, StorageKind::Persistent(profile));
+    session.event("the tools to know the page", |event| {
+        title_of(event, tools)?.ends_with("/examined").then_some(())
+    })?;
+    // They leave with the page, and Chromium writes down what they kept.
+    close(session, tab)?;
+    let place = session.directory.join("engine/profile-14");
+    let keep = move |wanted: bool| {
+        let named = files_that_name("devtools://devtools", &place);
+        named.is_ok_and(|files| files.is_empty() != wanted)
+    };
+    session.wait("the tools to keep something", |_| keep(true).then_some(()))?;
+    clear(session, profile, true);
+    session.wait("the tools to forget it", |_| keep(false).then_some(()))
 }
