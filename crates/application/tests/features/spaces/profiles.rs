@@ -189,3 +189,25 @@ fn a_history_on_its_way_does_not_survive_its_profile() {
     browser.storage(StorageEvent::HistoryFound { ask, page });
     assert_eq!(browser.state().library.history.entries, []);
 }
+
+#[test]
+fn a_deleted_profile_leaves_the_pages_of_the_others_where_they_are() {
+    let mut browser = Browser::new();
+    let personal = current(&browser).profile;
+    let work = add_profile(&mut browser, "Work");
+    let other = add_profile(&mut browser, "Other");
+    browser.send(WindowCommand::NewMini);
+    let mini = browser.window_id();
+    let (page, now) = (TabId(500), browser.now());
+    browser.arrange(|state| {
+        let storage = StorageKind::Persistent(other);
+        let live = LivePage::new(page, "https://mini.example/", storage, now);
+        state.pages.insert(page, live);
+        state.windows.get_mut(&mini).unwrap().mini_tab = Some(page);
+    });
+    browser.send(ProfileCommand::Delete(work));
+    browser.send(Command::Confirm(true));
+    let kept = browser.engine().page(page).unwrap().storage;
+    assert_ne!(personal, other);
+    assert_eq!(kept, StorageKind::Persistent(other));
+}

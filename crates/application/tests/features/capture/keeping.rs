@@ -160,3 +160,18 @@ fn a_picture_joins_an_existing_board_beside_what_is_there() {
     };
     assert!(!first.frame().intersects(&second.frame()));
 }
+
+#[test]
+fn the_picture_of_another_page_is_not_taken_for_the_one_asked() {
+    let mut browser = Browser::new();
+    let other = browser.open("https://example.org/");
+    browser.open("https://example.com/garden");
+    browser.send(CaptureCommand::Start);
+    browser.send(CaptureCommand::TakeVisible);
+    let waiting = step(&browser).cloned();
+    browser.report(EngineEvent::Captured {
+        tab: other,
+        png: PNG.into(),
+    });
+    assert_eq!(step(&browser), waiting.as_ref());
+}

@@ -11,7 +11,7 @@ use solstice_application::state::LivePage;
 use solstice_application::{Command, Effect, Event};
 use solstice_domain::geometry::Rect;
 use solstice_domain::ids::TabId;
-use solstice_domain::page::ConnectionSecurity;
+use solstice_domain::page::{ConnectionSecurity, Disposition};
 use solstice_domain::workspace::Tab;
 use solstice_testkit::browser::Browser;
 
@@ -331,4 +331,38 @@ fn a_page_that_falls_while_it_closes_takes_its_tab_along() {
         browser.report(EngineEvent::Crashed { tab });
         assert!(browser.state().workspace.tab(tab).is_none());
     }
+}
+
+#[test]
+fn a_row_keeps_its_title_while_the_next_page_begins_to_load() {
+    let mut browser = Browser::new();
+    let tab = browser.open_titled(PAGE, "First");
+    browser.report(navigated(tab, "https://example.com/next", false));
+    browser.report(EngineEvent::LoadingChanged {
+        tab,
+        loading: true,
+        can_go_back: true,
+        can_go_forward: false,
+    });
+    assert_eq!(row(&browser, tab).title, "First");
+}
+
+#[test]
+fn the_progress_does_not_step_back_when_the_page_arrives() {
+    let mut browser = Browser::new();
+    let tab = browser.open(PAGE);
+    let progress = 0.4;
+    browser.report(EngineEvent::Progress { tab, progress });
+    browser.report(navigated(tab, "https://example.com/next", false));
+    let shown = live(&browser, tab).page.progress;
+    assert!((shown - 0.4).abs() < 0.001, "{shown}");
+}
+
+#[test]
+fn a_page_asked_for_loads_before_the_engine_says_so() {
+    let mut browser = Browser::new();
+    let (url, disposition) = (PAGE.into(), Disposition::NewTab);
+    browser.send(TabCommand::Open { url, disposition });
+    let tab = browser.active_tab().unwrap();
+    assert!(live(&browser, tab).page.loading);
 }

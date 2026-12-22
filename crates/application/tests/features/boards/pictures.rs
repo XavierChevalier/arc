@@ -124,7 +124,59 @@ fn dropped_files_land_under_the_pointer_side_by_side() {
     deliver(&mut canvas.browser, Size::new(100.0, 100.0));
     let centers: Vec<Point> = canvas.shapes().iter().map(|s| s.frame().center()).collect();
     assert_eq!(centers[0], Point::new(200.0, 300.0));
-    assert_ne!(centers[0], centers[1]);
+    assert!(centers[1].x > centers[0].x && centers[1].y > centers[0].y);
+}
+
+#[test]
+fn a_picture_longer_than_the_view_leaves_a_margin_around_it() {
+    for size in [Size::new(9_000.0, 90.0), Size::new(90.0, 9_000.0)] {
+        let mut canvas = Canvas::with(Vec::new());
+        canvas.browser.take_effects();
+        canvas.send(CanvasCommand::DropFiles {
+            paths: vec!["/tmp/ribbon.png".into()],
+            position: Point::new(200.0, 300.0),
+        });
+        deliver(&mut canvas.browser, size);
+        let bounds = canvas.shapes()[0].bounds;
+        let browser = &canvas.browser;
+        let view = browser
+            .state()
+            .board_rect(browser.window(), GARDEN)
+            .unwrap();
+        assert!(bounds.width < view.width * 0.95, "{bounds:?}");
+        assert!(bounds.height < view.height * 0.95, "{bounds:?}");
+    }
+}
+
+#[test]
+fn a_text_pasted_twice_does_not_hide_under_itself() {
+    let mut canvas = Canvas::with(Vec::new());
+    for _ in 0..3 {
+        canvas.browser.take_effects();
+        canvas.send(CanvasCommand::Paste);
+        let requests = canvas.browser.take_system_requests();
+        let [SystemRequest::PasteImage { ask }] = requests[..] else {
+            panic!("{requests:?}");
+        };
+        let png = None;
+        canvas
+            .browser
+            .storage(StorageEvent::ImagePasted { ask, png });
+        let requests = canvas.browser.take_system_requests();
+        let [SystemRequest::Paste { ask }] = requests[..] else {
+            panic!("{requests:?}");
+        };
+        let text = Some("Water the roses".into());
+        canvas
+            .browser
+            .storage(StorageEvent::TextPasted { ask, text });
+    }
+    let places: BTreeSet<(i64, i64)> = canvas
+        .shapes()
+        .iter()
+        .map(|shape| (shape.bounds.x as i64, shape.bounds.y as i64))
+        .collect();
+    assert_eq!(places.len(), 3);
 }
 
 #[test]

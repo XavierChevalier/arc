@@ -226,3 +226,50 @@ fn only_pages_of_the_history_can_be_forgotten() {
     assert_eq!(bar(&browser).suggestions, before);
     assert_eq!(browser.take_effects(), []);
 }
+
+#[test]
+fn completions_already_received_stay_while_they_continue_the_text() {
+    let mut browser = ready();
+    type_text(&mut browser, "sun");
+    let (asked, _) = network(&mut browser);
+    let answer = r#"["sun", ["Sunrise times", "sunflower"]]"#;
+    answer_search(&mut browser, asked[0].1, answer);
+    type_text(&mut browser, "sunr");
+    let titles = titles(&browser);
+    assert!(titles.contains(&"Sunrise times"), "{titles:?}");
+    assert!(!titles.contains(&"sunflower"), "{titles:?}");
+}
+
+#[test]
+fn an_answer_goes_to_the_bar_that_asked_even_when_another_window_came_in_front() {
+    let mut browser = ready();
+    let asking = browser.window_id();
+    browser.take_effects();
+    type_text(&mut browser, "suns");
+    let (_, ask) = history_questions(&mut browser).pop().unwrap();
+    browser.send(WindowCommand::New);
+    let page = visited(1, "https://example.com/sunset", "Sunset photos");
+    answer_history(&mut browser, ask, &[page]);
+    let bar = browser.state().window(asking).unwrap().command_bar();
+    let mut rows = bar.unwrap().suggestions.iter();
+    assert!(rows.any(|row| row.title == "Sunset photos"));
+}
+
+#[test]
+fn forgetting_a_page_above_leaves_the_chosen_row_chosen() {
+    let mut browser = ready();
+    let pages = [
+        visited(1, "https://example.com/sunset", "Sunset photos"),
+        visited(2, "https://example.org/sunsets", "Sunsets of the world"),
+    ];
+    type_with_history(&mut browser, "suns", &pages);
+    let of = |url: &'static str| move |target: &SuggestionTarget| matches!(target, SuggestionTarget::History { url: known } if known == url);
+    let first = position(&browser, of("https://example.com/sunset")).unwrap();
+    let second = position(&browser, of("https://example.org/sunsets")).unwrap();
+    let (above, below) = (first.min(second), first.max(second));
+    browser.send(CommandBarCommand::Select(below));
+    let chosen = bar(&browser).suggestions[below].title.clone();
+    browser.send(CommandBarCommand::Forget(above));
+    let bar = bar(&browser);
+    assert_eq!(bar.suggestions[bar.selected].title, chosen);
+}

@@ -261,3 +261,20 @@ fn a_script_being_written_is_not_lost_when_the_editor_closes() {
     browser.send(TweakCommand::Close);
     assert_eq!(browser.documents().tweaks[0].script, "run()");
 }
+
+#[test]
+fn the_tweaks_of_a_tab_go_from_the_widest_to_the_closest() {
+    let mut browser = with_tweaks(vec![
+        hiding(11, "docs.example.com", ".toc"),
+        hiding(12, "example.com", ".ad"),
+        hiding(13, "example.org", ".ad"),
+    ]);
+    let tab = browser.open("https://docs.example.com/");
+    let found: Vec<TweakId> = browser
+        .state()
+        .tweaks_of(tab)
+        .iter()
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(found, [TweakId(12), TweakId(11)]);
+}

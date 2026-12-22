@@ -133,3 +133,12 @@ fn letters_of_another_encoding_do_not_spoil_the_rest() {
     browser.send(ImportCommand::Confirm);
     assert_eq!(browser.state().workspace.tab_count(), 2);
 }
+
+#[test]
+fn nobody_looks_for_browsers_before_the_page_that_imports_is_on_screen() {
+    let mut browser = Browser::new();
+    browser.take_effects();
+    browser.open("https://news.example/");
+    browser.send(SettingsCommand::Open(SettingsSection::General));
+    assert_eq!(files(&mut browser), []);
+}

@@ -282,3 +282,12 @@ fn a_page_in_the_background_cannot_print_by_itself() {
     let delete = Effect::File(FileRequest::Delete(path));
     assert_eq!(browser.take_effects(), [delete]);
 }
+
+#[test]
+fn an_address_of_the_browser_typed_over_a_page_shows_that_page() {
+    let (mut browser, tab) = with_page();
+    let settings = InternalPage::Settings(SettingsSection::Privacy);
+    send(&mut browser, tab, PageCommand::Navigate(settings.url()));
+    let shown = browser.active_tab().unwrap();
+    assert_eq!(browser.state().internal_page(shown), Some(settings));
+}

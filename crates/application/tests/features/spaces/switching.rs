@@ -118,3 +118,11 @@ fn a_film_that_covered_the_window_gives_it_back_to_the_next_space() {
     let restore = Effect::Window(window, WindowRequest::SetFullscreen(false));
     assert!(effects.contains(&exit) && effects.contains(&restore));
 }
+
+#[test]
+fn a_name_being_changed_is_given_up_with_the_space() {
+    let (mut browser, [_, work, _], [tab, ..]) = three_spaces();
+    browser.send(SidebarCommand::StartRenaming(Renaming::Item(tab.into())));
+    browser.send(SpaceCommand::Switch(work));
+    assert_eq!(browser.window().sidebar.renaming, None);
+}

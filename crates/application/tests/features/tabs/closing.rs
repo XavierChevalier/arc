@@ -361,3 +361,20 @@ fn the_engine_is_asked_to_close_a_page_once() {
         .collect();
     assert_eq!(requests, [Effect::Engine(EngineRequest::Close { tab })]);
 }
+
+#[test]
+fn pinned_tabs_closed_together_leave_the_memory_and_stay_pinned() {
+    let mut browser = Browser::new();
+    let [first, second, third] = open_three(&mut browser);
+    for tab in [first, second] {
+        browser.send(TabCommand::TogglePin(tab.into()));
+    }
+    let window = browser.window_id();
+    browser.arrange(|state| {
+        let sidebar = &mut state.windows.get_mut(&window).unwrap().sidebar;
+        sidebar.selection = [first.into(), second.into()].into_iter().collect();
+    });
+    browser.send(TabCommand::CloseSelection);
+    assert_eq!(pinned(&browser).len(), 2);
+    assert_eq!(browser.engine().open_pages(), [third]);
+}
