@@ -137,6 +137,7 @@ fn arrived(
             begin_document(live, url);
         }
         live.page.security = security;
+        live.has_arrived |= !live.page.is_blank();
     });
     if !in_page {
         close_menu(ctx, tab);

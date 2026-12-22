@@ -11,7 +11,7 @@ mod titles;
 pub(crate) use aging::touch;
 pub(crate) use arranging::{add, belongs_to, used_before};
 pub(crate) use closing::{
-    Farewell, ask_to_close, closed, forget_closing, keep, may_object, spares,
+    Farewell, ask_to_close, closed, forget_closing, keep, leave_after_file, may_object, spares,
 };
 pub(crate) use home::title_of;
 pub(crate) use opening::{

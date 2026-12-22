@@ -5,6 +5,7 @@
     reason = "a test that goes wrong should stop at once"
 )]
 
+mod empty_tab;
 mod list;
 mod private;
 mod progress;

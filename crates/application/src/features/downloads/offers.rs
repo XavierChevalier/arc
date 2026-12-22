@@ -6,6 +6,7 @@ use crate::asks::Purpose;
 use crate::core::Context;
 use crate::effect::{Effect, FileRequest, SystemRequest};
 use crate::features::prompts::{self, PageQuestion};
+use crate::features::tabs;
 use crate::ports::engine::EngineRequest;
 use crate::ports::system::{FileDialog, FileDialogKind};
 use crate::ports::vocabulary::Text;
@@ -88,8 +89,13 @@ pub(crate) fn accept(ctx: &mut Context<'_>, download: DownloadId) {
 }
 
 pub(crate) fn refuse(ctx: &mut Context<'_>, download: DownloadId) {
+    let offer = ctx.state.transfers.offers.get(&download);
+    let tab = offer.map(|offer| offer.tab);
     ctx.state.transfers.forget_offer(download);
     ctx.engine(EngineRequest::CancelDownload(download));
+    if let Some(tab) = tab {
+        tabs::leave_after_file(ctx, tab);
+    }
 }
 
 /// The file has a place, or the user changed their mind.
@@ -167,6 +173,7 @@ fn start(ctx: &mut Context<'_>, download: DownloadId, path: PathBuf) {
         },
     );
     messages::started(ctx, download, file_name);
+    tabs::leave_after_file(ctx, offer.tab);
 }
 
 impl Transfers {

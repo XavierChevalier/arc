@@ -64,6 +64,17 @@ pub(crate) fn ask_to_close(ctx: &mut Context<'_>, tab: TabId, farewell: Farewell
     }
 }
 
+/// Closes a tab opened for a file, which has no page to show. One that the user keeps stays.
+pub(crate) fn leave_after_file(ctx: &mut Context<'_>, tab: TabId) {
+    let brought_only_a_file = ctx.state.page(tab).is_some_and(|live| !live.has_arrived);
+    let is_passing = workspace_of(ctx.state, tab)
+        .and_then(|workspace| workspace.locate(tab))
+        .is_some_and(|location| !location.section.is_kept());
+    if brought_only_a_file && is_passing {
+        ask_to_close(ctx, tab, Farewell::Forget);
+    }
+}
+
 /// The user would rather stay on the page than lose what is in it, whether it was about to close or
 /// to go elsewhere.
 pub(crate) fn keep(ctx: &mut Context<'_>, tab: TabId) {
