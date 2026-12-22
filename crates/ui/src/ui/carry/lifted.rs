@@ -1,3 +1,4 @@
+use crate::element::Throw;
 use crate::geometry::Point;
 use crate::motion::{Motion, Track};
 use crate::paint::{Canvas, paint_alone};
@@ -82,6 +83,19 @@ impl Lifted {
             // Stays where it was dropped.
             let place = self.offset.values(pace.now);
             self.offset.aim(place, Motion::Instant, pace.now);
+        }
+    }
+
+    /// `moved` is how far the pointer took it; the copy itself is a little behind.
+    pub(super) fn throw(&self, moved: Point, now: Time) -> Throw {
+        let [x, y] = self.offset.velocities(now);
+        Throw {
+            bounds: Rect {
+                x: self.bounds.x + moved.x,
+                y: self.bounds.y + moved.y,
+                ..self.bounds
+            },
+            velocity: Point::new(x, y),
         }
     }
 

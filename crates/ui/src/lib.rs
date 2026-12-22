@@ -88,8 +88,8 @@ pub use accesskit;
 pub use accesskit::Role;
 pub use element::{
     Adjustable, ArrowKeys, Carried, Click, Drag, DragPhase, Element, ElementId, ElementKey,
-    FileDrop, Highlight, Presence, Rows, Spot, TextField, Wheel, clockwork, column, custom, gauge,
-    icon, page_surface, picture, row, spacer, text, text_field, virtual_list,
+    Entries, FileDrop, Highlight, Presence, Rows, Spot, TextField, Throw, Wheel, clockwork, column,
+    custom, gauge, icon, page_surface, picture, row, spacer, text, text_field, virtual_list,
 };
 pub use geometry::{Point, Size, Transform, Viewport};
 pub use input::{

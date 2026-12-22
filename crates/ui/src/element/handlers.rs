@@ -1,5 +1,5 @@
 use super::events::{Click, Drag, FileDrop, Wheel};
-use super::{Adjust, Transfer};
+use super::{Adjust, Send, Transfer};
 use crate::input::Chord;
 use std::fmt;
 use std::rc::Rc;
@@ -49,6 +49,10 @@ pub(crate) struct Handlers<M> {
     pub escape: Option<M>,
     pub focus: Option<M>,
     pub blur: Option<M>,
+    /// The element is a form.
+    pub send: Option<Send<M>>,
+    /// Sends the form around.
+    pub sends: bool,
 }
 
 impl<M> Default for Handlers<M> {
@@ -72,6 +76,8 @@ impl<M> Default for Handlers<M> {
             escape: None,
             focus: None,
             blur: None,
+            send: None,
+            sends: false,
         }
     }
 }
@@ -79,7 +85,7 @@ impl<M> Default for Handlers<M> {
 impl<M> Handlers<M> {
     /// Does something when the primary button goes down or is clicked.
     pub(crate) fn takes_primary(&self) -> bool {
-        self.click.is_some()
+        self.activates()
             || self.double_click.is_some()
             || self.press.is_some()
             || self.adjust.is_some()
@@ -109,7 +115,7 @@ impl<M> Handlers<M> {
 
     /// The keyboard can do the equivalent of a click.
     pub(crate) fn activates(&self) -> bool {
-        self.click.is_some()
+        self.click.is_some() || self.sends
     }
 }
 

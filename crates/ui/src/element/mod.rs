@@ -4,6 +4,7 @@ mod adjust;
 mod content;
 mod events;
 mod field;
+mod form;
 mod handlers;
 mod interaction;
 mod key;
@@ -21,6 +22,8 @@ pub(crate) use content::{Content, Gauge, TextContent};
 pub use events::{Click, Drag, DragPhase, FileDrop, Wheel};
 pub(crate) use field::{Field, FieldText};
 pub use field::{TextField, text_field};
+pub use form::Entries;
+pub(crate) use form::Send;
 pub(crate) use handlers::{Handlers, Reaction};
 pub use key::{ElementId, ElementKey};
 pub(crate) use list::List;
@@ -30,8 +33,8 @@ pub(crate) use motion::{Choreography, fade_along};
 pub use popup::ArrowKeys;
 pub(crate) use popup::{ArrowAxis, Opening, Popup};
 pub(crate) use semantics::{Semantics, named_by_content};
-pub(crate) use transfer::Transfer;
-pub use transfer::{Carried, Spot};
+pub(crate) use transfer::{LetGo, Transfer};
+pub use transfer::{Carried, Spot, Throw};
 
 use crate::motion::Motion;
 use crate::scene::{Rect, Scene, TextureId};
@@ -247,7 +250,8 @@ impl<M> Element<M> {
     }
 
     /// The look while the pointer is over the closest ancestor marked with
-    /// [`Self::hover_group`]: a close button that shows up with its row.
+    /// [`Self::hover_group`], or while the keyboard brings the focus inside it: a close button that
+    /// shows up with its row.
     pub fn when_group_hovered(self, style: impl FnOnce(Refinement) -> Refinement) -> Self {
         self.in_state(State::GroupHovered, style)
     }

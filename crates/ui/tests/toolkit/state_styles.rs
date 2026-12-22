@@ -172,3 +172,17 @@ fn moving_over_an_element_that_does_not_react_asks_for_nothing() {
     assert!(!moved(&mut screen, 75.0));
     assert!(moved(&mut screen, 20.0));
 }
+
+#[test]
+fn what_shows_with_its_row_also_shows_to_the_keyboard() {
+    let mut screen = Harness::of(|| {
+        let close = row().label("Close").size(20.0, 20.0).fill(RED);
+        let close = close.when_group_hovered(|s| s.fill(GREEN)).on_click(());
+        column().child(row().hover_group().child(close))
+    });
+    assert!(painted(&screen, RED));
+    screen.press_key(Key::Tab);
+    assert!(painted(&screen, GREEN));
+    screen.click_at(300.0, 300.0);
+    assert!(painted(&screen, RED), "the pointer took over");
+}

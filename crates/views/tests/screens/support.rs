@@ -23,7 +23,7 @@ pub(crate) fn screen(browser: Browser) -> Screen {
     screen_with(Fonts::embedded(), browser)
 }
 
-fn screen_with(fonts: Fonts, browser: Browser) -> Screen {
+pub(crate) fn screen_with(fonts: Fonts, browser: Browser) -> Screen {
     Harness::with_fonts(fonts, browser, |browser: &Browser| {
         solstice_views::window(
             browser.state(),

@@ -35,10 +35,24 @@ impl Spot {
     }
 }
 
+/// How something that was carried is let go.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Throw {
+    /// Where the element would be, had it stayed under the pointer, in window coordinates.
+    pub bounds: Rect,
+    /// In pixels per second.
+    pub velocity: Point,
+}
+
 type Payload = Rc<dyn Any>;
 
 /// Makes a message if the payload has the right type.
 type MakeFrom<M> = Box<dyn Fn(&dyn Any, Spot) -> Option<M>>;
+
+/// Builds what shows the effect of a drop, if the payload has the right type.
+type Hint<M> = Box<dyn Fn(&dyn Any, Spot) -> Option<Element<M>>>;
+
+pub(crate) type LetGo<M> = Rc<dyn Fn(Throw) -> M>;
 
 struct Acceptor<M>(MakeFrom<M>, fn(&dyn Any) -> bool);
 
@@ -58,6 +72,8 @@ pub(crate) struct Transfer<M> {
     over: Vec<Acceptor<M>>,
     drop: Vec<Acceptor<M>>,
     pub leave: Option<M>,
+    hint: Option<Hint<M>>,
+    pub let_go: Option<LetGo<M>>,
 }
 
 impl<M> Default for Transfer<M> {
@@ -67,6 +83,8 @@ impl<M> Default for Transfer<M> {
             over: Vec::new(),
             drop: Vec::new(),
             leave: None,
+            hint: None,
+            let_go: None,
         }
     }
 }
@@ -87,6 +105,10 @@ impl<M> Transfer<M> {
         self.over
             .iter()
             .find_map(|Acceptor(make, _)| make(payload, spot))
+    }
+
+    pub(crate) fn hint(&self, payload: &dyn Any, spot: Spot) -> Option<Element<M>> {
+        self.hint.as_ref()?(payload, spot)
     }
 
     pub(crate) fn dropped(&self, payload: &dyn Any, spot: Spot) -> Option<M> {
@@ -129,6 +151,28 @@ impl<M> Element<M> {
     /// Sent when a `T` is dropped on the element.
     pub fn on_drop<T: 'static>(mut self, make: impl Fn(Carried<'_, T>) -> M + 'static) -> Self {
         self.transfer().drop.push(Acceptor::new(make));
+        self
+    }
+
+    /// Shows what dropping would do: while the pointer carries a `T` over the element, what
+    /// `build` returns is added to its children. It never receives the pointer, and may come and
+    /// go with [`Self::presence`]. Goes with [`Self::on_drop`].
+    pub fn drop_hint<T: 'static>(
+        mut self,
+        build: impl Fn(Carried<'_, T>) -> Option<Self> + 'static,
+    ) -> Self {
+        let build = move |payload: &dyn Any, spot| {
+            let payload = payload.downcast_ref::<T>()?;
+            build(Carried { payload, spot })
+        };
+        self.transfer().hint = Some(Box::new(build));
+        self
+    }
+
+    /// Sent when a [draggable](Self::draggable) element is released where nobody takes it: for
+    /// what can be thrown around.
+    pub fn on_let_go(mut self, make: impl Fn(Throw) -> M + 'static) -> Self {
+        self.transfer().let_go = Some(Rc::new(make));
         self
     }
 }

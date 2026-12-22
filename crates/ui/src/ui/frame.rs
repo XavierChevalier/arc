@@ -89,11 +89,13 @@ impl<M: Clone + 'static> Ui<M> {
         let tooltip = self.tooltip_element();
         self.tooltip_shown = tooltip.is_some();
         let view = root(view, viewport).children(tooltip);
+        let hint = self.drop_hint();
         let mut previous = std::mem::take(&mut self.tree);
         let mut past = Past {
             previous: &mut previous,
             memory: &self.memory,
             open: &self.popups.open,
+            hint,
             window: viewport.size.height,
             now: self.now,
         };
@@ -112,6 +114,11 @@ impl<M: Clone + 'static> Ui<M> {
     fn dress(&mut self, previous: &Tree<M>, pace: Pace) {
         self.interaction.dragged = self.carrying.as_ref().map(|carrying| carrying.source);
         self.interaction.drop_target = self.carrying.as_ref().and_then(|carrying| carrying.over);
+        let focus = &self.interaction.focus;
+        let visible = focus.current.filter(|_| focus.by_keyboard);
+        self.interaction.keyboard_path = visible
+            .map(|id| self.tree.path_of(id).map(|node| node.id).collect())
+            .unwrap_or_default();
         let mut dresser = Dresser {
             interaction: &self.interaction,
             memory: &mut self.memory,

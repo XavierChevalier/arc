@@ -1,1 +1,134 @@
 //! Toasts and problems.
+
+use super::{Words, words};
+use solstice_application::features::toasts::{Message, Offer, Problem};
+use std::borrow::Cow;
+use std::path::Path;
+
+impl Words {
+    /// What a toast says.
+    pub fn message(self, message: &Message) -> Cow<'static, str> {
+        match message {
+            Message::AddressCopied => self.toast_address_copied(),
+            Message::MarkdownCopied => self.toast_markdown_copied(),
+            Message::TextCopied => self.toast_text_copied(),
+            Message::PasswordCopied => self.toast_password_copied(),
+            Message::PasswordSaved => self.toast_password_saved(),
+            Message::TabsArchived(1) => self.toast_tab_archived(),
+            Message::TabsArchived(count) => self.toast_tabs_archived(*count),
+            Message::TabsSorted => self.toast_tabs_sorted(),
+            Message::LinkOpenedIn { space } => self.toast_link_opened(space),
+            Message::DownloadStarted { file_name } => self.toast_download_started(file_name),
+            Message::DownloadFinished { file_name } => self.toast_download_finished(file_name),
+            Message::DownloadFailed { file_name } => self.toast_download_failed(file_name),
+            Message::PictureCopied => self.toast_picture_copied(),
+            Message::PictureSaved { path } => self.toast_picture_saved(&file_name(path)),
+            Message::PictureAdded { board } => self.toast_picture_added(board),
+            Message::PdfSaved { path } => self.toast_pdf_saved(&file_name(path)),
+            Message::TweakCopied => self.toast_tweak_copied(),
+            Message::TweaksAdded(1) => self.toast_tweak_added(),
+            Message::TweaksAdded(count) => self.toast_tweaks_added(*count),
+            Message::BookmarksImported { tabs: 1 } => self.toast_bookmark_imported(),
+            Message::BookmarksImported { tabs } => self.toast_bookmarks_imported(*tabs),
+            Message::BookmarksExported { path } => self.toast_bookmarks_exported(&file_name(path)),
+            Message::PopupBlocked { host } => self.toast_popup_blocked(host),
+            Message::DataCleared => self.toast_data_cleared(),
+            Message::DefaultBrowser => self.toast_default_browser(),
+            Message::Problem(problem) => self.problem(problem),
+        }
+    }
+
+    /// What happened, and what to do.
+    pub fn problem(self, problem: &Problem) -> Cow<'static, str> {
+        match problem {
+            Problem::FavoritesFull => self.problem_favorites_full(),
+            Problem::FolderTooDeep => self.problem_folder_too_deep(),
+            Problem::SplitFull => self.problem_split_full(),
+            Problem::LastSpace => self.problem_last_space(),
+            Problem::ProfileInUse => self.problem_profile_in_use(),
+            Problem::BlankName => self.problem_blank_name(),
+            Problem::AddressRefused => self.problem_address_refused(),
+            Problem::ClipboardEmpty => self.problem_clipboard_empty(),
+            Problem::NotATweak => self.problem_not_a_tweak(),
+            Problem::ImageUnreadable => self.problem_image_unreadable(),
+            Problem::CaptureFailed => self.problem_capture_failed(),
+            Problem::PdfFailed => self.problem_pdf_failed(),
+            Problem::NoFeedThere => self.problem_no_feed(),
+            Problem::VaultLocked => self.problem_vault_locked(),
+            Problem::NotSaved(reason) => self.problem_not_saved(reason),
+            Problem::Recovered => self.problem_recovered(),
+            Problem::System(reason) => self.problem_system(reason),
+        }
+    }
+
+    pub fn offer(self, offer: Offer) -> Cow<'static, str> {
+        match offer {
+            Offer::Undo => self.offer_undo(),
+            Offer::Show => self.offer_show(),
+            Offer::Open => self.offer_open(),
+            Offer::Retry => self.offer_retry(),
+        }
+    }
+}
+
+/// People look for a file by its name; the folder is one click away.
+fn file_name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    name.to_string_lossy().into_owned()
+}
+
+words! {
+    toast_address_copied => "Address copied" | "Adresse copiée";
+    toast_markdown_copied => "Markdown link copied" | "Lien Markdown copié";
+    toast_text_copied => "Text copied" | "Texte copié";
+    toast_password_copied => "Password copied" | "Mot de passe copié";
+    toast_password_saved => "Password saved" | "Mot de passe enregistré";
+    toast_tab_archived => "Tab archived" | "Onglet archivé";
+    toast_tabs_archived(count: usize) => "{count} tabs archived" | "{count} onglets archivés";
+    toast_tabs_sorted => "Tabs sorted by site" | "Onglets rangés par site";
+    toast_link_opened(space: &str) => "Link opened in {space}" | "Lien ouvert dans {space}";
+    toast_download_started(file: &str) => "Downloading {file}" | "Téléchargement de {file}";
+    toast_download_finished(file: &str) => "{file} is here" | "{file} est arrivé";
+    toast_download_failed(file: &str) => "{file} could not be downloaded" | "{file} n’a pas pu être téléchargé";
+    toast_picture_copied => "Picture copied" | "Image copiée";
+    toast_picture_saved(file: &str) => "Picture saved: {file}" | "Image enregistrée : {file}";
+    toast_picture_added(board: &str) => "Picture added to {board}" | "Image ajoutée à {board}";
+    toast_pdf_saved(file: &str) => "PDF saved: {file}" | "PDF enregistré : {file}";
+    toast_tweak_copied => "Tweak copied, ready to share" | "Retouche copiée, prête à partager";
+    toast_tweak_added => "Tweak added" | "Retouche ajoutée";
+    toast_tweaks_added(count: usize) => "{count} tweaks added" | "{count} retouches ajoutées";
+    toast_bookmark_imported => "1 bookmark brought in" | "1 signet importé";
+    toast_bookmarks_imported(count: usize) => "{count} bookmarks brought in" | "{count} signets importés";
+    toast_bookmarks_exported(file: &str) => "Bookmarks saved: {file}" | "Signets enregistrés : {file}";
+    toast_popup_blocked(host: &str) => "{host} tried to open a window by itself" | "{host} a voulu ouvrir une fenêtre sans vous demander";
+    toast_data_cleared => "Browsing data cleared" | "Données de navigation effacées";
+    toast_default_browser => "Links now open in Solstice" | "Les liens s’ouvrent désormais dans Solstice";
+    toast_dismiss => "Dismiss" | "Masquer";
+}
+
+words! {
+    offer_undo => "Undo" | "Annuler";
+    offer_show => "Show" | "Afficher";
+    offer_open => "Open" | "Ouvrir";
+    offer_retry => "Try again" | "Réessayer";
+}
+
+words! {
+    problem_favorites_full => "Favourites are full. Remove one to make room." | "Les favoris sont au complet. Retirez-en un pour faire de la place.";
+    problem_folder_too_deep => "Folders cannot go any deeper. Put this one higher up." | "Impossible d’imbriquer plus de dossiers. Placez celui-ci plus haut.";
+    problem_split_full => "This split is full. Close a pane to make room." | "Cette vue partagée est complète. Fermez un volet pour faire de la place.";
+    problem_last_space => "This is the last space. Make another one before deleting it." | "C’est le dernier espace. Créez-en un autre avant de le supprimer.";
+    problem_profile_in_use => "A space still uses this profile. Give it another one first." | "Un espace utilise encore ce profil. Donnez-lui-en un autre d’abord.";
+    problem_blank_name => "A name is needed." | "Il faut un nom.";
+    problem_address_refused => "This address cannot be opened." | "Cette adresse ne peut pas être ouverte.";
+    problem_clipboard_empty => "Nothing to paste: copy something first." | "Rien à coller : copiez d’abord quelque chose.";
+    problem_not_a_tweak => "What you copied is not a tweak." | "Ce que vous avez copié n’est pas une retouche.";
+    problem_image_unreadable => "This picture cannot be read. Try a PNG or a JPEG." | "Cette image est illisible. Essayez un PNG ou un JPEG.";
+    problem_capture_failed => "The capture did not work. Try again once the page is loaded." | "La capture a échoué. Réessayez une fois la page chargée.";
+    problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
+    problem_no_feed => "No feed was found at this address." | "Aucun flux n’a été trouvé à cette adresse.";
+    problem_vault_locked => "Your passwords are locked. Unlock the keyring of the system, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez le trousseau du système, puis réessayez.";
+    problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées : {reason}";
+    problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
+    problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé : {reason}";
+}

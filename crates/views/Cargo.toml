@@ -17,5 +17,6 @@ solstice-ui.workspace = true
 [dev-dependencies]
 cosmic-text.workspace = true
 image.workspace = true
+proptest.workspace = true
 solstice-render.workspace = true
 solstice-testkit.workspace = true

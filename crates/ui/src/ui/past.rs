@@ -12,6 +12,8 @@ pub(super) struct Past<'a, M> {
     pub previous: &'a mut Tree<M>,
     pub memory: &'a Memory,
     pub open: &'a [OpenPopup],
+    /// Shown in the element below what the pointer carries.
+    pub hint: Option<(ElementId, Element<M>)>,
     /// Height of the window.
     pub window: f32,
     pub now: Time,
@@ -23,6 +25,9 @@ impl<M> tree::Past<M> for Past<'_, M> {
             element.children = rows_to_build(id, list, self.memory, self.window, self.now);
         }
         hang_popups(id, element, self.open);
+        if let Some((_, hint)) = self.hint.take_if(|(target, _)| *target == id) {
+            element.children.push(hint);
+        }
     }
 
     fn departed(&mut self, parent: ElementId, present: &[ElementId]) -> Vec<Departed<M>> {

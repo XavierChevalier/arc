@@ -31,13 +31,17 @@ pub(super) struct LaidOut {
 impl<M: Clone + 'static> Ui<M> {
     /// Gives every field the text of the new view.
     pub(super) fn sync_fields(&mut self) {
-        for node in &self.tree.nodes {
-            let Some(field) = &node.field else {
+        for node in &mut self.tree.nodes {
+            let Some(field) = &mut node.field else {
                 continue;
             };
             let state = self.memory.take::<FieldState>(node.id);
             let mut state = state.unwrap_or_else(|| FieldState::new(&field.value));
-            state.sync(&field.value);
+            if field.kept.is_some() {
+                state.editor.text().clone_into(&mut field.value);
+            } else {
+                state.sync(&field.value);
+            }
             self.memory.insert(node.id, state);
         }
     }

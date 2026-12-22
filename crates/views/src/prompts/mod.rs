@@ -1,11 +1,92 @@
 //! Questions of a page, over it.
+//!
+//! Three rules hold for all of them: the site that asks is named in our words, what the page wrote
+//! is set apart and cannot take more than a few lines, and the answer given by Enter is never the
+//! one that could hurt.
+
+mod certificate;
+mod certificate_details;
+mod choices;
+mod date;
+mod page_dialog;
+pub(crate) mod page_text;
+mod permission;
+mod sheet;
+mod sign_in;
+
+pub(crate) use permission::pictogram;
 
 use crate::Element;
+use crate::stage::names;
 use crate::view::View;
-use solstice_application::features::prompts::Prompt;
-use solstice_ui::prelude::*;
+use certificate::Doubt;
+use page_dialog::Speech;
+use sign_in::Server;
+use solstice_application::features::prompts::{PageQuestion, Prompt};
 
 pub(crate) fn view(view: &View<'_>, prompt: &Prompt) -> Element {
-    let _ = (view, prompt);
-    column()
+    let unknown = || view.words.ask_unknown_site().into_owned();
+    let of_origin = |origin: &str| names::host_in(origin).unwrap_or_else(unknown);
+    let of_tab = || names::site_of(view, prompt.tab).unwrap_or_else(unknown);
+    match &prompt.question {
+        PageQuestion::Permission {
+            origin,
+            permissions,
+            ..
+        } => permission::view(view, prompt, &of_origin(origin), permissions),
+        PageQuestion::Authentication {
+            host, realm, proxy, ..
+        } => {
+            let is_proxy = *proxy;
+            let server = Server {
+                host,
+                realm,
+                is_proxy,
+            };
+            sign_in::view(view, prompt, &server)
+        }
+        PageQuestion::Certificate {
+            url,
+            name,
+            certificate,
+            ..
+        } => {
+            let doubt = Doubt {
+                url,
+                reason: name,
+                certificate: certificate.as_ref(),
+            };
+            certificate::view(view, prompt, &doubt)
+        }
+        PageQuestion::LeavePage { closing, .. } => {
+            choices::leave(view, prompt, &of_tab(), *closing)
+        }
+        PageQuestion::Dialog {
+            kind,
+            origin,
+            message,
+            default_text,
+            ..
+        } => {
+            let speech = Speech {
+                site: &of_origin(origin),
+                kind: *kind,
+                message,
+                default_text,
+            };
+            page_dialog::view(view, prompt, &speech)
+        }
+        PageQuestion::SavePassword {
+            origin,
+            username,
+            update,
+            ..
+        } => choices::save_password(view, prompt, &of_origin(origin), username, *update),
+        PageQuestion::OpenApplication { url } => {
+            choices::open_application(view, prompt, &of_tab(), url)
+        }
+        PageQuestion::DangerousDownload { file_name, .. } => {
+            choices::dangerous_file(view, prompt, &of_tab(), file_name)
+        }
+    }
 }

@@ -3,24 +3,32 @@
 use super::Ui;
 use super::response::Outcome;
 use crate::element::{Element, ElementId, Presence, text};
+use crate::geometry::Point;
 use crate::motion::FADE;
-use crate::scene::Color;
+use crate::scene::{Color, Rect};
 use crate::style::{Align, LayoutStyle, PaintStyle, Side, TextStyle};
 use crate::time::{Time, Wake};
 use crate::tree::Node;
 use accesskit::Role;
+use std::borrow::Cow;
 
 /// How long the pointer rests before the tooltip shows.
 const DELAY: f64 = 550.0;
 /// Going from one tooltip to the next does not wait again.
 const WARMTH: f64 = 250.0;
 const GAP: f32 = 6.0;
+/// Room for the pointer above the tooltip of a page.
+const POINTER: f32 = 16.0;
 /// Above everything.
 const LAYER: i16 = i16::MAX;
 
 /// Kept for the element the pointer rests on.
 struct Rest {
     show_at: Time,
+    /// What was explained when the wait began: a page changes its mind from place to place.
+    words: Option<Cow<'static, str>>,
+    /// Where the pointer was, last seen before the tooltip shows.
+    pointer: Option<Point>,
 }
 
 /// Builds the box around the words of a tooltip.
@@ -42,7 +50,10 @@ impl<M: Clone + 'static> Ui<M> {
     /// Follows the pointer, or the focus while the keyboard is in use.
     pub(super) fn sync_tooltip(&mut self, out: &mut Outcome<M>) {
         let target = self.tooltip_target();
-        if target == self.tooltip.target {
+        let words = target.and_then(|id| self.tree.find(id)?.tooltip.clone());
+        let rest = self.resting();
+        if target == self.tooltip.target && rest.is_none_or(|rest| rest.words == words) {
+            self.follow_pointer();
             return;
         }
         self.dismiss_tooltip(out);
@@ -52,7 +63,12 @@ impl<M: Clone + 'static> Ui<M> {
             let warm = warm.is_some_and(|seen| self.now.since(seen) <= WARMTH);
             let delay = if warm { 0.0 } else { DELAY };
             let show_at = self.now + delay;
-            self.memory.insert(id, Rest { show_at });
+            let rest = Rest {
+                show_at,
+                words,
+                pointer: self.interaction.pointer,
+            };
+            self.memory.insert(id, rest);
         }
     }
 
@@ -79,6 +95,25 @@ impl<M: Clone + 'static> Ui<M> {
             self.tooltip.last_seen = Some(self.now);
         }
         self.memory.remove::<Rest>(target);
+    }
+
+    /// The tooltip shows where the pointer stopped, and stays there.
+    fn follow_pointer(&mut self) {
+        let rest = self.tooltip.target;
+        let rest = rest.and_then(|id| self.memory.get_mut::<Rest>(id));
+        if let Some(rest) = rest.filter(|rest| rest.show_at > self.now) {
+            rest.pointer = self.interaction.pointer;
+        }
+    }
+
+    /// What the tooltip hangs from. A page is too large: its tooltip goes next to the pointer.
+    fn explained_area(&self, target: &Node<M>) -> Rect {
+        let bounds = target.place.window_rect();
+        let pointer = self.resting().and_then(|rest| rest.pointer);
+        match pointer.filter(|_| target.surface().is_some()) {
+            Some(Point { x, y }) => Rect::new(x, y, 0.0, POINTER),
+            None => bounds,
+        }
     }
 
     fn resting(&self) -> Option<&Rest> {
@@ -108,7 +143,7 @@ impl<M: Clone + 'static> Ui<M> {
     /// The tooltip to add to the next frame, next to its element as it is in the last one.
     pub(super) fn tooltip_element(&self) -> Option<Element<M>> {
         let target = self.explained()?;
-        let bounds = target.place.window_rect();
+        let bounds = self.explained_area(target);
         let bubble = (self.tooltip_view)(target.tooltip.as_deref()?)
             .key(("tooltip", target.id.0))
             .role(Role::Tooltip)

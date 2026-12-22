@@ -70,6 +70,17 @@ impl<const N: usize> Track<N> {
         })
     }
 
+    /// How fast the values change, per second. Zero once they are close enough to their goal.
+    pub(crate) fn velocities(&self, now: Time) -> [f32; N] {
+        self.bodies(now).map(|body| {
+            if self.is_close(body) {
+                0.0
+            } else {
+                body.velocity as f32
+            }
+        })
+    }
+
     pub(crate) fn is_settled(&self, now: Time) -> bool {
         self.bodies(now).into_iter().all(|body| self.is_close(body))
     }
