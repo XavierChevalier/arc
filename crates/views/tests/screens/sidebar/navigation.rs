@@ -77,6 +77,20 @@ fn without_a_tab_the_pill_invites_to_open_one() {
 }
 
 #[test]
+fn a_page_on_its_way_is_not_called_insecure_before_the_site_answers() {
+    let Known {
+        mut browser, talk, ..
+    } = known();
+    wake(&mut browser, &[talk], |page| {
+        page.loading = true;
+        page.security = ConnectionSecurity::Insecure;
+    });
+    let screen = screen(browser);
+    assert!(!screen.exists(role(Role::Button).containing("Not secure")));
+    assert!(screen.exists(role(Role::Button).containing("Secure connection")));
+}
+
+#[test]
 fn the_state_of_the_connection_leads_to_what_is_known_about_the_site() {
     let states = [
         (ConnectionSecurity::Secure, "Secure connection"),
