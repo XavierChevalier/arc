@@ -44,8 +44,9 @@ pub(crate) fn raise(ctx: &mut Context<'_>) {
     ctx.effect(Effect::Window(id, WindowRequest::Focus));
 }
 
-/// Acts from the window that shows a tab or, when none does, from the last one that could.
-pub(crate) fn stand_by(ctx: &mut Context<'_>, tab: TabId) {
+/// Acts from the window that shows a tab or, when none does, from the last one that could. Tells
+/// whether there is one.
+pub(crate) fn stand_by(ctx: &mut Context<'_>, tab: TabId) -> bool {
     let private = ctx.state.private.as_ref();
     let is_private = private.is_some_and(|private| private.tab(tab).is_some());
     let kind = if is_private {
@@ -54,9 +55,11 @@ pub(crate) fn stand_by(ctx: &mut Context<'_>, tab: TabId) {
         WindowKind::Main
     };
     let shown = ctx.state.shown_in(tab);
-    if let Some(window) = shown.or_else(|| last_of(ctx, kind)) {
+    let window = shown.or_else(|| last_of(ctx, kind));
+    if let Some(window) = window {
         ctx.window = window;
     }
+    window.is_some()
 }
 
 /// The current window if it is of that kind, else the one of that kind used last.

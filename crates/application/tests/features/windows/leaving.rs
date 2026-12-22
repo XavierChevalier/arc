@@ -1,7 +1,6 @@
 //! Ending the browser while pages have something to lose.
 
-use super::{PAGE, download, on_macos, question, quits};
-use solstice_application::event::WindowEvent;
+use super::{PAGE, download, question, quits};
 use solstice_application::features::prompts::{Answer, Departure, PageQuestion, PromptCommand};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
@@ -17,17 +16,17 @@ use solstice_domain::page::Disposition;
 use solstice_domain::time::{MINUTE, SECOND};
 use solstice_testkit::browser::{Browser, START, TestWords, boot_with};
 
-const OTHER: &str = "https://other.example/";
+pub(super) const OTHER: &str = "https://other.example/";
 
 /// Two tabs, and nothing asked yet. The second is on screen.
-fn two_tabs(mut browser: Browser) -> (Browser, [TabId; 2]) {
+pub(super) fn two_tabs(mut browser: Browser) -> (Browser, [TabId; 2]) {
     let tabs = [browser.open(OTHER), browser.open(PAGE)];
     browser.take_effects();
     (browser, tabs)
 }
 
 /// The tab on screen, and what it asks.
-fn asked(browser: &Browser) -> Option<(TabId, Departure)> {
+pub(super) fn asked(browser: &Browser) -> Option<(TabId, Departure)> {
     let tab = browser.active_tab()?;
     match browser.state().prompt_for(tab)?.question {
         PageQuestion::LeavePage { departure, .. } => Some((tab, departure)),
@@ -36,7 +35,7 @@ fn asked(browser: &Browser) -> Option<(TabId, Departure)> {
 }
 
 /// Answers the question on screen.
-fn answer(browser: &mut Browser, answer: Answer) {
+pub(super) fn answer(browser: &mut Browser, answer: Answer) {
     let tab = browser.active_tab().unwrap();
     let prompt = browser.state().prompt_for(tab).unwrap().id;
     browser.send(PromptCommand { prompt, answer });
@@ -215,88 +214,6 @@ fn files_that_are_coming_are_asked_about_first() {
     browser.send(Command::Confirm(true));
     assert!(!quits(&mut browser));
     assert_eq!(asked(&browser), Some((tab, Departure::Browser)));
-}
-
-#[test]
-fn the_last_window_stays_until_its_pages_agree() {
-    for (mut browser, departure) in [
-        (Browser::new(), Departure::Browser),
-        (on_macos(), Departure::Window),
-    ] {
-        let tab = browser.open(PAGE);
-        let window = browser.window_id();
-        browser.leave_unsaved(tab);
-        let close = Event::Window(window, WindowEvent::CloseRequested);
-        browser.handle(close.clone());
-        assert_eq!(asked(&browser), Some((tab, departure)));
-        answer(&mut browser, Answer::Refuse);
-        assert_eq!(browser.engine().open_pages(), [tab]);
-        assert!(!quits(&mut browser));
-
-        browser.handle(close);
-        answer(&mut browser, Answer::Accept);
-        let quits = quits(&mut browser);
-        assert_eq!(quits, departure == Departure::Browser);
-        assert!(quits || browser.engine().open_pages().is_empty());
-        assert!(browser.state().windows.is_empty());
-    }
-}
-
-#[test]
-fn on_macos_quitting_while_the_last_window_asks_ends_the_browser() {
-    let mut browser = on_macos();
-    let tab = browser.open(PAGE);
-    browser.leave_unsaved(tab);
-    browser.send(WindowCommand::Close);
-    browser.send(WindowCommand::Quit);
-    assert!(!quits(&mut browser));
-    answer(&mut browser, Answer::Accept);
-    assert!(quits(&mut browser));
-}
-
-#[test]
-fn a_last_mini_window_waits_for_the_tabs_nobody_sees() {
-    let close_page = |browser: &Browser| {
-        let page = browser.active_tab().unwrap();
-        Command::from(TabCommand::Close(page.into()))
-    };
-    let close_window = |_: &Browser| WindowCommand::Close.into();
-    for close in [close_page, close_window] {
-        for (mut browser, departure) in [
-            (Browser::new(), Departure::Browser),
-            (on_macos(), Departure::Window),
-        ] {
-            let main = browser.window_id();
-            let hidden = browser.open(PAGE);
-            browser.send(TabCommand::Open {
-                url: OTHER.into(),
-                disposition: Disposition::MiniWindow,
-            });
-            browser.send_from(main, WindowCommand::Close);
-            assert_eq!(browser.window().kind, WindowKind::Mini);
-            browser.leave_unsaved(hidden);
-            browser.take_effects();
-
-            browser.send(close(&browser));
-            assert_eq!(asked(&browser), Some((hidden, departure)));
-            answer(&mut browser, Answer::Accept);
-            let quits = quits(&mut browser);
-            assert_eq!(quits, departure == Departure::Browser);
-            // The window that was opened to ask leaves with the other one.
-            assert!(browser.state().windows.is_empty());
-        }
-    }
-}
-
-#[test]
-fn a_mini_window_opened_during_the_question_still_closes() {
-    let (mut browser, [_, tab]) = two_tabs(Browser::new());
-    browser.leave_unsaved(tab);
-    browser.send(WindowCommand::Quit);
-    browser.send(WindowCommand::NewMini);
-    assert_eq!(browser.state().windows.len(), 2);
-    browser.send(Command::Dismiss);
-    assert_eq!(browser.state().windows.len(), 1);
 }
 
 #[test]

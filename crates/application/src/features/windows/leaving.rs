@@ -239,9 +239,9 @@ fn show_next(ctx: &mut Context<'_>) {
 }
 
 fn show(ctx: &mut Context<'_>, tab: TabId) {
-    stand_by(ctx, tab);
     let before: Vec<_> = ctx.state.windows.keys().copied().collect();
-    if ctx.window().is_none() {
+    // The tabs of private windows leave with the last of them: only the others can be without one.
+    if !stand_by(ctx, tab) {
         open(ctx, WindowKind::Main);
     }
     if ctx.state.shown_in(tab).is_none() {
