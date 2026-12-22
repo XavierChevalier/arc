@@ -1,6 +1,6 @@
 //! The methods that connect an element to the pointer and the keyboard.
 
-use super::{Click, Drag, Element, FileDrop, Handlers, Reaction, Wheel};
+use super::{Click, Drag, Element, FileDrop, Handlers, Linger, Reaction, Swipe, Wheel};
 use crate::input::Chord;
 use std::borrow::Cow;
 use std::rc::Rc;
@@ -62,6 +62,14 @@ impl<M> Element<M> {
         self
     }
 
+    /// Like [`Self::on_hover`], for something that goes away with the pointer. The user is still
+    /// there while a menu of the element is open, while they carry something over it, and while
+    /// they hold a button pressed on it. `go` is not sent if the element disappears.
+    pub fn on_linger(mut self, come: M, go: M) -> Self {
+        self.handlers().linger = Some(Linger { come, go });
+        self
+    }
+
     /// Follows the pointer while the primary button is held. A gesture that became a drag is not a
     /// click.
     pub fn on_drag(mut self, make: impl Fn(Drag) -> M + 'static) -> Self {
@@ -71,6 +79,13 @@ impl<M> Element<M> {
 
     pub fn on_wheel(mut self, make: impl Fn(Wheel) -> M + 'static) -> Self {
         self.handlers().wheel = Some(Reaction::Make(Rc::new(make)));
+        self
+    }
+
+    /// Follows two fingers that go sideways on a touchpad, wherever they are over the element, even
+    /// over a list that scrolls the other way. The end comes when they stop.
+    pub fn on_swipe(mut self, make: impl Fn(Swipe) -> M + 'static) -> Self {
+        self.handlers().swipe = Some(Reaction::Make(Rc::new(make)));
         self
     }
 

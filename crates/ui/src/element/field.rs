@@ -21,6 +21,8 @@ pub(crate) struct Field<M> {
     pub masked: bool,
     pub read_only: bool,
     pub select_on_focus: bool,
+    /// `value` is only what to start from; see [`TextField::in_place`].
+    pub in_place: bool,
     pub change: Option<Report<M>>,
     pub submit: Option<Report<M>>,
     pub colors: FieldColors,
@@ -57,7 +59,7 @@ impl<M> fmt::Debug for Field<M> {
 
 impl<M> Field<M> {
     pub(crate) fn is_editable(&self) -> bool {
-        self.change.is_some() && !self.read_only
+        (self.change.is_some() || self.in_place) && !self.read_only
     }
 }
 
@@ -98,6 +100,7 @@ pub fn text_field<M>(value: impl Into<String>) -> TextField<M> {
             masked: false,
             read_only: false,
             select_on_focus: false,
+            in_place: false,
             change: None,
             submit: None,
             colors: FieldColors::default(),
@@ -164,6 +167,13 @@ impl<M> TextField<M> {
     /// Selects the whole text when the field gets the focus: the next letter replaces it.
     pub fn select_all_on_focus(mut self) -> Self {
         self.field.select_on_focus = true;
+        self
+    }
+
+    /// To change a name where it is shown. The element remembers what is typed by itself, `value`
+    /// being only what to start from, and going elsewhere submits it as Enter does.
+    pub fn in_place(mut self) -> Self {
+        self.field.in_place = true;
         self
     }
 

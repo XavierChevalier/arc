@@ -3,11 +3,13 @@
 mod bar;
 mod list;
 mod reveal;
+mod swipe;
 mod wheel;
 
 pub(super) use bar::BarDrag;
 pub(super) use list::{is_short, rows_to_build};
 pub(super) use reveal::Reveal;
+pub(super) use swipe::Swiping;
 pub(super) use wheel::WheelLatch;
 
 use super::Ui;

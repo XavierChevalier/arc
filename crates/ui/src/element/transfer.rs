@@ -3,7 +3,7 @@
 use super::Element;
 use crate::geometry::Point;
 use crate::input::Modifiers;
-use crate::scene::Rect;
+use crate::scene::{Rect, Scene};
 use std::any::Any;
 use std::rc::Rc;
 
@@ -43,13 +43,23 @@ type MakeFrom<M> = Box<dyn Fn(&dyn Any, Spot) -> Option<M>>;
 struct Acceptor<M>(MakeFrom<M>, fn(&dyn Any) -> bool);
 
 impl<M> Acceptor<M> {
-    fn new<T: 'static>(make: impl Fn(Carried<'_, T>) -> M + 'static) -> Self {
+    fn new<T: 'static>(make: impl Fn(Carried<'_, T>) -> Option<M> + 'static) -> Self {
         let make = move |payload: &dyn Any, spot| {
             let payload = payload.downcast_ref::<T>()?;
-            Some(make(Carried { payload, spot }))
+            make(Carried { payload, spot })
         };
         Self(Box::new(make), <dyn Any>::is::<T>)
     }
+}
+
+/// Draws where the payload would land. Returns whether it has the right type.
+type PaintHint = Box<dyn Fn(&dyn Any, Spot, &mut Scene) -> bool>;
+
+/// Something to do once the payload has stayed over an element.
+pub(crate) struct Rest<M> {
+    pub millis: f64,
+    pub message: M,
+    accepts: fn(&dyn Any) -> bool,
 }
 
 /// What an element does with things carried by the pointer.
@@ -57,6 +67,8 @@ pub(crate) struct Transfer<M> {
     pub payload: Option<Payload>,
     over: Vec<Acceptor<M>>,
     drop: Vec<Acceptor<M>>,
+    hints: Vec<PaintHint>,
+    rest: Option<Rest<M>>,
     pub leave: Option<M>,
 }
 
@@ -66,6 +78,8 @@ impl<M> Default for Transfer<M> {
             payload: None,
             over: Vec::new(),
             drop: Vec::new(),
+            hints: Vec::new(),
+            rest: None,
             leave: None,
         }
     }
@@ -80,7 +94,20 @@ impl<M> Transfer<M> {
     }
 
     pub(crate) fn is_target(&self) -> bool {
-        !self.over.is_empty() || !self.drop.is_empty()
+        !self.over.is_empty() || !self.drop.is_empty() || self.rest.is_some()
+    }
+
+    pub(crate) fn paint_hint(&self, payload: &dyn Any, spot: Spot, scene: &mut Scene) {
+        for paint in &self.hints {
+            if paint(payload, spot, scene) {
+                return;
+            }
+        }
+    }
+
+    pub(crate) fn rest_for(&self, payload: &dyn Any) -> Option<&Rest<M>> {
+        let rest = self.rest.as_ref();
+        rest.filter(|rest| (rest.accepts)(payload))
     }
 
     pub(crate) fn hovered(&self, payload: &dyn Any, spot: Spot) -> Option<M> {
@@ -116,6 +143,7 @@ impl<M> Element<M> {
         mut self,
         make: impl Fn(Carried<'_, T>) -> M + 'static,
     ) -> Self {
+        let make = move |carried: Carried<'_, T>| Some(make(carried));
         self.transfer().over.push(Acceptor::new(make));
         self
     }
@@ -126,8 +154,45 @@ impl<M> Element<M> {
         self
     }
 
+    /// Draws over everything, in window coordinates, while the pointer carries a `T` over an
+    /// element that wants it: the line that shows where it would land.
+    pub fn drop_hint<T: 'static>(
+        mut self,
+        paint: impl Fn(Carried<'_, T>, &mut Scene) + 'static,
+    ) -> Self {
+        let paint = move |payload: &dyn Any, spot, scene: &mut Scene| {
+            let payload = payload.downcast_ref::<T>();
+            if let Some(payload) = payload {
+                paint(Carried { payload, spot }, scene);
+            }
+            payload.is_some()
+        };
+        self.transfer().hints.push(Box::new(paint));
+        self
+    }
+
+    /// Sent once when a `T` has been carried over the element, or over a descendant, for this
+    /// long: folders that open by themselves. The element around may be the one that takes it.
+    pub fn on_carried_rest<T: 'static>(mut self, millis: f64, message: M) -> Self {
+        self.transfer().rest = Some(Rest {
+            millis,
+            message,
+            accepts: <dyn Any>::is::<T>,
+        });
+        self
+    }
+
     /// Sent when a `T` is dropped on the element.
-    pub fn on_drop<T: 'static>(mut self, make: impl Fn(Carried<'_, T>) -> M + 'static) -> Self {
+    pub fn on_drop<T: 'static>(self, make: impl Fn(Carried<'_, T>) -> M + 'static) -> Self {
+        self.on_drop_if(move |carried: Carried<'_, T>| Some(make(carried)))
+    }
+
+    /// Like [`Self::on_drop`], for an element that has no place for everything: without a message,
+    /// the thing goes back where it was.
+    pub fn on_drop_if<T: 'static>(
+        mut self,
+        make: impl Fn(Carried<'_, T>) -> Option<M> + 'static,
+    ) -> Self {
         self.transfer().drop.push(Acceptor::new(make));
         self
     }

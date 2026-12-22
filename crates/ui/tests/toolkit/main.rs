@@ -6,6 +6,7 @@
 )]
 
 mod accessibility;
+mod carry_hints;
 mod carrying;
 mod controls;
 mod dragging;
@@ -18,9 +19,11 @@ mod gestures;
 mod glide;
 mod harness;
 mod identity;
+mod in_place;
 mod keyboard;
 mod layers;
 mod layout;
+mod lingering;
 mod long_lists;
 mod multiline;
 mod overlays;
@@ -35,6 +38,7 @@ mod state_styles;
 mod submenus;
 mod support;
 mod surfaces;
+mod swipes;
 mod text;
 mod tooltips;
 mod transitions;

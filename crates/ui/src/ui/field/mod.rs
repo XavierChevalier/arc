@@ -35,9 +35,15 @@ impl<M: Clone + 'static> Ui<M> {
             let Some(field) = &node.field else {
                 continue;
             };
-            let state = self.memory.take::<FieldState>(node.id);
-            let mut state = state.unwrap_or_else(|| FieldState::new(&field.value));
-            state.sync(&field.value);
+            let known = self.memory.take::<FieldState>(node.id);
+            let state = match known {
+                Some(state) if field.in_place => state,
+                known => {
+                    let mut state = known.unwrap_or_else(|| FieldState::new(&field.value));
+                    state.sync(&field.value);
+                    state
+                }
+            };
             self.memory.insert(node.id, state);
         }
     }
@@ -47,6 +53,22 @@ impl<M: Clone + 'static> Ui<M> {
         let id = self.focused_id()?;
         let node = self.tree.find(id).filter(|node| !node.flags.disabled)?;
         Some((id, node.field.as_deref()?))
+    }
+
+    /// A name edited in place keeps what was typed when the user goes elsewhere.
+    pub(super) fn submit_in_place(&self, id: ElementId, out: &mut Outcome<M>) {
+        let field = self.tree.find(id).and_then(|node| node.field.as_ref());
+        let submit = field.filter(|field| field.in_place);
+        let submit = submit.and_then(|field| field.submit.as_ref());
+        let state = self.memory.get::<FieldState>(id);
+        let message = submit.zip(state);
+        out.messages
+            .extend(message.map(|(submit, state)| submit(state.editor.text().to_owned())));
+    }
+
+    pub(super) fn is_in_place(&self, id: ElementId) -> bool {
+        let field = self.tree.find(id).and_then(|node| node.field.as_ref());
+        field.is_some_and(|field| field.in_place)
     }
 
     pub(super) fn field_focused(&mut self, id: ElementId, gained: bool) {

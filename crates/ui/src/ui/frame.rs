@@ -48,6 +48,7 @@ impl<M: Clone + 'static> Ui<M> {
         self.glide(departures, pace);
         place(&mut self.tree, viewport);
         self.scheduled = self.place_scrollbars(pace).or_sooner(caret_wake);
+        self.watch_swipe(&mut out);
         self.move_lifted(&mut out);
         // Things may have moved under a still pointer.
         self.update_hover(&mut out);
@@ -64,6 +65,7 @@ impl<M: Clone + 'static> Ui<M> {
             scene: &mut scene,
         };
         paint(&mut self.tree, canvas);
+        self.paint_drop_hint(&mut scene);
         if let Some(lifted) = self.lifted() {
             lifted.paint(now, &mut scene);
         }

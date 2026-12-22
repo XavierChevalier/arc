@@ -88,8 +88,8 @@ pub use accesskit;
 pub use accesskit::Role;
 pub use element::{
     Adjustable, ArrowKeys, Carried, Click, Drag, DragPhase, Element, ElementId, ElementKey,
-    FileDrop, Highlight, Presence, Rows, Spot, TextField, Wheel, clockwork, column, custom, gauge,
-    icon, page_surface, picture, row, spacer, text, text_field, virtual_list,
+    FileDrop, Highlight, Presence, Rows, Spot, Swipe, TextField, Wheel, clockwork, column, custom,
+    gauge, icon, page_surface, picture, row, spacer, text, text_field, virtual_list,
 };
 pub use geometry::{Point, Size, Transform, Viewport};
 pub use input::{
@@ -113,8 +113,8 @@ pub mod prelude {
     pub use crate::{
         Adjustable, Align, ArrowKeys, Carried, Click, Cursor, Direction, Drag, DragPhase, Element,
         FileDrop, Highlight, Justify, Key, LayoutStyle, Length, Modifiers, PaintStyle, Point,
-        Presence, Property, Refinement, Role, Rows, Side, Styled, TextAlign, TextStyle, Wheel,
-        clockwork, column, custom, gauge, icon, linear_gradient, motion, page_surface, percent,
-        picture, row, spacer, text, text_field, virtual_list, weight,
+        Presence, Property, Refinement, Role, Rows, Side, Styled, Swipe, TextAlign, TextStyle,
+        Wheel, clockwork, column, custom, gauge, icon, linear_gradient, motion, page_surface,
+        percent, picture, row, spacer, text, text_field, virtual_list, weight,
     };
 }

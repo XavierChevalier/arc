@@ -56,6 +56,16 @@ pub struct Wheel {
     pub modifiers: Modifiers,
 }
 
+/// Two fingers going sideways on a touchpad.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Swipe {
+    /// The distance in logical pixels since the previous message. Positive when the fingers go to
+    /// the left: towards what comes next.
+    Moved(f32),
+    /// The gesture is over. The speed the fingers had, in pixels per second.
+    Ended(f32),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct FileDrop {
     pub paths: Vec<PathBuf>,

@@ -134,6 +134,9 @@ impl<M: Clone + 'static> Ui<M> {
         if before == id {
             return;
         }
+        if let Some(before) = before {
+            self.submit_in_place(before, out);
+        }
         if let Some(node) = before.and_then(|id| self.tree.find(id)) {
             out.redraw |= shows_focus(node);
             out.messages.extend(blur_message(node));
@@ -191,6 +194,12 @@ impl<M: Clone + 'static> Ui<M> {
     /// not take the focus away from the page, nor give it to the page it floats over.
     pub(super) fn focus_pressed(&mut self, target: Index, out: &mut Outcome<M>) {
         let pressed = self.tree.nodes[target].id;
+        let current = self.interaction.focus.current;
+        if let Some(edited) = current.filter(|id| self.is_in_place(*id))
+            && !self.tree.is_within(pressed, edited)
+        {
+            self.set_focus(None, out);
+        }
         let takes_focus = |node: &&Node<M>| {
             let page_behind = node.surface().is_some() && node.id != pressed;
             node.flags.focusable && node.can_focus() && !page_behind

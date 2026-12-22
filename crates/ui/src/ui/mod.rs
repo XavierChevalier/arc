@@ -13,6 +13,7 @@ mod glide;
 mod hover;
 mod interaction;
 mod keyboard;
+mod linger;
 mod past;
 mod popups;
 mod press;
@@ -39,7 +40,7 @@ use carry::{Carrying, Landing};
 use interaction::Interaction;
 use popups::Popups;
 use response::Outcome;
-use scroll::{BarDrag, Reveal, WheelLatch};
+use scroll::{BarDrag, Reveal, Swiping, WheelLatch};
 use std::fmt;
 use tooltip::{TooltipState, TooltipView};
 use values::Values;
@@ -61,6 +62,7 @@ pub struct Ui<M> {
     /// Elements to scroll into view at the next frame.
     reveals: Vec<Reveal>,
     latch: Option<WheelLatch>,
+    swiping: Option<Swiping<M>>,
     bar_drag: Option<BarDrag>,
     /// The element whose scrollbar is under the pointer.
     bar_hover: Option<ElementId>,
@@ -92,6 +94,7 @@ impl<M: Clone + 'static> Ui<M> {
             values: Values::default(),
             reveals: Vec::new(),
             latch: None,
+            swiping: None,
             bar_drag: None,
             bar_hover: None,
             popups: Popups::default(),
@@ -170,6 +173,7 @@ impl<M: Clone + 'static> Ui<M> {
         self.sync_surface_hover(out);
         self.sync_surface_focus(out);
         self.sync_tooltip(out);
+        self.sync_lingering(out);
     }
 
     fn window_focused(&mut self, focused: bool, out: &mut Outcome<M>) {
