@@ -17,6 +17,7 @@ checks![
     what_a_local_file_kept_is_cleared_with_everything,
     what_the_developer_tools_kept_is_cleared_with_everything,
     a_page_that_closes_has_no_last_word,
+    a_site_is_known_as_soon_as_its_page_arrives,
 ];
 
 const KEEP: &str = "<script>localStorage.kept = 'here'; document.title = 'was kept'</script>";
@@ -173,4 +174,24 @@ fn a_page_that_closes_has_no_last_word(session: &mut Session) -> Outcome {
     session.event("the page to close", |event| {
         matches!(event, EngineEvent::Closed { tab: t } if *t == tab).then_some(())
     })
+}
+
+/// The documents of a page are announced on their own time, sometimes after what they have to say.
+/// A page that closes at its first word must be known by then. Once would prove little.
+fn a_site_is_known_as_soon_as_its_page_arrives(session: &mut Session) -> Outcome {
+    let place = session.directory.join("engine/profile-16");
+    session.server.page("/arrives", "<title>was there</title>");
+    for site in (0..10).map(|number| format!("arrival-{number}.test")) {
+        let url = session.server.address(&site, "/arrives");
+        session.open_in(&url, StorageKind::Persistent(ProfileId(16)));
+        session.event("the page to arrive", |event| {
+            matches!(event, EngineEvent::Navigated { url: there, .. } if *there == url)
+                .then_some(())
+        })?;
+        let named = files_that_name(&site, &place).map_err(|error| error.to_string())?;
+        // The cache, further down, names it too, but nobody reads that to know what to clear.
+        let is_known = named.iter().any(|file| file.parent() == Some(&place));
+        ensure!(is_known, "only {named:#?} name {site}");
+    }
+    Ok(())
 }

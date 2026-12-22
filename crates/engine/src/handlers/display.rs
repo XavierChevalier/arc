@@ -33,7 +33,9 @@ wrap_display_handler! {
             url: Option<&CefString>,
         ) {
             if frame.is_some_and(|frame| frame.is_main() == 1) {
-                self.page.address_changed(&string(url));
+                let address = string(url);
+                self.page.note_site_of(&address);
+                self.page.address_changed(&address);
             }
         }
 

@@ -11,6 +11,7 @@ use crate::locks::lock;
 use crate::page::{Page, Role};
 use serde_json::json;
 use solstice_application::ports::engine::{EngineEvent, Secret};
+use solstice_domain::web_address::origin_of;
 use std::sync::Arc;
 
 impl Page {
@@ -30,6 +31,14 @@ impl Page {
             }
             self.hide_elements(&document);
             self.follow_scrolls_of(&document);
+        }
+    }
+
+    /// The page shows this address. It may be gone, with what it kept, before the developer tools
+    /// announce its document.
+    pub(crate) fn note_site_of(&self, address: &str) {
+        if let Some(site) = origin_of(address).filter(|_| self.role == Role::Content) {
+            self.shared.sites.note(self.storage, &site);
         }
     }
 
