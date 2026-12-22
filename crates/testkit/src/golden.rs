@@ -2,10 +2,15 @@
 //!
 //! References are made on the software rasteriser so that every machine agrees. Two pictures are
 //! compared as an eye would: small differences of colour do not count, nor do a few stray pixels.
+//! Pixels that differ next to one another are no strays, however large the picture around them:
+//! they are a letter, a box or a line that is missing.
 //!
 //! Run the tests with `UPDATE_GOLDEN=1` to accept what they draw as the new references, and look
 //! at them before committing.
 
+mod comparison;
+
+use comparison::Comparison;
 use image::{ImageError, RgbaImage};
 use std::error::Error;
 use std::fmt;
@@ -18,6 +23,8 @@ pub struct Tolerance {
     pub threshold: f32,
     /// Share of the pixels, from 0 to 1, that may look different.
     pub ratio: f32,
+    /// How many of those pixels may be close to one another. A full stop is made of four.
+    pub together: u32,
 }
 
 impl Default for Tolerance {
@@ -25,6 +32,7 @@ impl Default for Tolerance {
         Self {
             threshold: 0.02,
             ratio: 0.0005,
+            together: 3,
         }
     }
 }
@@ -43,6 +51,8 @@ pub enum GoldenError {
     Different {
         /// Share of the pixels that look different.
         ratio: f32,
+        /// Where most of them are, for those who look at the pictures.
+        around: (u32, u32),
         actual: PathBuf,
         difference: PathBuf,
     },
@@ -66,11 +76,12 @@ impl fmt::Display for GoldenError {
             }
             Self::Different {
                 ratio,
+                around,
                 actual,
                 difference,
             } => write!(
                 formatter,
-                "{:.3} % of the pixels differ; compare {} and {}",
+                "{:.3} % of the pixels differ, most of them around {around:?}; compare {} and {}",
                 ratio * 100.0,
                 actual.display(),
                 difference.display()
@@ -131,11 +142,12 @@ impl Golden {
             });
         }
         let comparison = Comparison::between(&expected, actual, tolerance.threshold);
-        if comparison.ratio <= tolerance.ratio {
+        if comparison.is_within(tolerance) {
             return Ok(());
         }
         Err(GoldenError::Different {
-            ratio: comparison.ratio,
+            ratio: comparison.ratio(),
+            around: comparison.crowd.around,
             actual: self.write_output(name, "actual", actual)?,
             difference: self.write_output(name, "diff", &comparison.picture)?,
         })
@@ -152,8 +164,8 @@ impl Golden {
             && image::open(reference).is_ok_and(|expected| {
                 let expected = expected.into_rgba8();
                 expected.dimensions() == actual.dimensions()
-                    && Comparison::between(&expected, actual, tolerance.threshold / 4.0).ratio
-                        <= 0.0
+                    && Comparison::between(&expected, actual, tolerance.threshold / 4.0).different
+                        == 0
             });
         if !is_current {
             make_room(reference)?;
@@ -192,82 +204,6 @@ pub fn assert_golden(name: &str, actual: &RgbaImage) {
     if let Err(error) = verdict {
         panic!("{name}: {error}");
     }
-}
-
-struct Comparison {
-    ratio: f32,
-    /// The reference in pale gray, with what changed in red.
-    picture: RgbaImage,
-}
-
-impl Comparison {
-    fn between(expected: &RgbaImage, actual: &RgbaImage, threshold: f32) -> Self {
-        let mut different = 0_u32;
-        let mut picture = expected.clone();
-        for (pixel, other) in picture.pixels_mut().zip(actual.pixels()) {
-            if distance(pixel.0, other.0) > threshold {
-                different += 1;
-                pixel.0 = [220, 30, 50, 255];
-            } else {
-                let [r, g, b, a] = pixel.0.map(u32::from);
-                let gray = (r * 3 + g * 6 + b) / 10 * a / 255 + (255 - a);
-                pixel.0 = [200 + (gray * 45 / 255) as u8; 4];
-                pixel.0[3] = u8::MAX;
-            }
-        }
-        let pixels = (expected.width() * expected.height()).max(1);
-        Self {
-            ratio: different as f32 / pixels as f32,
-            picture,
-        }
-    }
-}
-
-/// Distance between two straight RGBA colours in `OKLab`, on whichever of black and white shows
-/// them the most different: alpha alone is not something one sees.
-fn distance(left: [u8; 4], right: [u8; 4]) -> f32 {
-    if left == right {
-        return 0.0;
-    }
-    let on = |ground: f32| {
-        let (left, right) = (oklab(over(left, ground)), oklab(over(right, ground)));
-        let squares = [0, 1, 2].map(|axis| (left[axis] - right[axis]).powi(2));
-        squares.iter().sum::<f32>().sqrt()
-    };
-    on(0.0).max(on(1.0))
-}
-
-fn over([red, green, blue, alpha]: [u8; 4], ground: f32) -> [f32; 3] {
-    let alpha = f32::from(alpha) / 255.0;
-    [red, green, blue].map(|channel| f32::from(channel) / 255.0 * alpha + ground * (1.0 - alpha))
-}
-
-fn oklab(encoded: [f32; 3]) -> [f32; 3] {
-    let light = encoded.map(|channel| {
-        if channel <= 0.04045 {
-            channel / 12.92
-        } else {
-            ((channel + 0.055) / 1.055).powf(2.4)
-        }
-    });
-    let cones = [
-        mix([0.412_221_46, 0.536_332_55, 0.051_445_995], light).cbrt(),
-        mix([0.211_903_5, 0.680_699_5, 0.107_396_96], light).cbrt(),
-        mix([0.088_302_46, 0.281_718_85, 0.629_978_7], light).cbrt(),
-    ];
-    [
-        mix([0.210_454_26, 0.793_617_8, -0.004_072_047], cones),
-        mix([1.977_998_5, -2.428_592_2, 0.450_593_7], cones),
-        mix([0.025_904_037, 0.782_771_77, -0.808_675_77], cones),
-    ]
-}
-
-fn mix(shares: [f32; 3], of: [f32; 3]) -> f32 {
-    shares
-        .iter()
-        .zip(of)
-        .map(|(share, part)| share * part)
-        .sum()
 }
 
 #[cfg(test)]
@@ -363,6 +299,70 @@ mod tests {
         }
     }
 
+    /// As large as a window.
+    fn screen() -> RgbaImage {
+        RgbaImage::from_pixel(1280, 800, Rgba([244, 245, 250, 255]))
+    }
+
+    fn paint(picture: &mut RgbaImage, spots: impl IntoIterator<Item = (u32, u32)>) {
+        for (x, y) in spots {
+            picture.put_pixel(x, y, Rgba([22, 23, 43, 255]));
+        }
+    }
+
+    #[test]
+    fn a_word_missing_from_a_large_picture_is_seen() {
+        let sandbox = Sandbox::new();
+        let mut with_word = screen();
+        // The strokes of a short word: fewer pixels than the share a whole window may lose.
+        let strokes = (0..40).step_by(4);
+        paint(
+            &mut with_word,
+            strokes.flat_map(|x| (0..10).map(move |y| (600 + x, 303 + y))),
+        );
+        accept(&sandbox, &with_word);
+        match verdict(&sandbox, &screen()) {
+            Err(GoldenError::Different { around, .. }) => {
+                assert!((590..640).contains(&around.0), "{around:?}");
+                assert!((290..313).contains(&around.1), "{around:?}");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_full_stop_missing_from_a_large_picture_is_seen() {
+        let sandbox = Sandbox::new();
+        let mut with_stop = screen();
+        paint(&mut with_stop, [(79, 564), (80, 564), (79, 565), (80, 565)]);
+        accept(&sandbox, &with_stop);
+        assert!(matches!(
+            verdict(&sandbox, &screen()),
+            Err(GoldenError::Different { .. })
+        ));
+    }
+
+    #[test]
+    fn a_thin_line_missing_from_a_large_picture_is_seen() {
+        let sandbox = Sandbox::new();
+        let mut with_line = screen();
+        paint(&mut with_line, (100..300).map(|x| (x, 799)));
+        accept(&sandbox, &with_line);
+        assert!(matches!(
+            verdict(&sandbox, &screen()),
+            Err(GoldenError::Different { .. })
+        ));
+    }
+
+    #[test]
+    fn stray_pixels_far_from_one_another_are_tolerated() {
+        let sandbox = Sandbox::new();
+        accept(&sandbox, &screen());
+        let mut dusty = screen();
+        paint(&mut dusty, (0..100).map(|dust| (dust * 12, dust * 8)));
+        assert!(verdict(&sandbox, &dusty).is_ok());
+    }
+
     #[test]
     fn a_picture_of_another_size_is_refused() {
         let sandbox = Sandbox::new();
@@ -372,11 +372,5 @@ mod tests {
             verdict(&sandbox, &larger),
             Err(GoldenError::Size { .. })
         ));
-    }
-
-    #[test]
-    fn the_hidden_colour_of_transparent_pixels_does_not_count() {
-        assert!(distance([255, 0, 0, 0], [0, 0, 255, 0]) < 1e-6);
-        assert!(distance([255, 0, 0, 0], [255, 0, 0, 255]) > 0.2);
     }
 }
