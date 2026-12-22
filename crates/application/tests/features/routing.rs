@@ -1,5 +1,10 @@
 //! Where links go: rules, and addresses given by other applications.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 use super::tabs::add_space;
 use solstice_application::effect::WindowRequest;
 use solstice_application::features::routing::RoutingCommand;

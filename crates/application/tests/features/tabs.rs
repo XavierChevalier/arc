@@ -1,5 +1,11 @@
 //! Opening tabs and choosing which one is on screen.
 
+#![expect(
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 mod aging;
 mod arranging;
 mod closing;

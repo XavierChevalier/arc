@@ -1,5 +1,10 @@
 //! Opening, closing and leaving windows.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 mod dismissing;
 
 use solstice_application::effect::WindowRequest;

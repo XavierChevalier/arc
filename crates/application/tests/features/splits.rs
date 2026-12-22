@@ -1,5 +1,10 @@
 //! Tabs side by side.
 
+#![expect(
+    clippy::expect_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 use proptest::prelude::*;
 use solstice_application::Event;
 use solstice_application::event::WindowEvent;

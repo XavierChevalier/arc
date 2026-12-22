@@ -1,5 +1,10 @@
 //! Pages that float over a tab, and pages with a window of their own.
 
+#![expect(
+    clippy::expect_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 use solstice_application::Effect;
 use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::preview::PreviewCommand;

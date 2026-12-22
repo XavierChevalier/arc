@@ -44,7 +44,7 @@ pub(crate) fn open_from(
     }
     // Only the engine shows the source of a page, on demand; a page cannot ask for it.
     let is_source = url.strip_prefix(SOURCE) == Some(address.as_str());
-    let from = Some(address.as_str()).filter(|_| !is_source);
+    let from = (!is_source).then_some(address.as_str());
     if !admit(ctx, url, from, Some(opener)) {
         return None;
     }

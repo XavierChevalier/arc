@@ -1,5 +1,11 @@
 //! What happens inside a page, and what the browser remembers of it.
 
+#![expect(
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 mod commands;
 mod facts;
 mod history;

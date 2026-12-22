@@ -1,5 +1,10 @@
 //! Finding words in a page.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 use solstice_application::Effect;
 use solstice_application::features::find::FindCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};

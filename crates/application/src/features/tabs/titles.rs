@@ -8,6 +8,7 @@ use crate::state::State;
 use solstice_domain::ids::TabId;
 use solstice_domain::settings::Settings;
 use solstice_domain::titles::tidy_title;
+use solstice_domain::workspace::Workspace;
 
 /// The title of a page as a row shows it. Empty as long as the page has none.
 pub(crate) fn row_title(settings: &Settings, title: &str, url: &str) -> String {
@@ -48,7 +49,7 @@ pub(crate) fn name_internal_pages(ctx: &mut Context<'_>) {
     let shown: Vec<_> = workspaces
         .into_iter()
         .flatten()
-        .flat_map(|workspace| workspace.tabs())
+        .flat_map(Workspace::tabs)
         .filter_map(|tab| Some((tab.id, InternalPage::parse(&tab.url)?)))
         .collect();
     for (tab, page) in shown {
