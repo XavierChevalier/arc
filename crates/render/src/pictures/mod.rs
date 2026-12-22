@@ -43,7 +43,13 @@ pub struct Pictures {
     maker: Rc<Maker>,
     queue: wgpu::Queue,
     entries: HashMap<TextureId, Entry>,
+    /// Bytes written since the last time the graphics card was asked to take them.
+    waiting: u64,
 }
+
+/// More than this and the graphics card takes what was written without waiting for a frame, which
+/// may never come. It copies a page while the frame that shows it is prepared.
+const LOAD: u64 = 1 << 20;
 
 impl Pictures {
     pub(crate) fn new(maker: Rc<Maker>, queue: wgpu::Queue) -> Self {
@@ -51,6 +57,7 @@ impl Pictures {
             maker,
             queue,
             entries: HashMap::new(),
+            waiting: 0,
         }
     }
 
@@ -80,6 +87,10 @@ impl Pictures {
                 self.entries.insert(id, Entry::new(&self.maker, texture));
             }
             self.upload(id, pixels, pixels.whole());
+        }
+        if self.waiting >= LOAD {
+            self.waiting = 0;
+            self.queue.submit([]);
         }
         Ok(())
     }
@@ -165,6 +176,7 @@ impl Pictures {
             extent([area.width, area.height]),
         );
         entry.levels.mark_stale();
+        self.waiting += u64::from(area.width) * u64::from(area.height) * 4;
     }
 }
 
