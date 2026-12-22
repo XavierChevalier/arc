@@ -68,7 +68,8 @@ fn ended(ctx: &mut Context<'_>, index: usize, status: DownloadStatus) {
     match status {
         DownloadStatus::Completed => messages::finished(ctx, &download),
         DownloadStatus::Interrupted => messages::failed(ctx, &download),
-        DownloadStatus::InProgress | DownloadStatus::Paused | DownloadStatus::Cancelled => {}
+        DownloadStatus::Cancelled => messages::cancelled(ctx, &download),
+        DownloadStatus::InProgress | DownloadStatus::Paused => {}
     }
 }
 

@@ -44,6 +44,15 @@ pub(super) fn failed(ctx: &mut Context<'_>, download: &Download) {
     notify(ctx, download, &Text::DownloadFailed);
 }
 
+/// Whoever cancels a file knows it: its start is no longer worth reading, and nothing replaces it.
+pub(super) fn cancelled(ctx: &mut Context<'_>, download: &Download) {
+    for window in ctx.state.windows.values_mut() {
+        window
+            .toasts
+            .retain(|toast| subject(&toast.message) != Some(&download.file_name));
+    }
+}
+
 /// Speaks in the window used last among those that share the privacy of the file.
 fn say(ctx: &mut Context<'_>, download: DownloadId, message: Message, offer: (Offer, Command)) {
     let private = ctx.state.transfers.is_private(download);

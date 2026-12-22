@@ -84,6 +84,19 @@ fn the_user_controls_a_transfer() {
 }
 
 #[test]
+fn a_cancelled_file_is_no_longer_announced() {
+    let (mut browser, _) = receiving();
+    let announced = |browser: &Browser| {
+        let mut windows = browser.state().windows.values();
+        windows.any(|window| !window.toasts.is_empty())
+    };
+    assert!(announced(&browser), "the start is told");
+    browser.send(DownloadCommand::Cancel(FILE));
+    progress(&mut browser, FILE, 100, TransferState::Cancelled);
+    assert!(!announced(&browser));
+}
+
+#[test]
 fn starting_again_replaces_the_failed_attempt() {
     let (mut browser, tab) = receiving();
     progress(&mut browser, FILE, 300, TransferState::Interrupted);
