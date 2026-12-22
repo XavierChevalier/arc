@@ -71,11 +71,6 @@ pub struct Backdrop {
 }
 
 impl Backdrop {
-    /// `None` when there is no colour at all.
-    pub fn of(colors: impl IntoIterator<Item = Rgb>) -> Option<Self> {
-        colors.into_iter().map(Self::from).reduce(Self::and)
-    }
-
     #[must_use]
     pub fn and(self, other: Self) -> Self {
         Self {

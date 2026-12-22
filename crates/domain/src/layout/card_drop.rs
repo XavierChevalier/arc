@@ -86,7 +86,7 @@ mod tests {
     use crate::layout::even_ratios;
     use crate::layout::panes::split_card;
 
-    const CARD: Rect = Rect::new(100.0, 0.0, 1000.0, 500.0);
+    const CARD: Rect = Rect::new(100.0, 40.0, 1000.0, 500.0);
 
     fn panes(count: usize) -> Vec<Pane> {
         split_card(CARD, SplitAxis::Row, &even_ratios(count)).0
@@ -98,30 +98,30 @@ mod tests {
 
     #[test]
     fn each_edge_of_a_single_page_accepts_a_pane() {
-        assert_eq!(side_at(110.0, 250.0), Some(SplitSide::Left));
-        assert_eq!(side_at(1090.0, 250.0), Some(SplitSide::Right));
-        assert_eq!(side_at(600.0, 5.0), Some(SplitSide::Top));
-        assert_eq!(side_at(600.0, 495.0), Some(SplitSide::Bottom));
+        assert_eq!(side_at(110.0, 290.0), Some(SplitSide::Left));
+        assert_eq!(side_at(1090.0, 290.0), Some(SplitSide::Right));
+        assert_eq!(side_at(600.0, 45.0), Some(SplitSide::Top));
+        assert_eq!(side_at(600.0, 535.0), Some(SplitSide::Bottom));
     }
 
     #[test]
     fn the_centre_and_the_outside_accept_none() {
-        assert_eq!(side_at(600.0, 250.0), None);
-        assert_eq!(side_at(50.0, 250.0), None);
+        assert_eq!(side_at(600.0, 290.0), None);
+        assert_eq!(side_at(50.0, 290.0), None);
     }
 
     #[test]
     fn a_corner_belongs_to_the_nearest_edge_in_proportion() {
-        assert_eq!(side_at(120.0, 100.0), Some(SplitSide::Left));
-        assert_eq!(side_at(300.0, 10.0), Some(SplitSide::Top));
+        assert_eq!(side_at(120.0, 140.0), Some(SplitSide::Left));
+        assert_eq!(side_at(300.0, 50.0), Some(SplitSide::Top));
     }
 
     #[test]
     fn a_split_only_grows_along_its_axis() {
-        let drop = card_drop(&panes(2), Some(SplitAxis::Row), Point::new(620.0, 2.0));
+        let drop = card_drop(&panes(2), Some(SplitAxis::Row), Point::new(620.0, 42.0));
         let drop = drop.unwrap();
         assert_eq!((drop.pane, drop.side), (1, SplitSide::Left));
-        let above_the_centre = Point::new(850.0, 2.0);
+        let above_the_centre = Point::new(850.0, 42.0);
         assert_eq!(
             card_drop(&panes(2), Some(SplitAxis::Row), above_the_centre),
             None
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn a_full_split_accepts_nothing() {
-        let edge = Point::new(101.0, 250.0);
+        let edge = Point::new(101.0, 290.0);
         assert!(card_drop(&panes(MAX_PANES - 1), Some(SplitAxis::Row), edge).is_some());
         assert_eq!(
             card_drop(&panes(MAX_PANES), Some(SplitAxis::Row), edge),
@@ -140,7 +140,14 @@ mod tests {
 
     #[test]
     fn the_preview_is_the_half_the_pane_would_take() {
-        let drop = card_drop(&panes(1), None, Point::new(1090.0, 250.0)).unwrap();
-        assert_eq!(drop.preview, Rect::new(604.0, 0.0, 496.0, 500.0));
+        for (x, y, preview) in [
+            (110.0, 290.0, Rect::new(100.0, 40.0, 496.0, 500.0)),
+            (1090.0, 290.0, Rect::new(604.0, 40.0, 496.0, 500.0)),
+            (600.0, 45.0, Rect::new(100.0, 40.0, 1000.0, 246.0)),
+            (600.0, 535.0, Rect::new(100.0, 294.0, 1000.0, 246.0)),
+        ] {
+            let drop = card_drop(&panes(1), None, Point::new(x, y)).unwrap();
+            assert_eq!(drop.preview, preview);
+        }
     }
 }

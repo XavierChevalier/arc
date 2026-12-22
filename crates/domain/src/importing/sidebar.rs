@@ -151,3 +151,17 @@ fn objects<'a>(value: &'a Value, field: &str) -> impl Iterator<Item = &'a Value>
 fn text<'a>(value: &'a Value, field: &str) -> &'a str {
     value.get(field).and_then(Value::as_str).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn an_icon_is_a_single_emoji() {
+        let read = |emoji| icon(&json!({"customInfo": {"iconType": {"emoji_v2": emoji}}}));
+        assert_eq!(read(" 🌻 "), Some("🌻".into()));
+        assert_eq!(read(" "), None);
+        assert_eq!(read(&"sunflower ".repeat(9)), None);
+    }
+}

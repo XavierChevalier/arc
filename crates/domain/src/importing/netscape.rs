@@ -189,3 +189,19 @@ fn write_folder(html: &mut String, name: &str, children: &[ImportedNode], depth:
     write_nodes(html, children, depth + 1);
     let _ = writeln!(html, "{indent}</DL><p>");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_list_belongs_to_the_heading_before_it_even_when_it_is_not_closed() {
+        let file = "<!DOCTYPE NETSCAPE-Bookmark-file-1><DL>\
+            <DT><H3>Garden<DL><DT><A HREF=\"https://example.com/\">Roses</A></DL></DL>";
+        let ImportedData { bookmarks, .. } = parse(file).unwrap();
+        let [ImportedNode::Folder { name, children }] = bookmarks.as_slice() else {
+            panic!("not a folder: {bookmarks:?}");
+        };
+        assert_eq!((name.as_str(), children.len()), ("Garden", 1));
+    }
+}

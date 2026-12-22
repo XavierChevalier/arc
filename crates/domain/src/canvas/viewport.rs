@@ -137,6 +137,22 @@ mod tests {
     }
 
     #[test]
+    fn tall_content_fits_in_the_view_too() {
+        let content = Rect::new(0.0, -2_000.0, 500.0, 4_000.0);
+        let shown = Viewport::showing(content, VIEW).rect_to_screen(content);
+        assert!(shown.y >= 0.0 && shown.bottom() <= VIEW.height);
+    }
+
+    #[test]
+    fn less_of_the_board_can_be_seen_from_closer() {
+        let viewport = Viewport {
+            origin: Point::new(30.0, 40.0),
+            zoom: 2.0,
+        };
+        assert_eq!(viewport.visible(VIEW), Rect::new(30.0, 40.0, 400.0, 300.0));
+    }
+
+    #[test]
     fn an_empty_board_is_shown_at_its_natural_size() {
         let nothing = Viewport::showing(Rect::default(), Size::default());
         assert!(nothing.zoom.is_finite() && nothing.origin.x.is_finite());

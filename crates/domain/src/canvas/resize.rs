@@ -141,6 +141,13 @@ mod tests {
     }
 
     #[test]
+    fn a_flat_shape_has_no_proportions_to_keep() {
+        let flat = Rect::new(0.0, 10.0, 100.0, 0.0);
+        let dragged = Handle::BottomRight.drag(flat, Point::new(50.0, 20.0), true);
+        assert_eq!(dragged, Rect::new(0.0, 10.0, 150.0, 20.0));
+    }
+
+    #[test]
     fn dragging_through_the_opposite_side_stops_at_the_smallest_size() {
         let dragged = Handle::Left.drag(FRAME, Point::new(500.0, 0.0), false);
         assert_eq!(dragged, Rect::new(102.0, 10.0, 8.0, 50.0));

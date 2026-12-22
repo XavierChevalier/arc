@@ -194,7 +194,13 @@ mod tests {
         check(
             "https://www.nytimes.com/2026",
             &["The New York Times", "New York Times", "NYTimes.com"],
-            &["New York", "Times", "The New Yorker"],
+            &[
+                "New York",
+                "Times",
+                "The New Yorker",
+                "The city of the New York of the Times",
+                "The of the of the of the of the New York Times",
+            ],
         );
         check(
             "https://lemonde.fr",

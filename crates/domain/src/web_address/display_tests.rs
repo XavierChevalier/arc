@@ -10,6 +10,7 @@ fn the_scheme_and_a_lone_slash_are_left_out() {
         ("https://www.example.com/a?b=c#d", "www.example.com/a?b=c#d"),
         ("https://example.com/?q=1", "example.com/?q=1"),
         ("https://EXAMPLE.com", "example.com"),
+        ("https://xn--mnchen-3ya.de/", "münchen.de"),
         ("http://localhost:3000/x", "localhost:3000/x"),
         ("about:blank", "about:blank"),
         ("file:///home/ada/notes%C3%A9.html", "/home/ada/notesé.html"),

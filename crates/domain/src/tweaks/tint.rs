@@ -8,51 +8,41 @@
 use crate::theme::Rgb;
 
 const WHITE: Rgb = Rgb::hex(0xff_ff_ff);
-/// The palest grey text that reads comfortably on white (7:1).
-const REFERENCE_TEXT: Rgb = Rgb::hex(0x59_59_59);
-/// What it must keep once tinted: the limit for body text in WCAG 2.
-const MIN_CONTRAST: f32 = 4.5;
 /// Perceived lightness given to darker tints. Multiplying by a dark colour is switching the
 /// light off: only its hue is wanted.
 const MIN_LIGHTNESS: f32 = 0.8;
 /// Share of white added to every tint. Links, buttons and pictures have colours of their own,
-/// which would drown in a pure tint.
-const LEAST_DILUTION: f32 = 0.4;
-const DILUTION_STEP: f32 = 0.02;
+/// which would drown in a pure tint; and with this much, text that was readable still is.
+const DILUTION: f32 = 0.4;
 
-/// The colour of the multiplying layer: the strongest version of `tint` on which text that was
-/// readable still is. `None` when the tint is too pale to show.
+/// The colour of the multiplying layer. `None` when the tint is too pale to show.
 pub(super) fn wash(tint: Rgb) -> Option<Rgb> {
     let light = if tint.lightness() < MIN_LIGHTNESS {
         tint.with_lightness(MIN_LIGHTNESS)
     } else {
         tint
     };
-    let steps = ((1.0 - LEAST_DILUTION) / DILUTION_STEP).ceil() as u16;
-    (0..=steps)
-        .map(|step| light.mix(WHITE, LEAST_DILUTION + f32::from(step) * DILUTION_STEP))
-        .find(|wash| keeps_text_readable(*wash))
-        .filter(|wash| *wash != WHITE)
-}
-
-fn keeps_text_readable(wash: Rgb) -> bool {
-    multiply(WHITE, wash).contrast(multiply(REFERENCE_TEXT, wash)) >= MIN_CONTRAST
-}
-
-/// What `mix-blend-mode: multiply` computes for an opaque layer.
-fn multiply(under: Rgb, over: Rgb) -> Rgb {
-    let channel = |a: u8, b: u8| ((u16::from(a) * u16::from(b) + 127) / 255) as u8;
-    Rgb::new(
-        channel(under.r, over.r),
-        channel(under.g, over.g),
-        channel(under.b, over.b),
-    )
+    let wash = light.mix(WHITE, DILUTION);
+    (wash != WHITE).then_some(wash)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    /// The limit for body text in WCAG 2.
+    const MIN_CONTRAST: f32 = 4.5;
+
+    /// What `mix-blend-mode: multiply` computes for an opaque layer.
+    fn multiply(under: Rgb, over: Rgb) -> Rgb {
+        let channel = |a: u8, b: u8| ((u16::from(a) * u16::from(b) + 127) / 255) as u8;
+        Rgb::new(
+            channel(under.r, over.r),
+            channel(under.g, over.g),
+            channel(under.b, over.b),
+        )
+    }
 
     #[test]
     fn a_light_tint_is_visible() {
@@ -74,6 +64,7 @@ mod tests {
     }
 
     proptest! {
+        /// The palest grey that reads comfortably on white (7:1) and all the darker ones.
         #[test]
         fn readable_text_stays_readable_under_any_tint(
             (r, g, b) in any::<(u8, u8, u8)>(),

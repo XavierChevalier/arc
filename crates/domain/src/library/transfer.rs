@@ -159,6 +159,17 @@ mod tests {
     }
 
     #[test]
+    fn a_talkative_engine_neither_changes_the_speed_nor_fills_the_memory() {
+        let mut meter = TransferMeter::default();
+        for tick in 0..=10_000 {
+            meter.record(at(tick), tick as u64 * 1_000);
+        }
+        let speed = meter.speed(at(10_000)).unwrap();
+        assert!((speed - 1_000_000.0).abs() < 1.0, "{speed}");
+        assert!(meter.samples.len() as i64 <= WINDOW / SAMPLE_SPACING + 2);
+    }
+
+    #[test]
     fn nothing_is_announced_before_there_is_something_to_measure() {
         let mut meter = TransferMeter::default();
         assert_eq!(meter.speed(at(0)), None);

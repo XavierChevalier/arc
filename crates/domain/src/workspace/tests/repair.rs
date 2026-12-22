@@ -104,6 +104,20 @@ fn a_space_whose_profile_is_lost_gets_it_back_under_the_same_id() {
 }
 
 #[test]
+fn a_theme_that_cannot_be_painted_is_replaced() {
+    let mut data = file(&json!([]), &json!([]), &[]);
+    data["spaces"][0]["theme"]["colors"] = json!([]);
+    data["spaces"][0]["theme"]["angle"] = json!(90.0);
+    let workspace = load(&data);
+    let theme = &workspace.spaces()[0].theme;
+    assert_eq!(theme.colors, SpaceTheme::default().colors);
+    assert!(
+        (theme.angle - 90.0).abs() < f32::EPSILON,
+        "what is fine stays"
+    );
+}
+
+#[test]
 fn a_space_created_by_a_repair_uses_a_surviving_profile() {
     let mut data = file(&json!([]), &json!([]), &[]);
     data["spaces"] = json!([]);

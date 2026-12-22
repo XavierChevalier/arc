@@ -121,6 +121,15 @@ mod tests {
     }
 
     #[test]
+    fn a_huge_page_can_be_cut_in_the_middle_of_a_letter() {
+        let link = r#"<link rel="alternate" type="application/rss+xml" href="/rss">"#;
+        for shift in ["", "a"] {
+            let html = format!("{link}{shift}{}", "é".repeat(MAX_HEAD_BYTES));
+            assert_eq!(found(&html), [pair("", "https://example.com/rss")]);
+        }
+    }
+
+    #[test]
     fn a_feed_is_listed_once_and_only_if_it_is_on_the_web() {
         let link = |href| format!("<link rel=alternate type=application/rss+xml href='{href}'>");
         let html = [

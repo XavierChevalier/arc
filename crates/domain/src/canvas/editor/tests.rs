@@ -1,3 +1,5 @@
+mod history;
+
 use super::*;
 use crate::canvas::hit::samples::{board, filled, shape};
 use crate::canvas::{Order, ShapeKind, Style};
@@ -158,62 +160,6 @@ fn a_style_only_reaches_the_shapes_that_have_it() {
 }
 
 #[test]
-fn the_background_can_be_taken_back_too() {
-    let mut editor = editor([1]);
-    let before = editor.board().background;
-    editor.apply(Edit::Background(ROSE), NOW);
-    assert_eq!(editor.board().background, ROSE);
-    editor.undo(NOW);
-    assert_eq!(editor.board().background, before);
-}
-
-#[test]
-fn a_whole_drag_is_taken_back_at_once() {
-    let mut editor = editor([1]);
-    let start = bounds(&editor, 1);
-    editor.begin_group();
-    for _ in 0..30 {
-        editor.apply(move_by(1, 1.0, 2.0), NOW);
-    }
-    editor.end_group();
-    editor.undo(NOW);
-    assert_eq!(bounds(&editor, 1), start);
-    assert!(!editor.can_undo());
-    editor.redo(NOW);
-    assert_eq!(bounds(&editor, 1), start.translated(Point::new(30.0, 60.0)));
-}
-
-#[test]
-fn drawing_then_moving_in_one_gesture_is_one_step() {
-    let mut editor = editor([]);
-    editor.begin_group();
-    let id = editor.apply(Edit::Add(vec![square(0)]), NOW)[0];
-    editor.apply(move_by(id, 5.0, 5.0), NOW);
-    editor.undo(NOW);
-    assert!(editor.board().shapes.is_empty());
-}
-
-#[test]
-fn a_drag_that_ends_where_it_began_leaves_no_trace() {
-    let mut editor = editor([1]);
-    editor.begin_group();
-    editor.apply(move_by(1, 8.0, 0.0), NOW);
-    editor.apply(move_by(1, -8.0, 0.0), NOW);
-    editor.end_group();
-    assert!(!editor.can_undo());
-}
-
-#[test]
-fn a_new_edit_forgets_what_was_undone() {
-    let mut editor = editor([1]);
-    editor.apply(move_by(1, 5.0, 0.0), NOW);
-    editor.undo(NOW);
-    assert!(editor.can_redo());
-    editor.apply(move_by(1, 0.0, 5.0), NOW);
-    assert_eq!(editor.redo(NOW), None);
-}
-
-#[test]
 fn an_impossible_position_is_ignored() {
     let mut editor = editor([1]);
     let before = editor.board().clone();
@@ -261,21 +207,6 @@ enum Gesture {
 }
 
 #[test]
-fn an_interrupted_gesture_leaves_no_trace() {
-    let mut editor = editor([1, 2]);
-    editor.apply(move_by(1, 5.0, 0.0), NOW);
-    let before = editor.board().shapes.clone();
-    editor.begin_group();
-    editor.apply(move_by(1, 10.0, 0.0), NOW);
-    editor.apply(Edit::Delete(vec![2]), NOW);
-    editor.abandon_group();
-    assert_eq!(editor.board().shapes, before);
-    assert!(!editor.can_redo());
-    editor.undo(NOW);
-    assert_eq!(bounds(&editor, 1), square(1).bounds);
-}
-
-#[test]
 fn a_text_gets_room_without_changing_its_letters() {
     let text = ShapeKind::Text {
         text: "Lisbon".into(),
@@ -291,6 +222,29 @@ fn a_text_gets_room_without_changing_its_letters() {
     assert_eq!(bounds(&editor, 1), Rect::new(5.0, 5.0, 80.0, 30.0));
     assert_eq!(editor.board().shapes[0].kind, text);
     assert_eq!(bounds(&editor, 2), square(2).bounds, "only for texts");
+}
+
+#[test]
+fn the_words_of_a_text_and_their_size_can_be_changed() {
+    let text = |words: &str, font_size| ShapeKind::Text {
+        text: words.into(),
+        font_size,
+    };
+    let lisbon = shape(1, text("Lisbon", 12.0), Rect::new(5.0, 5.0, 10.0, 10.0));
+    let mut editor = BoardEditor::new(board(vec![lisbon, square(2)]));
+    for id in [1, 2] {
+        let text = "Porto".to_owned();
+        editor.apply(Edit::Write { id, text }, NOW);
+    }
+    let resize = |size| Edit::Restyle {
+        ids: vec![1, 2],
+        style: Style::FontSize(size),
+    };
+    editor.apply(resize(20.0), NOW);
+    assert_eq!(editor.board().shapes[0].kind, text("Porto", 20.0));
+    assert_eq!(editor.board().shapes[1], square(2), "only for texts");
+    editor.apply(resize(0.0), NOW);
+    assert_eq!(editor.board().shapes[0].kind, text("Porto", 1.0));
 }
 
 #[test]
@@ -311,18 +265,8 @@ fn images_that_can_come_back_are_still_needed() {
         editor.assets(),
         BTreeSet::from(["deleted", "kept", "undone"])
     );
-    let reopened = BoardEditor::new(editor.into_board());
+    let reopened = BoardEditor::new(editor.board().clone());
     assert_eq!(reopened.assets(), BTreeSet::from(["kept"]));
-}
-
-#[test]
-fn renaming_keeps_the_history() {
-    let mut editor = editor([1]);
-    editor.apply(move_by(1, 5.0, 0.0), Timestamp(0));
-    editor.rename("Garden", NOW);
-    assert_eq!(editor.board().name, "Garden");
-    assert_eq!(editor.board().updated_at, NOW);
-    assert!(editor.can_undo());
 }
 
 proptest! {

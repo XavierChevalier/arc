@@ -36,7 +36,6 @@ pub(super) enum Arrangement {
     Resize(Index, usize, f32),
     SetRatios(Index, Vec<f32>),
     MovePane(Index, usize),
-    SwapPanes(Index, Index),
     Collapse(Index, bool),
     Navigate(Index),
     ResetHome(Index),
@@ -105,7 +104,6 @@ fn arrangement() -> impl Strategy<Value = Arrangement> {
         1 => (index(), prop::collection::vec(0.0..1.0_f32, MAX_PANES))
             .prop_map(|(split, ratios)| A::SetRatios(split, ratios)),
         1 => (index(), 0..5_usize).prop_map(|(tab, at)| A::MovePane(tab, at)),
-        1 => (index(), index()).prop_map(|(a, b)| A::SwapPanes(a, b)),
         1 => (index(), any::<bool>()).prop_map(|(folder, on)| A::Collapse(folder, on)),
         1 => index().prop_map(A::Navigate),
         1 => index().prop_map(A::ResetHome),

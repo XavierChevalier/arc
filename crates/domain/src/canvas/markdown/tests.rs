@@ -108,6 +108,11 @@ fn a_fence_that_is_never_closed_goes_to_the_end() {
         text: text.into(),
     };
     assert_eq!(parse("~~~\n```\n# a"), [code("```\n# a")]);
+    assert_eq!(
+        parse("~~~ `\n# a\n~~~").len(),
+        1,
+        "backquotes are for backquotes"
+    );
     assert_eq!(parse("```"), [code("")]);
 }
 
@@ -291,6 +296,11 @@ fn bare_addresses_become_links_without_the_punctuation_around() {
     assert_eq!(
         inlines(&format!("({address})")),
         [text("("), itself(), text(")")]
+    );
+    let disambiguated = "https://a.example/sun_(star)";
+    assert_eq!(
+        inlines(&format!("({disambiguated})")),
+        [text("("), link(disambiguated, disambiguated), text(")")]
     );
     assert_eq!(inlines(&format!("<{address}>")), [itself()]);
     assert_eq!(inlines(&format!("[{address}](b)")), [link("b", address)]);

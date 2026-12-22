@@ -57,6 +57,19 @@ fn reads_rss_1_where_items_follow_the_channel() {
 }
 
 #[test]
+fn the_title_of_a_feed_is_the_one_of_its_channel() {
+    let late = read("<rss><channel><link>/</link><title>News</title></channel></rss>");
+    assert_eq!(late.title, "News");
+    let untitled = read(
+        r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+          <channel><link>https://example.com/</link></channel>
+          <image><title>Logo</title></image>
+        </rdf:RDF>"#,
+    );
+    assert_eq!(untitled.title, "example.com");
+}
+
+#[test]
 fn reads_atom_with_or_without_a_prefix() {
     let atom = r#"<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.org/blog/">
           <title type="text">Notes</title>
@@ -133,6 +146,18 @@ fn a_feed_without_a_title_is_named_after_its_site() {
         (feed.title.as_str(), feed.entries.len()),
         ("example.com", 0)
     );
+}
+
+#[test]
+fn an_endless_title_can_be_cut_in_the_middle_of_a_letter() {
+    for start in ["", "a"] {
+        let title = format!("{start}{}", "é".repeat(20_000));
+        let feed = read(&format!(
+            "<rss><channel><title>{title}</title></channel></rss>"
+        ));
+        assert_eq!(feed.title.chars().count(), 300);
+        assert!(feed.title.ends_with("é…"));
+    }
 }
 
 #[test]

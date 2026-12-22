@@ -97,6 +97,13 @@ fn updating_a_space_changes_what_is_given_only() {
     let space = world.ws.space(world.space).unwrap();
     assert_eq!((space.icon.as_str(), space.profile), ("rocket", work));
     assert_eq!(space.name, "Home");
+    let update = SpaceUpdate {
+        name: Some(" Garden ".into()),
+        ..SpaceUpdate::default()
+    };
+    world.ws.update_space(world.space, update).unwrap();
+    let space = world.ws.space(world.space).unwrap();
+    assert_eq!((space.icon.as_str(), &*space.name), ("rocket", "Garden"));
 }
 
 #[test]

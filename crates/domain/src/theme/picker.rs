@@ -1,7 +1,7 @@
 //! What the theme editor needs: a colour wheel and colours that go well together.
 
 use super::oklab::{max_chroma, normalized_degrees, shortest_turn};
-use super::{MAX_COLORS, Oklab, Oklch, Rgb};
+use super::{Oklab, Oklch, Rgb};
 
 /// A place on a colour wheel of radius 1 centred on the origin, `y` pointing down.
 ///
@@ -63,7 +63,6 @@ pub fn companion(colors: &[Rgb]) -> Option<Rgb> {
         [first, second] => Some(completing(first.into(), second.into())),
         _ => None,
     }
-    .filter(|_| colors.len() < MAX_COLORS)
 }
 
 /// A neighbour on the wheel, towards the warm side as the sky does near the horizon.
@@ -177,6 +176,17 @@ mod tests {
         let joined = companion(&[blue]).unwrap();
         let turn = shortest_turn(Oklch::from(blue).hue, Oklch::from(joined).hue).abs();
         assert!((30.0..60.0).contains(&turn), "{joined} is {turn} away");
+    }
+
+    #[test]
+    fn a_third_colour_goes_on_in_the_direction_of_the_first_two() {
+        let hue = |hex| Oklch::from(Rgb::hex(hex)).hue;
+        for (first, second) in [(0xe0_50_60, 0xe0_90_40), (0xe0_90_40, 0xe0_50_60)] {
+            let third = companion(&[Rgb::hex(first), Rgb::hex(second)]).unwrap();
+            let opened = shortest_turn(hue(first), hue(second));
+            let turn = shortest_turn(hue(second), Oklch::from(third).hue);
+            assert!(opened * turn > 0.0, "{opened} then {turn}");
+        }
     }
 
     proptest! {

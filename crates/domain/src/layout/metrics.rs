@@ -7,7 +7,6 @@ pub const WINDOW_MARGIN: f32 = 8.0;
 /// Space between neighbours: sidebar and card, panes, pebbles.
 pub const GAP: f32 = 8.0;
 pub const CARD_RADIUS: f32 = 12.0;
-pub const CONTROL_RADIUS: f32 = 8.0;
 
 pub const ROW_HEIGHT: f32 = 34.0;
 pub const ROW_RADIUS: f32 = 9.0;
