@@ -14,6 +14,8 @@ pub(crate) struct Names {
     pub(crate) binding: String,
     /// Event that stands for a call to `print()`.
     pub(crate) print: String,
+    /// Marks the element that fills the page. The page sees it.
+    pub(crate) theatre: String,
 }
 
 impl Names {
@@ -23,6 +25,7 @@ impl Names {
             tweaks: name("t"),
             binding: name("b"),
             print: name("p"),
+            theatre: name("v"),
         }
     }
 }

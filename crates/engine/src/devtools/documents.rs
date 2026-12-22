@@ -22,6 +22,9 @@ impl Page {
             .created(session, announcement)
             .cloned();
         if let Some(document) = document.filter(|_| self.role == Role::Content) {
+            if lock(&self.tools.state).site.is_some() {
+                self.tell_site(&document);
+            }
             self.hide_elements(&document);
         }
     }
@@ -66,6 +69,7 @@ impl Page {
                     .report(&sender.unique_id, media, audible);
                 self.report_playback();
             }
+            Signal::Departure { url } => self.departs(url),
             Signal::Names { classes, ids } => self.hide_named(&sender, &classes, &ids),
             Signal::Print {} => self.asks_for_paper(),
             Signal::PrintFrame { html } => self.sends_leaflet(&sender.origin, html),
@@ -101,7 +105,8 @@ impl Page {
             .map(str::to_owned)
     }
 
-    fn report_playback(&self) {
+    fn report_playback(self: &Arc<Self>) {
+        self.arrange_theatre();
         let changes = lock(&self.tools.state).playback.take_changes();
         for change in changes {
             self.report(|tab| match change {

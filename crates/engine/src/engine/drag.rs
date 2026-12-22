@@ -1,19 +1,24 @@
 //! Drag and drop inside a page. Off screen there is no system to carry what is dragged: the
-//! movements of the pointer are fed back to the page as a drag.
+//! movements of the pointer are fed back to the page as a drag. Files that come from another
+//! application follow the same path, already released.
 
 use crate::locks::lock;
 use crate::mapping::input::{flags, mouse};
 use crate::page::Page;
 use cef::sys::cef_drag_operations_mask_t;
-use cef::{DragData, DragOperationsMask, ImplBrowserHost};
-use solstice_application::ports::engine::Modifiers;
+use cef::{
+    CefString, DragData, DragOperationsMask, ImplBrowserHost, ImplDragData, drag_data_create,
+};
+use solstice_application::ports::engine::{Cursor, Modifiers};
 use solstice_domain::geometry::Point;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 /// How long the page may take to answer a movement once the pointer is released.
 const PATIENCE: Duration = Duration::from_secs(2);
 
 pub(crate) struct Drag {
+    source: Source,
     data: DragData,
     allowed: DragOperationsMask,
     /// What the page would do with it at the current place.
@@ -21,6 +26,13 @@ pub(crate) struct Drag {
     /// Movements the page has not answered yet.
     unanswered: u32,
     stage: Stage,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Source {
+    /// The page, which wants to know how it ends.
+    Page,
+    AnotherApplication,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,22 +56,44 @@ enum Ending {
 }
 
 impl Drag {
-    pub(crate) fn new(data: DragData, allowed: DragOperationsMask) -> Self {
-        let (operation, stage) = (nothing(), Stage::Announced);
+    pub(crate) fn of_page(data: DragData, allowed: DragOperationsMask) -> Self {
+        Self::new(Source::Page, data, allowed)
+    }
+
+    fn of_files(paths: &[PathBuf]) -> Option<Self> {
+        let data = drag_data_create()?;
+        for path in paths.iter().filter_map(|path| path.to_str()) {
+            data.add_file(Some(&CefString::from(path)), None);
+        }
+        if data.is_file() == 0 {
+            return None;
+        }
+        // Whatever the page calls what it does with them.
+        let allowed = cef_drag_operations_mask_t::DRAG_OPERATION_EVERY.into();
+        Some(Self::new(Source::AnotherApplication, data, allowed))
+    }
+
+    fn new(source: Source, data: DragData, allowed: DragOperationsMask) -> Self {
         Self {
+            source,
             data,
             allowed,
-            operation,
+            operation: nothing(),
             unanswered: 0,
-            stage,
+            stage: Stage::Announced,
         }
     }
 
-    /// Records what the page would do; tells whether it is anything at all.
-    pub(crate) fn offer(&mut self, operation: DragOperationsMask) -> bool {
+    /// Records what the page would do, and gives the pointer that says it. The pointer stays as it
+    /// is for what another application brings: it was released already.
+    pub(crate) fn offer(&mut self, operation: DragOperationsMask) -> Option<Cursor> {
         self.operation = operation;
         self.unanswered = self.unanswered.saturating_sub(1);
-        operation != nothing()
+        match self.source {
+            Source::AnotherApplication => None,
+            Source::Page if operation == nothing() => Some(Cursor::NotAllowed),
+            Source::Page => Some(Cursor::Grabbing),
+        }
     }
 }
 
@@ -115,6 +149,19 @@ impl Page {
         }
     }
 
+    /// Lets go of files brought by another application.
+    pub(crate) fn drop_files(&self, position: Point, paths: &[PathBuf]) {
+        let Some(drag) = Drag::of_files(paths) else {
+            return;
+        };
+        if lock(&self.drag).is_some() {
+            self.abandon_drag();
+        }
+        lock(&self.visit).touched(Instant::now());
+        *lock(&self.drag) = Some(drag);
+        self.drop_here(position, 0);
+    }
+
     pub(crate) fn abandon_drag(&self) {
         let position = lock(&self.view).pointer;
         if let Some(host) = self.host() {
@@ -162,8 +209,8 @@ impl Page {
 
     fn end_drag(&self, position: Point, operation: DragOperationsMask) {
         let ended = lock(&self.drag).take();
-        drop(ended);
-        if let Some(host) = self.host() {
+        let is_own = ended.is_some_and(|drag| drag.source == Source::Page);
+        if let Some(host) = self.host().filter(|_| is_own) {
             let place = mouse(position, 0);
             host.drag_source_ended_at(place.x, place.y, operation);
             host.drag_source_system_drag_ended();

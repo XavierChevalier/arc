@@ -5,6 +5,9 @@ use serde_json::json;
 use solstice_application::ports::engine::Injection;
 
 const AGENT: &str = include_str!("scripts/agent.js");
+/// Parts of the agent, which it puts together.
+const DEPARTURES: &str = include_str!("scripts/departures.js");
+const THEATRE: &str = include_str!("scripts/theatre.js");
 const PAPER: &str = include_str!("scripts/paper.js");
 const TWEAKS: &str = include_str!("scripts/tweaks.js");
 const TOOLS: &str = include_str!("scripts/tools.js");
@@ -14,7 +17,10 @@ pub(crate) const PRIVACY_SIGNAL: &str = "Object.defineProperty(Navigator.prototy
      'globalPrivacyControl', { get: () => true, configurable: true, enumerable: true });";
 
 pub(crate) fn agent(names: &Names) -> String {
-    call(AGENT, &[&json!(names.binding), &json!(names.print)])
+    let names = [&names.binding, &names.print, &names.theatre].map(|name| json!(name));
+    let [binding, print, theatre] = names;
+    let agent = AGENT.trim_end();
+    format!("{agent}({binding},{print},{theatre},[{DEPARTURES},{THEATRE}]);")
 }
 
 /// Turns `print()` into a signal for the agent.

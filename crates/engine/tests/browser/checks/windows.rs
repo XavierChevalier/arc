@@ -52,7 +52,7 @@ fn each_way_to_follow_a_link_has_its_disposition(session: &mut Session) -> Outco
         (50.0, Button::Middle, none, Disposition::BackgroundTab),
         (50.0, Button::Left, control, Disposition::BackgroundTab),
         (50.0, Button::Left, both, Disposition::NewTab),
-        (50.0, Button::Left, shift, Disposition::NewWindow),
+        (50.0, Button::Left, shift, Disposition::Preview),
         (250.0, Button::Left, none, Disposition::NewTab),
     ];
     for (x, button, modifiers, expected) in cases {
@@ -74,8 +74,9 @@ fn each_way_to_follow_a_link_has_its_disposition(session: &mut Session) -> Outco
 fn a_window_opened_by_a_script_says_if_the_user_wanted_it(session: &mut Session) -> Outcome {
     let html = "<script>onmousemove = () => {
             onmousemove = null; document.title = `got ${open('/advert')}` };</script>
-        <button style='position:fixed;left:0;top:0;width:100px;height:100px'
-        onclick=\"window.open('/wanted', '', 'width=300,height=300')\">b</button>";
+        <style>button { position: fixed; top: 0; width: 100px; height: 100px }</style>
+        <button style='left:0' onclick=\"window.open('/wanted', '', 'width=300,height=300')\">b</button>
+        <button style='left:200px' onclick=\"window.open('/plain')\">c</button>";
     let tab = session.show("/script-window", html)?;
     session.point_at(tab, 300.0, 300.0);
     let (url, _, gesture) = opened(session)?;
@@ -97,6 +98,12 @@ fn a_window_opened_by_a_script_says_if_the_user_wanted_it(session: &mut Session)
     ensure!(
         disposition == Disposition::MiniWindow,
         "a small window is {disposition:?}"
+    );
+    session.click(tab, 250.0, 50.0);
+    let (_, disposition, _) = opened(session)?;
+    ensure!(
+        disposition == Disposition::NewTab,
+        "a window without a size is {disposition:?}"
     );
     Ok(())
 }

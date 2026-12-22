@@ -30,13 +30,16 @@ pub(crate) struct Announcement {
 struct Auxiliary {
     is_default: bool,
     r#type: String,
+    frame_id: String,
 }
 
 /// A document in which our script runs apart from the page.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Document {
     pub(crate) session: Session,
-    id: i64,
+    /// The frame that shows it, which may show others later.
+    pub(crate) frame: String,
+    pub(super) id: i64,
     /// Never reused, unlike `id`: a command meant for this document cannot reach the next one.
     pub(crate) unique_id: String,
     pub(crate) origin: String,
@@ -93,6 +96,7 @@ impl Worlds {
         self.destroyed(session, new.id);
         self.documents.push(Document {
             session: session.clone(),
+            frame: new.aux_data.frame_id,
             id: new.id,
             unique_id: new.unique_id,
             origin: new.origin,

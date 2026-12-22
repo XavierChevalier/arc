@@ -2,6 +2,10 @@
 
 mod app;
 #[cfg(target_os = "macos")]
+mod application;
+#[cfg(target_os = "linux")]
+mod locale;
+#[cfg(target_os = "macos")]
 mod macos;
 pub(crate) mod switches;
 mod turn;
@@ -15,6 +19,8 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+#[cfg(target_os = "macos")]
+pub use application::prepare_application;
 pub(crate) use turn::{Conversation, turn};
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -29,6 +35,11 @@ pub enum StartError {
     Refused(i32),
     #[error("Chromium's library could not be loaded")]
     LibraryNotFound,
+    #[error("the application must be prepared on the main thread")]
+    NotOnMainThread,
+    /// Something created an application object that does not suit Chromium.
+    #[error("another application object was created before ours")]
+    ApplicationTaken,
 }
 
 /// The version of Chromium this program was built with, as people know it: `151.0.7922.109`.
@@ -50,6 +61,8 @@ pub fn run_subprocess_if_needed() -> Option<ExitCode> {
     if !macos::prepare() {
         return Some(ExitCode::FAILURE);
     }
+    #[cfg(target_os = "linux")]
+    locale::write_every_name();
     declare_version();
     let args = Args::new();
     let code = cef::execute_process(Some(args.as_main_args()), None, std::ptr::null_mut());

@@ -3,7 +3,7 @@
 use crate::pictures::Pictures;
 use crate::server::{Response, Server};
 use solstice_application::ports::engine::{
-    EngineEvent, EngineRequest, PageInput, StorageKind, WebEngine,
+    CaptureArea, EngineEvent, EngineRequest, PageInput, StorageKind, WebEngine,
 };
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::{ProfileId, TabId};
@@ -141,6 +141,12 @@ impl Session {
     /// Like [`Self::show`], for a page published by [`Self::prepare`].
     pub(crate) fn show_address(&mut self, url: &str, path: &str) -> Result<TabId, String> {
         let tab = self.open(url);
+        self.on_screen(tab, path)?;
+        Ok(tab)
+    }
+
+    /// Waits for a page published by [`Self::prepare`] to be loaded and on screen.
+    pub(crate) fn on_screen(&mut self, tab: TabId, path: &str) -> Outcome {
         // What the page did meanwhile stays available to the check.
         self.wait("the page to be loaded", |session| {
             let index = session
@@ -156,8 +162,19 @@ impl Session {
                 .iter()
                 .any(|request| request.query == path)
                 .then_some(())
-        })?;
-        Ok(tab)
+        })
+    }
+
+    /// Waits until the page did what it was asked so far, which leaves no trace of its own.
+    pub(crate) fn obeyed(&mut self, tab: TabId) -> Outcome {
+        let area = CaptureArea::Viewport;
+        self.request(EngineRequest::Capture { tab, area });
+        self.wait("the page to obey", |session| {
+            let is_answer = |event: &EngineEvent| matches!(event, EngineEvent::Captured { tab: t, .. } if *t == tab);
+            let index = session.events.iter().position(is_answer)?;
+            session.events.remove(index);
+            Some(())
+        })
     }
 
     /// Opens a page without waiting: it is going to block on a question.

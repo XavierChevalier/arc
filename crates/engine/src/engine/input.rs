@@ -56,8 +56,7 @@ impl Page {
                 self.wheel(position, delta, precise, modifiers);
             }
             PageInput::Key(key) => self.key(&key),
-            // Written with the other additions of the port.
-            PageInput::DropFiles { .. } => {}
+            PageInput::DropFiles { position, paths } => self.drop_files(position, &paths),
             PageInput::Compose { text, cursor } => self.compose(&text, cursor),
             PageInput::Commit { text } => {
                 if let Some(host) = self.host() {

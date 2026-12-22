@@ -10,6 +10,14 @@ pub(crate) fn clean(text: &str, limit: usize) -> String {
         .collect()
 }
 
+/// Like [`clean`], for text that may be written on several lines: they become one.
+pub(crate) fn one_line(text: &str, limit: usize) -> String {
+    clean(
+        &text.split_whitespace().collect::<Vec<_>>().join(" "),
+        limit,
+    )
+}
+
 /// Length of `text[..byte]` in UTF-16 units, the unit Chromium counts in. An offset inside a
 /// character counts up to the start of that character.
 pub(crate) fn utf16_offset(text: &str, byte: usize) -> u32 {
@@ -29,6 +37,12 @@ mod tests {
     #[test]
     fn line_breaks_and_surrounding_blanks_are_removed() {
         assert_eq!(clean("  one\ntwo\u{1b}[0m ", 100), "onetwo[0m");
+    }
+
+    #[test]
+    fn lines_become_words_of_one_line() {
+        assert_eq!(one_line("  one\n\ttwo\u{1b} ", 100), "one two");
+        assert_eq!(one_line("one\ntwo", 5), "one t");
     }
 
     #[test]

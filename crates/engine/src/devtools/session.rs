@@ -2,6 +2,7 @@ use super::inspection::{Inspection, Tools};
 use super::media::Playback;
 use super::protocol::{Command, Event, Incoming, inject, read};
 use super::scripts;
+use super::theatre::Theatre;
 use super::worlds::{Session, Worlds};
 use crate::engine::printing::INTERCEPTED_PRINTING;
 use crate::locks::lock;
@@ -31,6 +32,11 @@ pub(super) struct State {
     waiting: HashMap<i32, Continuation>,
     pub(super) worlds: Worlds,
     pub(super) playback: Playback,
+    pub(super) theatre: Theatre,
+    /// The site the page is kept on.
+    pub(super) site: Option<String>,
+    /// The colour scheme the page was told.
+    pub(super) dark: bool,
     /// Selectors each document is exempted from, by unique identifier of the document.
     pub(super) kept: HashMap<String, Vec<String>>,
     sessions: Vec<Session>,
@@ -55,6 +61,12 @@ struct Installed {
     identifier: Option<String>,
 }
 
+impl State {
+    pub(super) fn sessions(&self) -> impl Iterator<Item = &Session> {
+        self.sessions.iter()
+    }
+}
+
 impl DevTools {
     pub(crate) fn new(worlds: Worlds) -> Self {
         Self {
@@ -65,6 +77,9 @@ impl DevTools {
                 waiting: HashMap::new(),
                 worlds,
                 playback: Playback::default(),
+                theatre: Theatre::default(),
+                site: None,
+                dark: false,
                 kept: HashMap::new(),
                 sessions: Vec::new(),
                 installed: HashMap::new(),
@@ -97,9 +112,17 @@ impl Page {
         let Some(host) = self.host() else { return };
         let mut observer = Observer::new(Arc::clone(self));
         let registration = host.add_dev_tools_message_observer(Some(&mut observer));
-        lock(&self.tools.state).registration = registration;
+        let dark = lock(&self.view).dark;
+        {
+            let mut state = lock(&self.tools.state);
+            state.registration = registration;
+            state.dark = dark;
+        }
         match self.role {
-            Role::Content => self.set_up(&Session::Page),
+            Role::Content => {
+                self.tell_color_scheme();
+                self.set_up(&Session::Page);
+            }
             Role::DevTools => self.set_up_tools(),
             Role::Errand => {}
         }
@@ -107,6 +130,7 @@ impl Page {
 
     /// The page of the developer tools only needs a line to the page it inspects.
     fn set_up_tools(self: &Arc<Self>) {
+        self.tell_color_scheme();
         let binding = &self.shared.names.binding;
         for command in [
             Command::new("Page.enable", json!({})),

@@ -14,6 +14,8 @@ pub(crate) struct View {
     pub(crate) focused: bool,
     pub(crate) zoom: f64,
     pub(crate) muted: bool,
+    /// Whether the page is asked for its dark colours.
+    pub(crate) dark: bool,
     pub(crate) cursor: Cursor,
     /// Area of the open drop-down.
     pub(crate) popup: Option<Rect>,
@@ -35,6 +37,7 @@ impl Default for View {
             focused: false,
             zoom: 1.0,
             muted: false,
+            dark: false,
             cursor: Cursor::Default,
             popup: None,
             composition: None,

@@ -51,6 +51,18 @@ impl Playback {
         self.main().map(|report| report.document.as_str())
     }
 
+    /// The same, if it is a video.
+    pub(crate) fn video_document(&self) -> Option<&str> {
+        self.main()
+            .filter(|report| {
+                report
+                    .media
+                    .as_ref()
+                    .is_some_and(|media| media.video.is_some())
+            })
+            .map(|report| report.document.as_str())
+    }
+
     /// What changed since the last time.
     pub(crate) fn take_changes(&mut self) -> Vec<Change> {
         let summary = Summary {
@@ -61,8 +73,8 @@ impl Playback {
                     playing: media.playing,
                     title: media.title.clone(),
                     artist: media.artist.clone(),
-                    has_video: media.has_video,
-                    aspect_ratio: None,
+                    has_video: media.video.is_some(),
+                    aspect_ratio: media.aspect_ratio(),
                 }),
             audible: self.reports.iter().any(|report| report.audible),
         };
@@ -83,7 +95,7 @@ impl Playback {
                 report
                     .media
                     .as_ref()
-                    .map(|media| (media.playing, media.has_video))
+                    .map(|media| (media.playing, media.video.is_some()))
             })
     }
 }
@@ -97,7 +109,7 @@ mod tests {
             playing,
             title: title.into(),
             artist: String::new(),
-            has_video,
+            video: has_video.then_some((16, 9)),
         }
     }
 
@@ -118,6 +130,17 @@ mod tests {
         playback.report("b", Some(media("film", false, true)), false);
         assert_eq!(title(&mut playback).as_deref(), Some("song"));
         assert_eq!(playback.main_document(), Some("a"));
+    }
+
+    #[test]
+    fn only_a_video_can_be_shown() {
+        let mut playback = Playback::default();
+        playback.report("a", Some(media("song", false, false)), false);
+        assert_eq!(playback.video_document(), None);
+        playback.report("b", Some(media("film", false, true)), false);
+        assert_eq!(playback.video_document(), Some("b"));
+        playback.report("a", Some(media("song", true, false)), true);
+        assert_eq!(playback.video_document(), None);
     }
 
     #[test]

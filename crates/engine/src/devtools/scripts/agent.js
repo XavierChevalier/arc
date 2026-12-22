@@ -1,6 +1,6 @@
 // Runs in every document, in a world of its own: it sees the page, the page does not see it.
 // Everything it reports goes through `binding`, a function that exists only in this world.
-((binding, printing) => {
+((binding, printing, theatre, parts) => {
   "use strict";
   if (globalThis.agent) return;
 
@@ -147,7 +147,7 @@
       playing: !current.paused && !current.ended,
       title: described?.title || document.title,
       artist: described?.artist || "",
-      hasVideo: current instanceof HTMLVideoElement && current.videoWidth > 0,
+      video: current.videoWidth > 0 ? [current.videoWidth, current.videoHeight] : null,
     };
     const message = { kind: "media", media, audible: sounding.size > 0 };
     const text = JSON.stringify(message);
@@ -155,7 +155,7 @@
     lastMedia = text;
     send(message);
   };
-  on("play playing pause ended emptied volumechange loadedmetadata timeupdate", (event) => {
+  on("play playing pause ended emptied volumechange loadedmetadata resize timeupdate", (event) => {
     const element = target(event);
     if (!(element instanceof HTMLMediaElement)) return;
     const playing = !element.paused && !element.ended;
@@ -170,6 +170,11 @@
     if (media.paused || media.ended) media.play().catch(() => {});
     else media.pause();
     return true;
+  };
+
+  const mainVideo = () => {
+    const videos = [...document.querySelectorAll("video")].filter((it) => it.videoWidth > 0);
+    return current?.isConnected && current.videoWidth > 0 ? current : videos[0];
   };
 
   // --- Picking an element -------------------------------------------------------------------
@@ -365,6 +370,7 @@
 
   Object.defineProperty(globalThis, "agent", {
     value: Object.freeze({
+      ...Object.assign({}, ...parts.map((part) => part({ send, on, mainVideo }, theatre))),
       moveIn,
       fill,
       togglePlayback,
