@@ -50,6 +50,12 @@ pub trait TextStyle: Styled {
         self.with(Prop::Lines(LineMode::Middle))
     }
 
+    /// One line with the ellipsis at its start: whoever owns the name of a site owns its end, and
+    /// writes what they want before.
+    fn truncate_start(self) -> Self {
+        self.with(Prop::Lines(LineMode::Start))
+    }
+
     /// At most this many lines, the last one ending with an ellipsis when it does not fit.
     fn max_lines(self, lines: u16) -> Self {
         self.with(Prop::Lines(LineMode::Clamp(lines.max(1))))

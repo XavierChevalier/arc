@@ -165,6 +165,22 @@ fn the_middle_of_an_address_can_be_left_out() {
 }
 
 #[test]
+fn the_start_of_a_name_can_be_left_out() {
+    let glyphs_of = |name: &'static str| {
+        let screen =
+            Harness::<_, ()>::of(move || column().child(text(name).truncate_start().width(150.0)));
+        let shown = &runs(screen.scene())[0].glyphs;
+        assert!(shown.iter().all(|glyph| (0..=150).contains(&glyph.x)));
+        let glyphs = shown.iter().map(|glyph| glyph.key.glyph_id);
+        glyphs.collect::<Vec<_>>()
+    };
+    let shown = glyphs_of("accounts.bank.example.session-0123456789.elsewhere.example");
+    let other = glyphs_of("harmless.shop.example.session-0123456789.elsewhere.example");
+    assert_eq!(shown, other, "the start is out of sight");
+    assert!(shown.ends_with(&glyphs_of("elsewhere.example")));
+}
+
+#[test]
 fn the_number_of_lines_can_be_limited() {
     let screen =
         Harness::<_, ()>::of(|| column().child(text(LOREM).key("text").max_lines(2).width(120.0)));

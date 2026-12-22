@@ -98,10 +98,7 @@ pub(super) fn open_application(
         Some(_) => sheet.aside(words.ask_open_always(), Answer::AcceptAlways),
         None => sheet,
     };
-    sheet
-        .action(open)
-        .action(later.autofocus())
-        .floating()
+    sheet.action(open).action(later.autofocus()).floating()
 }
 
 pub(super) fn dangerous_file(

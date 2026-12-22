@@ -64,7 +64,7 @@ fn caption(view: &View<'_>, tab: TabId, area: Area) -> Element {
     let title = lettering::body(tokens, names::title_of(view, tab)).weight(500);
     let named = names::is_titled(view, tab);
     let site = names::site_of(view, tab).filter(|_| named).map(|site| {
-        let site = lettering::muted(tokens, site).truncate();
+        let site = lettering::muted(tokens, site).truncate_start();
         site.shrink(0.0).max_width(220.0)
     });
     let caption = panel(tokens)

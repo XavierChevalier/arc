@@ -11,7 +11,7 @@ pub(super) fn sign_in(realm: &str, proxy: bool) -> PageQuestion {
     sign_in_to("https://router.example.com/", false, realm, proxy)
 }
 
-fn sign_in_to(url: &str, embedded: bool, realm: &str, proxy: bool) -> PageQuestion {
+pub(super) fn sign_in_to(url: &str, embedded: bool, realm: &str, proxy: bool) -> PageQuestion {
     PageQuestion::Authentication {
         request: REQUEST,
         url: url.into(),

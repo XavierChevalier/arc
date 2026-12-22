@@ -73,6 +73,7 @@ fn line_breaking(lines: LineMode, width: Option<f32>) -> (Wrap, Ellipsize) {
         (LineMode::Single, _) | (_, None) => (Wrap::None, Ellipsize::None),
         (LineMode::Wrap, _) => (Wrap::WordOrGlyph, Ellipsize::None),
         (LineMode::Middle, _) => (Wrap::None, Ellipsize::Middle(limit(1))),
+        (LineMode::Start, _) => (Wrap::None, Ellipsize::Start(limit(1))),
         (LineMode::Clamp(1), _) => (Wrap::None, Ellipsize::End(limit(1))),
         (LineMode::Clamp(lines), _) => (Wrap::WordOrGlyph, Ellipsize::End(limit(lines.into()))),
     }
@@ -123,7 +124,7 @@ fn collect(buffer: &Buffer, request: &Request<'_>) -> Paragraph {
         paragraph.width = paragraph.width.max(line.width);
         paragraph.height = line.top + line.height;
         let min_width = match request.lines {
-            LineMode::Clamp(1) | LineMode::Middle => 0.0,
+            LineMode::Clamp(1) | LineMode::Middle | LineMode::Start => 0.0,
             LineMode::Single => line.width,
             LineMode::Wrap | LineMode::Clamp(_) => longest_word(run.text, &line.glyphs),
         };

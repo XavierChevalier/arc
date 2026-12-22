@@ -73,8 +73,10 @@ fn a_page_that_has_something_to_ask() {
 fn a_server_wants_to_know_who_comes_at_night() {
     let (mut browser, _) = reading();
     browser.arrange(in_the_dark);
-    let tab = open(&mut browser, "http://router.example.com/", "Router");
-    let sign_in = super::fields::sign_in("Solstice needs your password", false);
+    let url = "http://router.example.com/";
+    let tab = open(&mut browser, url, "Router");
+    let realm = "Solstice needs your password";
+    let sign_in = super::fields::sign_in_to(url, false, realm, false);
     ask(&mut browser, tab, sign_in);
     let asked = pictured(browser, around(role(Role::AlertDialog)), nothing);
     assert_golden("screens/prompts-sign-in-night", &asked);
