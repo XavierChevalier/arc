@@ -1,4 +1,4 @@
-//! Two fingers going sideways. Touchpads do not tell when the fingers are lifted: a pause does.
+//! Two fingers going sideways. Most systems do not tell when the fingers are lifted: a pause does.
 
 use super::wheel::is_sideways;
 use crate::element::{ElementId, Reaction, Swipe};
@@ -6,7 +6,7 @@ use crate::geometry::Point;
 use crate::time::{Time, Wake};
 use crate::tree::Index;
 use crate::ui::Ui;
-use crate::ui::response::Outcome;
+use crate::ui::response::{Outcome, SurfaceEvent};
 use std::collections::VecDeque;
 
 /// Without a movement for this long, in milliseconds, the fingers are gone or at rest.
@@ -59,6 +59,12 @@ impl<M: Clone + 'static> Ui<M> {
     pub(super) fn swipe(&mut self, target: Index, delta: Point, out: &mut Outcome<M>) -> bool {
         let distance = -delta.x;
         let now = self.now;
+        // The system goes on alone, but the end was told: what is left belongs to nobody.
+        if self.coasting.take_if(|at| now.since(*at) < PAUSE).is_some() {
+            self.coasting = Some(now);
+            return true;
+        }
+        self.coasting = None;
         // A finger never goes perfectly straight: once begun, a swipe keeps every movement.
         let current = self.swiping.as_mut();
         let current = current.filter(|swiping| now.since(swiping.last()) < PAUSE);
@@ -86,6 +92,16 @@ impl<M: Clone + 'static> Ui<M> {
             moves: VecDeque::from([(now, distance)]),
         });
         true
+    }
+
+    pub(in crate::ui) fn fingers_resting(&mut self, resting: bool, out: &mut Outcome<M>) {
+        self.to_surface(out, |_, _| SurfaceEvent::FingersResting(resting));
+        if resting {
+            self.coasting = None;
+        } else if self.swiping.is_some() {
+            self.end_swipe(out);
+            self.coasting = Some(self.now);
+        }
     }
 
     /// Ends the swipe once the fingers have stopped, or asks to be woken up then.

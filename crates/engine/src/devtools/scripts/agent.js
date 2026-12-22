@@ -7,10 +7,10 @@
   const send = (message) => globalThis[binding]?.(JSON.stringify(message));
   const handlers = [];
   const listen = () => {
-    for (const [type, handler] of handlers) addEventListener(type, handler, { capture: true, passive: false });
+    for (const [type, handler, passive] of handlers) addEventListener(type, handler, { capture: true, passive });
   };
-  const on = (types, handler) => {
-    handlers.push(...types.split(" ").map((type) => [type, handler]));
+  const on = (types, handler, passive = false) => {
+    handlers.push(...types.split(" ").map((type) => [type, handler, passive]));
     listen();
   };
   const target = (event) => event.composedPath()[0];

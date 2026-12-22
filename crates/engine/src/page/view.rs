@@ -1,3 +1,4 @@
+use super::turning::Turning;
 use solstice_application::ports::engine::{Buttons, Cursor};
 use solstice_domain::geometry::{Point, Rect, Size};
 
@@ -24,6 +25,7 @@ pub(crate) struct View {
     pub(crate) pointer: Point,
     /// Part of the wheel movement too small to be sent.
     pub(crate) wheel_rest: Point,
+    pub(crate) turning: Turning,
     /// Something was painted while nobody was there to receive it.
     pub(crate) repaint: bool,
 }
@@ -44,6 +46,7 @@ impl Default for View {
             buttons: Buttons::default(),
             pointer: Point::default(),
             wheel_rest: Point::default(),
+            turning: Turning::default(),
             repaint: false,
         }
     }

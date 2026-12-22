@@ -1,8 +1,8 @@
 //! Buttons, wheels and pointer shapes.
 
 use solstice_application::ports::engine;
-use solstice_ui::input::{Cursor, PointerButton, WheelDelta};
-use winit::event::{MouseButton, MouseScrollDelta};
+use solstice_ui::input::{Cursor, Platform, PointerButton, WheelDelta};
+use winit::event::{MouseButton, MouseScrollDelta, TouchPhase};
 use winit::window::CursorIcon;
 
 /// `None` for the extra buttons of some mice, which mean nothing to a browser.
@@ -32,6 +32,23 @@ pub(super) fn wheel(delta: MouseScrollDelta, scale: f64, shift: bool) -> WheelDe
     }
 }
 
+/// Whether an event only says that fingers rest on the touchpad, or have left it.
+///
+/// macOS goes on scrolling after the fingers left, and gives its first movement the phase of a
+/// gesture that starts: only one that moves nothing is certain to come from fingers.
+pub(super) fn fingers(
+    delta: MouseScrollDelta,
+    phase: TouchPhase,
+    platform: Platform,
+) -> Option<bool> {
+    let still = matches!(delta, MouseScrollDelta::PixelDelta(by) if by.x == 0.0 && by.y == 0.0);
+    match (platform, phase) {
+        (Platform::MacOs, TouchPhase::Started) if still => Some(true),
+        (Platform::MacOs, TouchPhase::Ended | TouchPhase::Cancelled) if still => Some(false),
+        _ => None,
+    }
+}
+
 pub const fn page_button(button: PointerButton) -> engine::Button {
     match button {
         PointerButton::Primary => engine::Button::Left,
@@ -40,6 +57,16 @@ pub const fn page_button(button: PointerButton) -> engine::Button {
         PointerButton::Back => engine::Button::Back,
         PointerButton::Forward => engine::Button::Forward,
     }
+}
+
+/// Whether the user wants two fingers going sideways to turn back and forward. Only macOS lets
+/// them choose, and only there is the end of the gesture known.
+pub fn swipes_turn_pages() -> bool {
+    #[cfg(target_os = "macos")]
+    let wanted = crate::macos::swipes_turn_pages();
+    #[cfg(not(target_os = "macos"))]
+    let wanted = true;
+    wanted
 }
 
 /// The shape a page asked for, in the words of the toolkit.
@@ -100,6 +127,21 @@ mod tests {
         let delta = MouseScrollDelta::PixelDelta(PhysicalPosition::new(4.0, -10.0));
         let expected = WheelDelta::Pixels { x: 2.0, y: -5.0 };
         assert_eq!(wheel(delta, 2.0, true), expected);
+    }
+
+    #[test]
+    fn a_mac_says_when_fingers_touch_and_leave_the_touchpad() {
+        let by = |x| MouseScrollDelta::PixelDelta(PhysicalPosition::new(x, 0.0));
+        let on_a_mac = |delta, phase| fingers(delta, phase, Platform::MacOs);
+        assert_eq!(on_a_mac(by(0.0), TouchPhase::Started), Some(true));
+        assert_eq!(on_a_mac(by(0.0), TouchPhase::Ended), Some(false));
+        // The impetus starts with a movement; a wheel has notches and no fingers.
+        assert_eq!(on_a_mac(by(3.0), TouchPhase::Started), None);
+        assert_eq!(on_a_mac(by(0.0), TouchPhase::Moved), None);
+        let notch = MouseScrollDelta::LineDelta(0.0, 0.0);
+        assert_eq!(on_a_mac(notch, TouchPhase::Started), None);
+        // Elsewhere nothing follows the fingers: a pause is enough.
+        assert_eq!(fingers(by(0.0), TouchPhase::Ended, Platform::Linux), None);
     }
 
     #[test]

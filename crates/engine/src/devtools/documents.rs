@@ -72,6 +72,10 @@ impl Page {
             Signal::Departure { url } => self.departs(url),
             Signal::Names { classes, ids } => self.hide_named(&sender, &classes, &ids),
             Signal::Print {} => self.asks_for_paper(),
+            Signal::Sideways { used } => {
+                let turn = lock(&self.view).turning.answer(!used);
+                self.turn(turn);
+            }
             Signal::PrintFrame { html } => self.sends_leaflet(&sender.origin, html),
             // The rest concerns the page itself, never a frame of another site.
             _ if sender.session != Session::Page => {}

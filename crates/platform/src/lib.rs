@@ -32,7 +32,7 @@ pub use fetch::WebFetcher;
 pub use folders::UserFolders;
 pub use input::{
     ClickCounter, InputTranslator, page_button, page_cursor, page_key, page_modifiers,
-    shortcut_press,
+    shortcut_press, swipes_turn_pages,
 };
 pub use installed_browsers::installed_browsers;
 #[cfg(target_os = "linux")]

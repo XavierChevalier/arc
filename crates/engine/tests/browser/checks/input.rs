@@ -4,6 +4,7 @@ use solstice_application::ports::engine::{
     Button, Cursor, EditCommand, EngineEvent, EngineRequest, Modifiers, PageInput, WebEngine,
 };
 use solstice_domain::geometry::Point;
+use solstice_domain::ids::TabId;
 
 checks![
     a_click_reaches_the_element_under_the_pointer,
@@ -17,6 +18,7 @@ checks![
     the_page_knows_when_the_pointer_leaves,
     the_address_of_a_hovered_link_is_reported,
     the_back_button_of_the_mouse_goes_back,
+    two_fingers_to_the_right_go_back_unless_the_page_uses_them,
     focus_follows_the_application,
     another_site_in_the_same_page_has_the_focus,
     editing_commands_work_on_the_selection,
@@ -229,6 +231,44 @@ fn the_back_button_of_the_mouse_goes_back(session: &mut Session) -> Outcome {
     session.click_with(tab, 10.0, 10.0, Button::Back, Modifiers::default());
     session.event("the first page", |event| {
         matches!(event, EngineEvent::Navigated { url, .. } if url.ends_with("/mouse-1"))
+            .then_some(())
+    })
+}
+
+fn swipe_right(session: &mut Session, tab: TabId) {
+    session.input(tab, PageInput::FingersResting(true));
+    for _ in 0..10 {
+        session.input(
+            tab,
+            PageInput::Wheel {
+                position: Point::new(50.0, 50.0),
+                delta: Point::new(20.0, 1.0),
+                precise: true,
+                modifiers: Modifiers::default(),
+            },
+        );
+    }
+    session.input(tab, PageInput::FingersResting(false));
+}
+
+fn two_fingers_to_the_right_go_back_unless_the_page_uses_them(session: &mut Session) -> Outcome {
+    let tab = session.show("/swipe-1", "<title>first</title>")?;
+    let html = "<body style='margin:0'>
+        <div id=strip style='width:300px;height:300px;overflow-x:auto'>
+        <div style='width:3000px;height:200px'></div></div><script>
+        strip.scrollLeft = 200;
+        strip.onscrollend = () => document.title = `at ${strip.scrollLeft}`</script>";
+    let url = session.prepare("/swipe-2", html);
+    session.events.clear();
+    session.request(EngineRequest::Navigate { tab, url });
+    session.on_screen(tab, "/swipe-2")?;
+    // Here the list has something to show on its left, and goes there.
+    swipe_right(session, tab);
+    session.title(tab, "at 0")?;
+    session.events.clear();
+    swipe_right(session, tab);
+    session.event("the first page", |event| {
+        matches!(event, EngineEvent::Navigated { url, .. } if url.ends_with("/swipe-1"))
             .then_some(())
     })
 }

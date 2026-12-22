@@ -64,6 +64,10 @@ impl Page {
             } => {
                 self.wheel(position, delta, precise, modifiers);
             }
+            PageInput::FingersResting(resting) => {
+                let turn = lock(&self.view).turning.rest(resting);
+                self.turn(turn);
+            }
             PageInput::Key(key) => self.key(&key),
             PageInput::DropFiles { position, paths } => self.drop_files(position, &paths),
             PageInput::Compose { text, cursor } => self.compose(&text, cursor),
@@ -133,6 +137,13 @@ impl Page {
         }
     }
 
+    /// Follows two fingers that went sideways, if they mean anything.
+    pub(crate) fn turn(&self, direction: Option<i8>) {
+        if let Some(direction) = direction {
+            self.go(direction);
+        }
+    }
+
     pub(crate) fn go(&self, direction: i8) {
         let Some(browser) = self.browser() else {
             return;
@@ -158,6 +169,9 @@ impl Page {
         let Some(host) = self.host() else { return };
         let (x, y, held) = {
             let mut view = lock(&self.view);
+            if precise && !view.turning.travel(delta) {
+                return;
+            }
             let (x, rest_x) = whole_pixels(view.wheel_rest.x + delta.x);
             let (y, rest_y) = whole_pixels(view.wheel_rest.y + delta.y);
             view.wheel_rest = Point::new(rest_x, rest_y);
@@ -181,6 +195,10 @@ impl Page {
         if key.pressed && key.virtual_key != ESCAPE {
             lock(&self.visit).touched(Instant::now());
         }
+        if let Some(command) = editing::command(key, PLATFORM) {
+            let command = Command::new("Input.dispatchKeyEvent", command);
+            return self.tell(&Session::Page, &command);
+        }
         let Some(host) = self.host() else { return };
         let stroke = stroke(key, PLATFORM);
         for event in &stroke.events {
@@ -195,10 +213,6 @@ impl Page {
         let Some(host) = self.host() else { return };
         if text.is_empty() {
             host.ime_cancel_composition();
-        if let Some(command) = editing::command(key, PLATFORM) {
-            let command = Command::new("Input.dispatchKeyEvent", command);
-            return self.tell(&Session::Page, &command);
-        }
             lock(&self.view).composition = None;
             return;
         }

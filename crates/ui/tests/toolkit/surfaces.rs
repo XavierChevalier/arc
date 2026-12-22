@@ -172,6 +172,50 @@ fn the_wheel_over_a_page_belongs_to_the_page() {
 }
 
 #[test]
+fn a_page_knows_when_fingers_rest_on_the_touchpad() {
+    let mut screen = Harness::new(7, browser);
+    screen.hover(role(Role::WebView));
+    events(&mut screen);
+    screen.input(Input::FingersResting(true));
+    screen.input(Input::FingersResting(false));
+    let expected = [true, false].map(SurfaceEvent::FingersResting);
+    assert_eq!(events(&mut screen), expected);
+}
+
+#[test]
+fn a_pinch_over_a_page_is_the_wheel_that_pages_zoom_with() {
+    let mut screen = Harness::new(7, browser);
+    screen.hover(role(Role::WebView));
+    events(&mut screen);
+    screen.input(Input::Pinch(1.0));
+    screen.input(Input::Pinch(-0.5));
+    let turns: Vec<_> = events(&mut screen)
+        .into_iter()
+        .map(|event| match event {
+            SurfaceEvent::Wheel {
+                delta,
+                precise: true,
+                modifiers: Modifiers::CONTROL,
+                ..
+            } => delta.y,
+            other => panic!("{other:?} is not a zoom"),
+        })
+        .collect();
+    // Twice as large, then half as large.
+    assert!((turns[0] - 69.3).abs() < 0.1, "{turns:?}");
+    assert!((turns[0] + turns[1]).abs() < 0.001, "{turns:?}");
+    // Nobody holds Control.
+    screen.swipe(role(Role::WebView), 0.0, -12.0);
+    assert!(matches!(
+        events(&mut screen).last(),
+        Some(SurfaceEvent::Wheel {
+            modifiers: Modifiers::NONE,
+            ..
+        })
+    ));
+}
+
+#[test]
 fn what_floats_over_a_page_receives_the_pointer_instead() {
     let mut screen = Harness::<_, Msg>::of(|| {
         column().child(
