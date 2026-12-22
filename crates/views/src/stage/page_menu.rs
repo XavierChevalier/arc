@@ -1,6 +1,7 @@
 //! The menu of a page, where the pointer asked for it. It only offers what makes sense there.
 
 use crate::Element;
+use crate::accounts::Accounts;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::browsing::{PageCommand, PageMenu};
@@ -86,6 +87,8 @@ impl<'a> Builder<'a> {
             self.group(self.image(image));
         }
         if target.editable {
+            let accounts = Accounts::of(self.view, self.tab);
+            self.group(accounts.map(|known| known.items()).unwrap_or_default());
             self.group(self.history());
             self.group(self.clipboard(selection.is_some()));
         }

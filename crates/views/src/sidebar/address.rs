@@ -3,6 +3,7 @@
 use super::kit::Kit;
 use super::parts::{on_approach, small_button};
 use crate::Element;
+use crate::accounts::Accounts;
 use crate::stage::connection::security_of;
 use crate::view::View;
 use solstice_application::Command;
@@ -93,6 +94,11 @@ fn site(view: &View<'_>, kit: &Kit, tab: TabId) -> Vec<Element> {
             .on_click(TweakCommand::Edit(tab).into());
         parts.extend([on_approach(copy), on_approach(tweak)]);
     }
+    // Last: those that unfold would push it from under the pointer.
+    parts.extend(Accounts::of(view, tab).map(|accounts| {
+        let saved = small_button(&kit.tokens, "key", view.words.account_saved());
+        accounts.under(view, saved.key("accounts"))
+    }));
     parts
 }
 

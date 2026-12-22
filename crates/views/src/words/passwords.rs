@@ -43,6 +43,11 @@ impl Words {
 }
 
 words! {
+    // On the login form of a page.
+    account_saved => "Passwords saved for this site" | "Mots de passe enregistrés pour ce site";
+    account_fill_with => "Fill in with" | "Remplir avec";
+    account_elsewhere(name: &str, site: &str) => "{name} on {site}" | "{name} sur {site}";
+
     // The list.
     vault_search => "Search the passwords" | "Rechercher un mot de passe";
     vault_new => "New password" | "Nouveau mot de passe";

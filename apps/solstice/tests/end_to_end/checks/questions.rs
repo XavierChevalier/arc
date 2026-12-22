@@ -121,3 +121,44 @@ pub(crate) fn a_protected_page_opens_with_the_right_password(directory: &Path) {
     session.wait_for_page("Vault");
     session.quit();
 }
+
+/// Its title tells who signs in, and how long the password is.
+const LOGIN: &str = "<style>input { position: fixed; left: 0; width: 100%; height: 100px }</style>
+    <form onsubmit=\"event.preventDefault(); location = '/in'\">
+        <input id=who autocomplete=username style='top: 0'>
+        <input id=secret type=password style='top: 100px'><button hidden></button>
+    </form>
+    <script>oninput = () => document.title = `${who.value} ${secret.value.length}`</script>";
+
+pub(crate) fn another_account_of_a_site_can_be_chosen(directory: &Path) {
+    let site = Site::new()
+        .page("/login", paper("Sign in", DUNE, LOGIN))
+        .page("/in", sheet("Welcome", DUNE));
+    let mut session = launch(directory, site);
+    let accounts = [
+        ("ada", "lovelace", "Sign in"),
+        // By then the form is filled with the first account.
+        ("grace", "hopper", "ada 8"),
+    ];
+    for ((name, password, before), count) in accounts.into_iter().zip(1..) {
+        session.visit("/login", before);
+        session.click_page(200.0, 50.0);
+        session.press(Modifiers::CONTROL, 'a');
+        session.type_text(name);
+        session.press_key(Key::Tab);
+        session.type_text(password);
+        session.press_key(Key::Enter);
+        session.wait_for_page("Welcome");
+        session.find(question("Save this password?"));
+        session.push("Save");
+        session.wait("the password is in the vault", |session| {
+            let known = session.state().vault.credentials.len();
+            (known == count).then_some(())
+        });
+    }
+    session.visit("/login", "grace 6");
+    session.push("Passwords saved for this site");
+    session.click(role(Role::MenuItem).named("ada"));
+    session.wait_for_page("ada 8");
+    session.quit();
+}

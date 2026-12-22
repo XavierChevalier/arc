@@ -1,6 +1,7 @@
 //! The screens, driven like a user would, with the real core behind them. `golden` tests compare
 //! some of them with reference pictures.
 
+mod accounts;
 mod boards;
 mod capture;
 mod command_bar;
