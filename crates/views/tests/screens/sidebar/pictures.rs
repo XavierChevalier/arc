@@ -1,7 +1,7 @@
 //! What the sidebar looks like.
 
 use super::furnished::{row, with_sidebar};
-use super::scenes::{busy, empty, in_french, lived_in, worlds};
+use super::scenes::{busy, empty, in_french, lived_in, pebbles, worlds};
 use super::studio::{around, assert_part};
 use crate::support::Screen;
 use solstice_application::features::sidebar::Renaming;
@@ -33,6 +33,12 @@ fn the_same_one_at_night_in_french() {
     assert_looks("night", in_french(lived_in("moonless")), |screen| {
         screen.hover(role(Role::Heading).named("Aujourd’hui"));
     });
+}
+
+#[test]
+fn a_pebble_for_every_state_of_a_favourite() {
+    let area = around(role(Role::List).named("Favourites"));
+    assert_part("sidebar-pebbles", pebbles("first-light"), |_| {}, area);
 }
 
 #[test]

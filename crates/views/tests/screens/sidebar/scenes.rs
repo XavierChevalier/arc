@@ -68,6 +68,25 @@ pub(crate) fn lived_in(preset: &str) -> Browser {
     browser
 }
 
+/// A favourite in each state: on screen, playing, muted, elsewhere than its home, crashed, asleep.
+pub(crate) fn pebbles(preset: &str) -> Browser {
+    let mut home = Home::new();
+    let space = home.space();
+    home.theme(space, preset);
+    let tabs = ["mail", "radio", "talks", "docs", "map", "photos"]
+        .map(|name| home.favorite(&format!("https://{name}.example.com/"), name));
+    let [mail, radio, talks, docs, map, _asleep] = tabs;
+    let elsewhere = "https://docs.example.com/deep/page";
+    home.workspace.set_url(docs, elsewhere).unwrap();
+    let mut browser = home.browser();
+    browser.send(TabCommand::Activate(mail.into()));
+    wake(&mut browser, &[mail, docs], |_| {});
+    wake(&mut browser, &[radio], |page| page.audible = true);
+    wake(&mut browser, &[talks], |page| page.muted = true);
+    wake(&mut browser, &[map], |page| page.crashed = true);
+    browser
+}
+
 /// Things in the middle of happening: a page that arrives, one that cannot, a feed that is being
 /// read, a file on its way, and the pointer nowhere.
 pub(crate) fn busy(preset: &str) -> Browser {

@@ -58,28 +58,21 @@ fn a_press_on_the_wheel_brings_the_nearest_handle_there() {
 }
 
 #[test]
-fn the_handle_brought_by_a_press_stays_with_the_pointer_near_another_one() {
+fn the_handle_brought_by_a_press_is_the_one_that_follows_the_pointer() {
     let mut screen = editing();
     let before = colors(&screen);
-    let [from, to] = [3, 2].map(|rank| screen.bounds(well(rank)).center());
-    screen.move_pointer(from[0] - 14.0, from[1] - 14.0);
+    let [third, second] = [3, 2].map(|rank| screen.bounds(well(rank)).center());
+    screen.move_pointer(third[0] - 14.0, third[1] - 14.0);
     screen.press_button(PointerButton::Primary);
-    // Past the second handle, which must not be caught on the way.
-    let end = [to[0] + 16.0, to[1] - 20.0];
-    for step in 1..=10 {
-        let share = step as f32 / 10.0;
-        let [x, y] =
-            [0, 1].map(|axis| from[axis] + 14.0 * (1.0 - share) + share * (end[axis] - from[axis]));
-        screen.move_pointer(x, y);
-    }
+    // A quick hand lands next to another handle, which must not be caught.
+    let end = [second[0] + 16.0, second[1] - 4.0];
+    screen.move_pointer(end[0], end[1]);
     screen.release_button(PointerButton::Primary);
     screen.settle();
     assert_eq!(colors(&screen)[..2], before[..2]);
     let there = screen.bounds(well(3)).center();
-    assert!(
-        (there[0] - end[0]).hypot(there[1] - end[1]) < 4.0,
-        "{there:?} {end:?}"
-    );
+    let missed = (there[0] - end[0]).hypot(there[1] - end[1]);
+    assert!(missed < 4.0, "{there:?} {end:?}");
 }
 
 #[test]
