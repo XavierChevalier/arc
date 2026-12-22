@@ -1,9 +1,12 @@
 use solstice_application::ports::engine::{
-    EngineEvent, EngineRequest, Injection, NetworkPolicy, StorageKind,
+    EngineEvent, EngineRequest, Injection, NetworkPolicy, RequestId, StorageKind,
 };
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::TabId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Far from the numbers tests choose for their own questions.
+const FIRST_QUESTION: u64 = 1_000_000;
 
 /// What the engine knows about a page.
 #[derive(Clone, Debug, PartialEq)]
@@ -24,14 +27,18 @@ pub struct FakePage {
     pub site: Option<String>,
 }
 
-/// Follows orders and closes pages without discussion. Everything else has to be reported by the
-/// test.
+/// Follows orders and closes pages without discussion, except those with unsaved changes. Everything
+/// else has to be reported by the test.
 #[derive(Debug, Default)]
 pub struct FakeEngine {
     pages: BTreeMap<TabId, FakePage>,
     policy: NetworkPolicy,
     injections: Vec<Injection>,
     facts: Vec<EngineEvent>,
+    unsaved: BTreeSet<TabId>,
+    /// Pages that asked whether to close, by question.
+    asking: Vec<(RequestId, TabId)>,
+    asked: u64,
 }
 
 impl FakeEngine {
@@ -59,8 +66,14 @@ impl FakeEngine {
         &self.injections
     }
 
+    pub(super) fn hold(&mut self, tab: TabId) {
+        self.unsaved.insert(tab);
+    }
+
     pub(super) fn obey(&mut self, request: EngineRequest) {
         match request {
+            // Like Chromium, which is still closing the previous page of the tab.
+            EngineRequest::Open { tab, .. } if self.pages.contains_key(&tab) => {}
             EngineRequest::Open { tab, url, storage } => {
                 let page = FakePage {
                     url,
@@ -76,9 +89,14 @@ impl FakeEngine {
                 };
                 self.pages.insert(tab, page);
             }
-            EngineRequest::Close { tab } => {
-                if self.pages.remove(&tab).is_some() {
-                    self.facts.push(EngineEvent::Closed { tab });
+            EngineRequest::Close { tab } => self.close(tab),
+            EngineRequest::AnswerLeavePage { request, leave } => {
+                let asking = self.asking.iter().find(|(asked, _)| *asked == request);
+                if let Some((_, tab)) = asking.copied() {
+                    self.asking.retain(|(asked, _)| *asked != request);
+                    if leave {
+                        self.remove(tab);
+                    }
                 }
             }
             EngineRequest::SetNetworkPolicy(policy) => self.policy = policy,
@@ -101,6 +119,28 @@ impl FakeEngine {
             }
             EngineRequest::KeepOnSite { tab, site } => self.change(tab, |page| page.site = site),
             _ => {}
+        }
+    }
+
+    /// A page with something to lose asks first, and only once.
+    fn close(&mut self, tab: TabId) {
+        let is_asking = self.asking.iter().any(|(_, asking)| *asking == tab);
+        if !self.unsaved.contains(&tab) || is_asking {
+            self.remove(tab);
+            return;
+        }
+        let request = RequestId(FIRST_QUESTION + self.asked);
+        self.asked += 1;
+        self.asking.push((request, tab));
+        self.facts
+            .push(EngineEvent::LeavePageAsked { request, tab });
+    }
+
+    fn remove(&mut self, tab: TabId) {
+        self.asking.retain(|(_, asking)| *asking != tab);
+        self.unsaved.remove(&tab);
+        if self.pages.remove(&tab).is_some() {
+            self.facts.push(EngineEvent::Closed { tab });
         }
     }
 

@@ -1,7 +1,7 @@
 //! Keeps the engine and the windows in step with the state.
 
 use crate::effect::{Document, Effect, WindowRequest};
-use crate::ports::engine::{EngineRequest, Injection, NetworkPolicy, StorageKind};
+use crate::ports::engine::{EngineEvent, EngineRequest, Injection, NetworkPolicy, StorageKind};
 use crate::state::{LivePage, Placement, SavedWindow, Session, State, Window, WindowKind};
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::{TabId, WindowId};
@@ -14,10 +14,22 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default)]
 pub(super) struct Mirror {
     pages: BTreeMap<TabId, Told>,
+    /// Pages let go of that are not gone yet. Until then their tab cannot have another one.
+    leaving: BTreeSet<TabId>,
     windows: BTreeMap<WindowId, String>,
     policy: Option<NetworkPolicy>,
     tweaks: Option<u64>,
     session: Option<Session>,
+}
+
+/// What a fact reported by the engine is about.
+pub(super) enum Heard {
+    /// Something the features must know.
+    News,
+    /// The end of the page a tab had before its present one.
+    Previous,
+    /// A question that only has one answer.
+    Answered(EngineRequest),
 }
 
 /// About one page.
@@ -27,6 +39,7 @@ pub(super) struct Mirror {
     reason = "independent facts about the page"
 )]
 struct Told {
+    storage: StorageKind,
     visible: bool,
     size: Size,
     scale: f32,
@@ -39,18 +52,44 @@ struct Told {
 }
 
 /// Pages that were never shown are laid out as if they were in a usual window.
-const UNSEEN: Told = Told {
-    visible: false,
-    size: Size::new(1_024.0, 768.0),
-    scale: 1.0,
-    zoom: 1.0,
-    muted: false,
-    dark: false,
-    video_only: false,
-    site: None,
-};
+const fn unseen(storage: StorageKind) -> Told {
+    Told {
+        storage,
+        visible: false,
+        size: Size::new(1_024.0, 768.0),
+        scale: 1.0,
+        zoom: 1.0,
+        muted: false,
+        dark: false,
+        video_only: false,
+        site: None,
+    }
+}
 
 impl Mirror {
+    /// Listens to the engine first: what a page that was let go still has to say is not for the
+    /// features.
+    pub(super) fn hear(&mut self, fact: &EngineEvent, state: &State) -> Heard {
+        match fact {
+            // Nobody sees the page any more: there is nobody to ask.
+            EngineEvent::LeavePageAsked { request, tab } if self.leaving.contains(tab) => {
+                Heard::Answered(EngineRequest::AnswerLeavePage {
+                    request: *request,
+                    leave: true,
+                })
+            }
+            EngineEvent::Closed { tab } => {
+                self.pages.remove(tab);
+                if self.leaving.remove(tab) && state.pages.contains_key(tab) {
+                    Heard::Previous
+                } else {
+                    Heard::News
+                }
+            }
+            _ => Heard::News,
+        }
+    }
+
     pub(super) fn catch_up(&mut self, state: &mut State, now: Timestamp) -> Vec<Effect> {
         let mut effects = self.engine_settings(state);
         self.windows(state, &mut effects);
@@ -118,16 +157,7 @@ impl Mirror {
 
     fn pages(&mut self, state: &mut State, now: Timestamp, effects: &mut Vec<Effect>) {
         let placements = state.placements();
-        let closed: BTreeSet<_> = self
-            .pages
-            .keys()
-            .filter(|tab| !state.pages.contains_key(tab))
-            .copied()
-            .collect();
-        for tab in closed {
-            self.pages.remove(&tab);
-            effects.push(Effect::Engine(EngineRequest::Close { tab }));
-        }
+        self.let_go(state, effects);
         let dark: BTreeMap<_, _> = state
             .windows
             .values()
@@ -136,6 +166,9 @@ impl Mirror {
         let usually_dark = state.scheme() == solstice_domain::theme::Scheme::Dark;
         let sites = kept_sites(state);
         for (tab, page) in &mut state.pages {
+            if self.leaving.contains(tab) {
+                continue;
+            }
             let placement = placements.get(tab);
             let told = self.pages.get(tab).cloned();
             let is_new = told.is_none();
@@ -146,7 +179,7 @@ impl Mirror {
                     storage: page.storage,
                 }));
             }
-            let before = told.unwrap_or(UNSEEN);
+            let before = told.unwrap_or_else(|| unseen(page.storage));
             let mut wanted = Told {
                 visible: false,
                 zoom: page.page.zoom,
@@ -169,6 +202,26 @@ impl Mirror {
             }
             effects.extend(differences(*tab, &before, &wanted).map(Effect::Engine));
             self.pages.insert(*tab, wanted);
+        }
+    }
+
+    /// Closes the pages the state no longer has, and those that change storage: a page cannot take
+    /// its cookies along, so it opens again once it is gone.
+    fn let_go(&mut self, state: &State, effects: &mut Vec<Effect>) {
+        let is_same = |tab: &TabId, told: &Told| {
+            let page = state.pages.get(tab);
+            page.is_some_and(|page| page.storage == told.storage)
+        };
+        let gone: Vec<_> = self
+            .pages
+            .iter()
+            .filter(|(tab, told)| !is_same(tab, told))
+            .map(|(tab, _)| *tab)
+            .collect();
+        for tab in gone {
+            self.pages.remove(&tab);
+            self.leaving.insert(tab);
+            effects.push(Effect::Engine(EngineRequest::Close { tab }));
         }
     }
 

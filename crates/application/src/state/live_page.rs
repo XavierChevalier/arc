@@ -1,3 +1,4 @@
+use crate::features::tabs::Farewell;
 use crate::ports::engine::StorageKind;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Page;
@@ -17,6 +18,14 @@ pub struct LivePage {
     pub shown_at: Timestamp,
     /// The user asked to close the tab, and the page may still object.
     pub closing: bool,
+    /// What becomes of the tab once the engine says that the page is gone.
+    pub(crate) farewell: Option<Farewell>,
+    /// The address last written in the history, whose title and icon may still come.
+    pub(crate) recorded: Option<String>,
+    /// The user paused what plays, which is thus not over.
+    pub(crate) paused: bool,
+    /// The user asked for the page on paper, and may look elsewhere before it is ready.
+    pub(crate) printing: bool,
 }
 
 impl LivePage {
@@ -29,6 +38,10 @@ impl LivePage {
             tooltip: None,
             shown_at: now,
             closing: false,
+            farewell: None,
+            recorded: None,
+            paused: false,
+            printing: false,
         }
     }
 

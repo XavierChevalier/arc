@@ -1,8 +1,11 @@
-//! Tabs side by side.
+//! Tabs side by side. The pane with the attention of the user is the active tab.
 
 use crate::core::Context;
+use crate::features::{tabs, windows};
 use solstice_domain::ids::{ItemId, SplitId, TabId};
-use solstice_domain::workspace::SplitSide;
+use solstice_domain::workspace::{
+    Destination, MAX_PANES, Section, SplitSide, Workspace, WorkspaceError,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SplitCommand {
@@ -31,5 +34,155 @@ pub enum SplitCommand {
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: SplitCommand) {
-    let _ = (ctx, command);
+    match command {
+        SplitCommand::With { target, tab, side } => {
+            join(ctx, target, tab, side);
+        }
+        SplitCommand::Detach(tab) => change(ctx, tab, |all| all.remove_pane(tab)),
+        SplitCommand::Separate(split) => {
+            change(ctx, split, |all| all.separate(split).map(|_| ()));
+        }
+        SplitCommand::ResizeDivider {
+            split,
+            divider,
+            position,
+        } => change(ctx, split, |all| {
+            all.resize_divider(split, divider, position)
+        }),
+        SplitCommand::ToggleAxis(split) => {
+            change(ctx, split, |all| all.toggle_axis(split).map(|_| ()));
+        }
+        SplitCommand::FocusPane(tab) => focus(ctx, tab),
+        SplitCommand::MovePane { tab, index } => {
+            change(ctx, tab, |all| all.move_pane(tab, index));
+        }
+    }
+}
+
+/// Changes a split that still exists: it may have left since the user pointed at it.
+fn change(
+    ctx: &mut Context<'_>,
+    item: impl Into<ItemId>,
+    action: impl FnOnce(&mut Workspace) -> Result<(), WorkspaceError>,
+) {
+    if ctx.workspace().locate(item).is_none() {
+        return;
+    }
+    if let Err(error) = action(ctx.workspace_mut()) {
+        ctx.explain(&error);
+    }
+}
+
+/// The keyboard went to a pane, or the user chose it.
+pub(crate) fn focus(ctx: &mut Context<'_>, tab: TabId) {
+    let is_on_screen = ctx
+        .window()
+        .is_some_and(|window| ctx.state.active_panes(window).contains(&tab));
+    if is_on_screen && let Some(window) = ctx.window_mut() {
+        window.active.insert(window.space, tab);
+    }
+}
+
+/// Whether one more page fits next to a tab, without moving it.
+pub(crate) fn has_room(ctx: &Context<'_>, tab: TabId) -> bool {
+    let workspace = ctx.workspace();
+    let is_favorite = is_favorite(workspace, tab);
+    let panes = workspace.tabs_in(workspace.row_of(tab)).len();
+    (1..MAX_PANES).contains(&panes) && !is_favorite
+}
+
+fn is_favorite(workspace: &Workspace, tab: TabId) -> bool {
+    workspace
+        .locate(tab)
+        .is_some_and(|location| location.section == Section::Favorites)
+}
+
+/// Puts a tab next to another one, or next to a split, and shows them. Tells whether it could.
+pub(crate) fn join(ctx: &mut Context<'_>, target: ItemId, tab: TabId, side: SplitSide) -> bool {
+    let workspace = ctx.workspace();
+    if workspace.locate(target).is_none() || workspace.locate(tab).is_none() {
+        return false;
+    }
+    let row = workspace.row_of(target);
+    let is_inside = workspace.row_of(tab) == row;
+    if !is_inside && workspace.tabs_in(row).len() >= MAX_PANES {
+        // Said before a favourite is copied for nothing.
+        ctx.explain(&WorkspaceError::SplitFull);
+        return false;
+    }
+    if target == ItemId::Tab(tab) {
+        return false;
+    }
+    let target = match target {
+        ItemId::Tab(target) => copy_of_favorite(ctx, target).into(),
+        ItemId::Split(_) | ItemId::Folder(_) => target,
+    };
+    let tab = copy_of_favorite(ctx, tab);
+    let split = tabs::with_ids(ctx, |workspace, ids| {
+        workspace.split_with(ids, target, tab, side)
+    });
+    match split {
+        Ok(_) => {
+            tabs::activate_tab(ctx, tab);
+            true
+        }
+        Err(error) => {
+            ctx.explain(&error);
+            false
+        }
+    }
+}
+
+/// Favourites are shared by the spaces of a profile: they cannot be part of a split. Their copy, at
+/// the top of the day, can. Any other tab is returned as it is.
+fn copy_of_favorite(ctx: &mut Context<'_>, tab: TabId) -> TabId {
+    let Some(space) = tabs::space_for(ctx, Some(tab)) else {
+        return tab;
+    };
+    if !is_favorite(ctx.workspace(), tab) {
+        return tab;
+    }
+    let url = ctx.state.address(tab).unwrap_or_default().to_owned();
+    let known = ctx.workspace().tab(tab).cloned();
+    let copy: TabId = ctx.state.ids.allocate();
+    let now = ctx.now;
+    let Some(known) = known else {
+        return tab;
+    };
+    let copied = solstice_domain::workspace::Tab {
+        id: copy,
+        url,
+        home_url: None,
+        created_at: now,
+        last_active_at: now,
+        ..known
+    };
+    let top = Destination::Today { space, index: 0 };
+    match ctx.workspace_mut().insert_tab(copied, top) {
+        Ok(()) => copy,
+        Err(_) => tab,
+    }
+}
+
+/// Opens an address in a pane next to its opener, or next to the active tab.
+pub(crate) fn open_beside(
+    ctx: &mut Context<'_>,
+    url: &str,
+    opener: Option<TabId>,
+) -> Option<TabId> {
+    windows::enter(ctx);
+    let beside = opener
+        .filter(|tab| ctx.workspace().locate(*tab).is_some())
+        .or_else(|| ctx.state.active_tab(ctx.window()?));
+    let Some(beside) = beside else {
+        return tabs::open_tab(ctx, url, None);
+    };
+    if !has_room(ctx, beside) && !is_favorite(ctx.workspace(), beside) {
+        ctx.explain(&WorkspaceError::SplitFull);
+        return None;
+    }
+    let space = tabs::space_for(ctx, Some(beside))?;
+    let tab = tabs::insert(ctx, url, space, 0)?;
+    join(ctx, beside.into(), tab, SplitSide::Right);
+    Some(tab)
 }

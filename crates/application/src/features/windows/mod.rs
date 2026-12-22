@@ -1,5 +1,22 @@
 //! Windows: main, private and mini.
 
+mod choosing;
+mod dismissing;
+mod events;
+mod lifecycle;
+mod settling;
+mod succession;
+
+pub(crate) use choosing::{enter, enter_kind, raise, stand_by};
+pub(crate) use dismissing::dismiss;
+pub(crate) use events::on_event;
+pub(crate) use lifecycle::{open, restore};
+pub(crate) use settling::Before;
+
+use crate::core::Context;
+use crate::effect::{Effect, WindowRequest};
+use crate::features::preview;
+use crate::state::WindowKind;
 use solstice_domain::ids::WindowId;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,20 +32,13 @@ pub enum WindowCommand {
     /// The pointer is held on an empty part of the window: the system moves it.
     StartMoving,
     Focus(WindowId),
+    /// Asks first when files are still coming.
     Quit,
+    /// Whatever is going on: the user was asked.
+    QuitNow,
 }
 
-mod lifecycle;
-
-pub(crate) use lifecycle::{open, restore};
-
-use crate::core::Context;
-use crate::effect::{Effect, WindowRequest};
-use crate::event::WindowEvent;
-use crate::state::WindowKind;
-
 pub(crate) fn handle(ctx: &mut Context<'_>, command: WindowCommand) {
-    let request = |request| Effect::Window(ctx.window, request);
     match command {
         WindowCommand::New => {
             open(ctx, WindowKind::Main);
@@ -36,54 +46,28 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: WindowCommand) {
         WindowCommand::NewPrivate => {
             open(ctx, WindowKind::Private);
         }
-        WindowCommand::NewMini => {
-            open(ctx, WindowKind::Mini);
-        }
+        WindowCommand::NewMini => preview::open_waiting(ctx),
         WindowCommand::Close => lifecycle::close(ctx, ctx.window),
-        WindowCommand::Minimize => ctx.effect(request(WindowRequest::Minimize)),
-        WindowCommand::ToggleMaximized => ctx.effect(request(WindowRequest::ToggleMaximized)),
+        WindowCommand::Minimize => request(ctx, WindowRequest::Minimize),
+        WindowCommand::ToggleMaximized => request(ctx, WindowRequest::ToggleMaximized),
         WindowCommand::ToggleFullscreen => {
             let fullscreen = ctx.window().is_some_and(|window| window.fullscreen);
-            ctx.effect(request(WindowRequest::SetFullscreen(!fullscreen)));
+            request(ctx, WindowRequest::SetFullscreen(!fullscreen));
         }
-        WindowCommand::StartMoving => ctx.effect(request(WindowRequest::StartMoving)),
-        WindowCommand::Focus(window) => ctx.effect(Effect::Window(window, WindowRequest::Focus)),
-        WindowCommand::Quit => ctx.effect(Effect::Quit),
-    }
-}
-
-pub(crate) fn on_event(ctx: &mut Context<'_>, fact: WindowEvent) {
-    let id = ctx.window;
-    let Some(window) = ctx.window_mut() else {
-        return;
-    };
-    match fact {
-        WindowEvent::Resized { size, scale } => {
-            window.size = size;
-            window.scale = scale;
-        }
-        WindowEvent::Focused(focused) => {
-            window.focused = focused;
-            if focused {
-                ctx.state.focus_order.retain(|other| *other != id);
-                ctx.state.focus_order.insert(0, id);
+        WindowCommand::StartMoving => request(ctx, WindowRequest::StartMoving),
+        WindowCommand::Focus(window) => {
+            if ctx.state.windows.contains_key(&window) {
+                ctx.window = window;
+                raise(ctx);
             }
         }
-        WindowEvent::Placed(placement) => {
-            window.fullscreen = placement.fullscreen;
-            window.placement = Some(placement);
-        }
-        WindowEvent::CloseRequested => lifecycle::close(ctx, id),
-        WindowEvent::PageFocused(_) => {}
+        WindowCommand::Quit => lifecycle::quit(ctx),
+        WindowCommand::QuitNow => ctx.effect(Effect::Quit),
     }
 }
 
-/// Closes what floats above the page, the last thing opened first.
-pub(crate) fn dismiss(ctx: &mut Context<'_>) {
-    let Some(window) = ctx.window_mut() else {
-        return;
-    };
-    if window.page_menu.take().is_none() {
-        window.overlay = None;
+fn request(ctx: &mut Context<'_>, request: WindowRequest) {
+    if ctx.window().is_some() {
+        ctx.effect(Effect::Window(ctx.window, request));
     }
 }

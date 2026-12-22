@@ -17,6 +17,7 @@ use crate::reply::Reply;
 use crate::state::Overlay;
 
 pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
+    let before = windows::Before::new(ctx.state);
     windows::restore(ctx, &boot.documents.session);
     ctx.effect(Effect::Vault(VaultRequest::Refresh));
     ctx.system(SystemRequest::CheckDefaultBrowser);
@@ -27,9 +28,11 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
         routing::receive(ctx, boot.addresses);
     }
     tick(ctx);
+    before.settle(ctx);
 }
 
 pub(super) fn event(ctx: &mut Context<'_>, event: Event) {
+    let before = windows::Before::new(ctx.state);
     match event {
         Event::Command(_, order) => command(ctx, order),
         Event::Engine(fact) => engine(ctx, &fact),
@@ -38,6 +41,7 @@ pub(super) fn event(ctx: &mut Context<'_>, event: Event) {
         Event::Window(_, fact) => windows::on_event(ctx, fact),
         Event::Tick => tick(ctx),
     }
+    before.settle(ctx);
 }
 
 pub(super) fn command(ctx: &mut Context<'_>, command: Command) {
@@ -93,7 +97,20 @@ fn confirm(ctx: &mut Context<'_>, agreed: bool) {
 /// Every feature sees the fact and picks what concerns it. The page itself comes first, so that
 /// the others find it up to date.
 fn engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
+    if tabs::spares(ctx, fact) {
+        return;
+    }
     browsing::on_engine(ctx, fact);
+    besides_browsing(ctx, fact);
+}
+
+/// The page that a tab had before its present one is gone: the tab itself is not concerned, only
+/// what was waiting for that page.
+pub(super) fn previous_page_closed(ctx: &mut Context<'_>, fact: &EngineEvent) {
+    besides_browsing(ctx, fact);
+}
+
+fn besides_browsing(ctx: &mut Context<'_>, fact: &EngineEvent) {
     find::on_engine(ctx, fact);
     media::on_engine(ctx, fact);
     prompts::on_engine(ctx, fact);

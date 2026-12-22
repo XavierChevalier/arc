@@ -59,15 +59,18 @@ impl Corner {
     }
 }
 
-/// As large as allowed while keeping the proportions of the video. Very tall or very wide videos
-/// get black bars, so that the controls always fit.
+/// The size asked for, or less when it is not allowed, in the proportions of the video. Very tall
+/// or very wide videos get black bars, so that the controls always fit.
 fn player_size(video: Size) -> Size {
     let known = video.width.is_finite()
         && video.height.is_finite()
         && video.width > 0.0
         && video.height > 0.0;
-    let video = if known { video } else { Size::new(16.0, 9.0) };
-    let scale = (MINI_PLAYER_MAX.width / video.width).min(MINI_PLAYER_MAX.height / video.height);
+    let usual = Size::new(MINI_PLAYER_MAX.width, MINI_PLAYER_MAX.width * 9.0 / 16.0);
+    let video = if known { video } else { usual };
+    let scale = (MINI_PLAYER_MAX.width / video.width)
+        .min(MINI_PLAYER_MAX.height / video.height)
+        .min(1.0);
     Size::new(
         (video.width * scale).max(MINI_PLAYER_MIN.width),
         (video.height * scale).max(MINI_PLAYER_MIN.height),
@@ -88,6 +91,17 @@ mod tests {
         let player = Corner::BottomRight.place(AREA, VIDEO);
         assert!((player.width / player.height - 16.0 / 9.0).abs() < 0.01);
         assert!((AREA.right() - player.right() - 16.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn the_player_is_as_small_as_asked_within_limits() {
+        let width = |width: f32| {
+            let video = Size::new(width, width * 9.0 / 16.0);
+            Corner::BottomRight.place(AREA, video).width
+        };
+        assert!((width(300.0) - 300.0).abs() < 0.01);
+        assert!((width(20.0) - MINI_PLAYER_MIN.width).abs() < 0.01);
+        assert!((width(900.0) - MINI_PLAYER_MAX.width).abs() < 0.01);
     }
 
     #[test]

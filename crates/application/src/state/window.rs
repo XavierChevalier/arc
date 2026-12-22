@@ -48,6 +48,8 @@ pub struct Window {
     pub page_menu: Option<PageMenu>,
     /// A page asked to cover the whole window.
     pub covering_tab: Option<TabId>,
+    /// The window went full screen for that page, and comes back with it.
+    pub(crate) fullscreen_for_page: bool,
     pub toasts: Vec<Toast>,
 }
 
@@ -123,6 +125,7 @@ impl Window {
             tweak_editor: None,
             page_menu: None,
             covering_tab: None,
+            fullscreen_for_page: false,
             toasts: Vec::new(),
         }
     }

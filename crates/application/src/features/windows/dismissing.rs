@@ -1,0 +1,39 @@
+//! Escape: closes one thing at a time, the last or the topmost first.
+
+use crate::core::Context;
+use crate::features::tweaks::TweakCommand;
+use crate::features::{browsing, find, preview};
+
+pub(crate) fn dismiss(ctx: &mut Context<'_>) {
+    let id = ctx.window;
+    let Some(window) = ctx.window_mut() else {
+        return;
+    };
+    if window.page_menu.take().is_some() || window.overlay.take().is_some() {
+        return;
+    }
+    if preview::close(ctx) || close_find_bar(ctx) {
+        return;
+    }
+    let Some(window) = ctx.window_mut() else {
+        return;
+    };
+    if window.tweak_editor.is_some_and(|editor| editor.picking) {
+        ctx.run(TweakCommand::StopPicking);
+        return;
+    }
+    let sidebar = &mut window.sidebar;
+    if sidebar.renaming.take().is_some() {
+        return;
+    }
+    sidebar.selection_anchor = None;
+    if !std::mem::take(&mut sidebar.selection).is_empty() {
+        return;
+    }
+    browsing::leave_fullscreen(ctx, id);
+}
+
+fn close_find_bar(ctx: &mut Context<'_>) -> bool {
+    let tab = ctx.window().and_then(|window| ctx.state.active_tab(window));
+    tab.is_some_and(|tab| find::close(ctx, tab))
+}
