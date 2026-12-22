@@ -35,12 +35,14 @@ impl FindState {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct MediaState {
     pub playing: bool,
     pub title: String,
     pub artist: String,
     pub has_video: bool,
+    /// Width over height of the video, once known.
+    pub aspect_ratio: Option<f32>,
 }
 
 impl MediaState {

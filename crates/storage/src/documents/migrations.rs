@@ -53,9 +53,9 @@ pub(super) const fn kind(key: DocumentKey) -> &'static str {
         DocumentKey::Tweaks => "tweaks",
         DocumentKey::RoutingRules => "routing-rules",
         DocumentKey::Permissions => "permissions",
-        DocumentKey::TrackerExceptions => "tracker-exceptions",
+        DocumentKey::NeverSavePasswords => "never-save-passwords",
         DocumentKey::Downloads => "downloads",
-        DocumentKey::WindowPlacement => "window-placement",
+        DocumentKey::Session => "session",
         DocumentKey::Board(_) => "board",
         DocumentKey::Note(_) => "note",
     }

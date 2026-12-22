@@ -4318,6 +4318,7 @@ dependencies = [
  "proptest",
  "serde",
  "solstice-domain",
+ "solstice-testkit",
  "thiserror 2.0.21",
  "url",
  "zeroize",
@@ -4453,8 +4454,12 @@ dependencies = [
 name = "solstice-views"
 version = "0.1.0"
 dependencies = [
+ "cosmic-text",
+ "image",
  "solstice-application",
  "solstice-domain",
+ "solstice-render",
+ "solstice-testkit",
  "solstice-ui",
 ]
 

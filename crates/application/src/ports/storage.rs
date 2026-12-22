@@ -37,9 +37,11 @@ pub enum DocumentKey {
     Tweaks,
     RoutingRules,
     Permissions,
-    TrackerExceptions,
+    /// Sites where the user does not want passwords to be saved.
+    NeverSavePasswords,
     Downloads,
-    WindowPlacement,
+    /// The windows and what each one shows.
+    Session,
     Board(BoardId),
     Note(NoteId),
 }

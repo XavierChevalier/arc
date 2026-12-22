@@ -13,3 +13,9 @@ workspace = true
 solstice-application.workspace = true
 solstice-domain.workspace = true
 solstice-ui.workspace = true
+
+[dev-dependencies]
+cosmic-text.workspace = true
+image.workspace = true
+solstice-render.workspace = true
+solstice-testkit.workspace = true

@@ -1,0 +1,175 @@
+//! What the core does whatever the feature: start, keep the engine in step, save.
+
+use solstice_application::event::WindowEvent;
+use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::windows::WindowCommand;
+use solstice_application::ports::engine::{EngineRequest, StorageKind};
+use solstice_application::{Effect, Event};
+use solstice_domain::geometry::Size;
+use solstice_domain::page::Disposition;
+use solstice_testkit::browser::Browser;
+
+fn open_in(browser: &mut Browser, disposition: Disposition) {
+    browser.send(TabCommand::Open {
+        url: "https://example.com/".into(),
+        disposition,
+    });
+}
+
+#[test]
+fn the_first_launch_opens_a_window_on_a_named_space() {
+    let browser = Browser::new();
+    let state = browser.state();
+    assert_eq!(state.windows.len(), 1);
+    assert_eq!(state.workspace.spaces()[0].name, "Home");
+    assert_eq!(state.workspace.profiles()[0].name, "Personal");
+}
+
+#[test]
+fn the_first_workspace_is_saved_at_once() {
+    let browser = Browser::new();
+    let saved = browser.documents().workspace.as_ref();
+    assert_eq!(saved, Some(&*browser.state().workspace));
+}
+
+#[test]
+fn an_opened_tab_is_shown_by_the_engine_at_the_size_of_the_card() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    let card = browser.state().layout(browser.window()).card;
+    let page = browser.engine().page(tab).unwrap();
+    assert_eq!(page.url, "https://example.com/");
+    assert!(page.visible);
+    assert_eq!(page.size, Size::new(card.width, card.height));
+}
+
+#[test]
+fn only_the_tab_on_screen_paints() {
+    let mut browser = Browser::new();
+    let first = browser.open("https://one.example/");
+    let second = browser.open("https://two.example/");
+    assert_eq!(browser.engine().visible_pages(), [second]);
+    browser.activate(first);
+    assert_eq!(browser.engine().visible_pages(), [first]);
+    assert_eq!(browser.engine().open_pages(), [first, second]);
+}
+
+#[test]
+fn a_background_tab_loads_without_being_shown() {
+    let mut browser = Browser::new();
+    let shown = browser.open("https://example.org/");
+    open_in(&mut browser, Disposition::BackgroundTab);
+    assert_eq!(browser.active_tab(), Some(shown));
+    assert_eq!(browser.engine().open_pages().len(), 2);
+    assert_eq!(browser.engine().visible_pages(), [shown]);
+}
+
+#[test]
+fn pages_follow_the_size_of_the_window() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    let before = browser.engine().page(tab).unwrap().size;
+    let window = browser.window_id();
+    browser.handle(Event::Window(
+        window,
+        WindowEvent::Resized {
+            size: Size::new(1_480.0, 900.0),
+            scale: 2.0,
+        },
+    ));
+    let page = browser.engine().page(tab).unwrap();
+    assert_eq!(
+        page.size,
+        Size::new(before.width + 200.0, before.height + 100.0)
+    );
+    assert!((page.scale - 2.0).abs() < f32::EPSILON);
+}
+
+#[test]
+fn nothing_is_asked_when_nothing_changes() {
+    let mut browser = Browser::new();
+    browser.open("https://example.com/");
+    browser.take_effects();
+    let window = browser.window_id();
+    let size = browser.window().size;
+    browser.handle(Event::Window(
+        window,
+        WindowEvent::Resized { size, scale: 1.0 },
+    ));
+    assert_eq!(browser.take_effects(), []);
+}
+
+#[test]
+fn a_page_is_opened_before_any_other_order_about_it() {
+    let mut browser = Browser::new();
+    browser.take_effects();
+    open_in(&mut browser, Disposition::NewTab);
+    let first = browser
+        .take_effects()
+        .into_iter()
+        .find_map(|effect| match effect {
+            Effect::Engine(request) => Some(request),
+            _ => None,
+        });
+    assert!(
+        matches!(first, Some(EngineRequest::Open { .. })),
+        "{first:?}"
+    );
+}
+
+#[test]
+fn a_relaunch_brings_back_the_tab_on_screen() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    let browser = browser.relaunch();
+    assert_eq!(browser.active_tab(), Some(tab));
+    assert_eq!(browser.engine().visible_pages(), [tab]);
+}
+
+#[test]
+fn new_things_never_take_the_identifier_of_saved_ones() {
+    let mut browser = Browser::new();
+    let before = browser.open("https://example.com/");
+    let mut browser = browser.relaunch();
+    let after = browser.open("https://example.org/");
+    assert!(after > before);
+}
+
+#[test]
+fn private_windows_keep_everything_in_memory() {
+    let mut browser = Browser::new();
+    browser.send(WindowCommand::NewPrivate);
+    let tab = browser.open("https://secret.example/");
+    let storage = browser.engine().page(tab).unwrap().storage;
+    assert!(matches!(storage, StorageKind::Ephemeral(_)), "{storage:?}");
+    assert!(browser.state().workspace.tab(tab).is_none());
+    let saved = format!("{:?}", browser.documents());
+    assert!(!saved.contains("secret.example"));
+}
+
+#[test]
+fn dangerous_addresses_are_refused() {
+    for url in [
+        "javascript:alert(1)",
+        "chrome://settings",
+        "data:text/html,x",
+    ] {
+        let mut browser = Browser::new();
+        browser.send(TabCommand::Open {
+            url: url.into(),
+            disposition: Disposition::NewTab,
+        });
+        assert_eq!(browser.engine().open_pages(), [], "{url}");
+        assert_eq!(browser.window().toasts.len(), 1, "{url}");
+    }
+}
+
+#[test]
+fn closing_the_last_window_quits_and_keeps_the_session() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    browser.take_effects();
+    browser.send(WindowCommand::Close);
+    assert_eq!(browser.take_effects().last(), Some(&Effect::Quit));
+    assert_eq!(browser.relaunch().active_tab(), Some(tab));
+}

@@ -1,1 +1,34 @@
 //! The screens of the browser, as pure functions of the application state.
+//!
+//! [`window`] turns the state of one window into an element tree; interactions come back as
+//! [`Command`]s. A view owns nothing and decides nothing: what a click does is up to the core,
+//! where a page goes is up to [`State::layout`]. Colours come from the palette of the space, words
+//! from [`Words`].
+
+mod boards;
+mod command_bar;
+mod frame;
+mod images;
+mod library;
+mod look;
+mod menu_bar;
+mod notes;
+mod overlays;
+mod prompts;
+mod settings;
+mod sidebar;
+mod stage;
+mod tweaks;
+mod view;
+mod welcome;
+pub mod words;
+
+pub use frame::window;
+pub use images::{ImageKey, Images, NoImages, Picture};
+pub use look::Look;
+pub use menu_bar::menu_bar;
+pub use view::{SURFACE_KEY, View};
+pub use words::{Catalogue, Words};
+
+/// What the views produce.
+pub(crate) type Element = solstice_ui::prelude::Element<solstice_application::Command>;

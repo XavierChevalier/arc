@@ -1,0 +1,35 @@
+//! What floats above the stage: command bar, switcher, editors, questions, messages.
+
+mod capture;
+mod confirm;
+mod feed_editor;
+mod mini_player;
+mod site_panel;
+mod space_editor;
+mod switcher;
+mod toasts;
+
+use crate::view::View;
+use crate::{Element, command_bar};
+use solstice_application::state::Overlay;
+use solstice_ui::prelude::*;
+
+pub(crate) fn view(view: &View<'_>) -> Element {
+    let overlay = view.window.overlay.as_ref().map(|overlay| match overlay {
+        Overlay::CommandBar(bar) => command_bar::view(view, bar),
+        Overlay::Switcher(switcher) => switcher::view(view, switcher),
+        Overlay::SpaceEditor(draft) => space_editor::view(view, draft),
+        Overlay::FeedEditor(editor) => feed_editor::view(view, editor),
+        Overlay::SitePanel => site_panel::view(view),
+        Overlay::Capture(capture) => capture::view(view, capture),
+        Overlay::Confirm(confirmation) => confirm::view(view, confirmation),
+    });
+    column()
+        .key("overlays")
+        .absolute()
+        .inset(0.0)
+        .ignore_pointer()
+        .child(mini_player::view(view))
+        .children(overlay)
+        .child(toasts::view(view))
+}

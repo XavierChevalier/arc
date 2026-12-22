@@ -1,0 +1,22 @@
+//! The screens, driven like a user would, with the real core behind them. `golden` tests compare
+//! some of them with reference pictures.
+
+mod boards;
+mod capture;
+mod command_bar;
+mod feed_editor;
+mod golden;
+mod library;
+mod menu_bar;
+mod notes;
+mod overlays;
+mod passwords;
+mod prompts;
+mod settings;
+mod sidebar;
+mod space_editor;
+mod stage;
+mod support;
+mod tweaks;
+mod welcome;
+mod window;

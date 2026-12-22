@@ -17,13 +17,13 @@ struct Report {
     audible: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Summary {
     pub(crate) media: Option<MediaState>,
     pub(crate) audible: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Change {
     Media(Option<MediaState>),
     Audible(bool),
@@ -62,6 +62,7 @@ impl Playback {
                     title: media.title.clone(),
                     artist: media.artist.clone(),
                     has_video: media.has_video,
+                    aspect_ratio: None,
                 }),
             audible: self.reports.iter().any(|report| report.audible),
         };

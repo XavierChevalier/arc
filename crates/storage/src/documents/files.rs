@@ -163,9 +163,9 @@ fn parse_file_name(name: &str) -> Option<DocumentKey> {
         DocumentKey::Tweaks,
         DocumentKey::RoutingRules,
         DocumentKey::Permissions,
-        DocumentKey::TrackerExceptions,
+        DocumentKey::NeverSavePasswords,
         DocumentKey::Downloads,
-        DocumentKey::WindowPlacement,
+        DocumentKey::Session,
     ];
     let numbered = || {
         let (kind, id) = name.strip_suffix(".json")?.rsplit_once('-')?;
@@ -194,9 +194,9 @@ mod tests {
             Just(DocumentKey::Tweaks),
             Just(DocumentKey::RoutingRules),
             Just(DocumentKey::Permissions),
-            Just(DocumentKey::TrackerExceptions),
+            Just(DocumentKey::NeverSavePasswords),
             Just(DocumentKey::Downloads),
-            Just(DocumentKey::WindowPlacement),
+            Just(DocumentKey::Session),
             any::<u64>().prop_map(|id| DocumentKey::Board(BoardId(id))),
             any::<u64>().prop_map(|id| DocumentKey::Note(NoteId(id))),
         ]

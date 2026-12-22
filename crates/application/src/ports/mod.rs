@@ -3,3 +3,4 @@
 pub mod engine;
 pub mod storage;
 pub mod system;
+pub mod vocabulary;
