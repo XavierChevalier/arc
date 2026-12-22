@@ -24,13 +24,18 @@ pub(crate) fn screen(browser: Browser) -> Screen {
 }
 
 pub(crate) fn screen_with(fonts: Fonts, browser: Browser) -> Screen {
-    Harness::with_fonts(fonts, browser, |browser: &Browser| {
+    screen_at(0, fonts, browser)
+}
+
+/// For somebody whose clocks show so many minutes more than the universal time.
+pub(crate) fn screen_at(utc_offset_minutes: i32, fonts: Fonts, browser: Browser) -> Screen {
+    Harness::with_fonts(fonts, browser, move |browser: &Browser| {
         solstice_views::window(
             browser.state(),
             browser.window_id(),
             &TestImages,
             browser.now(),
-            0,
+            utc_offset_minutes,
         )
     })
     .size(WINDOW.width, WINDOW.height)

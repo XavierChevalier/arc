@@ -7,6 +7,7 @@
 )]
 
 use super::*;
+use crate::support::screen_at;
 use solstice_application::effect::{Effect, HistoryRequest};
 use solstice_application::event::StorageEvent;
 use solstice_application::features::library::{Clearing, HistoryCommand};
@@ -14,6 +15,7 @@ use solstice_application::ports::storage::{HistoryCursor, HistoryPage, HistoryQu
 use solstice_application::ports::system::AskId;
 use solstice_domain::ids::ProfileId;
 use solstice_domain::library::{HistoryEntry, TimeRange};
+use solstice_ui::Fonts;
 
 /// The latest visit has the highest number.
 const FIRST: i64 = 1_000;
@@ -146,6 +148,18 @@ fn visits_are_listed_by_day() {
     let yesterday = screen.bounds(heading("Yesterday")).y;
     assert!(screen.bounds(page(WEATHER)).y < yesterday);
     assert!(screen.bounds(page("Tide tables")).y > yesterday);
+}
+
+/// Rye bread was read at 18:43, universal time: the next morning on the other side of the world.
+#[test]
+fn days_and_hours_are_those_of_the_user() {
+    let mut browser = Browser::new();
+    open(&mut browser, VISITS.len(), false);
+    let screen = screen_at(10 * 60, Fonts::embedded(), browser);
+    let rye = page("Rye bread, two days, no knead");
+    let told = screen.find(rye.clone()).description;
+    assert_eq!(told.as_deref(), Some("kitchen.example, 4:43"));
+    assert!(screen.bounds(rye).y < screen.bounds(heading("Yesterday")).y);
 }
 
 #[test]
