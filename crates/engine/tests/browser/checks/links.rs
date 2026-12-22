@@ -26,9 +26,10 @@ const HOME: &str = "app.home.test";
 fn keep(session: &mut Session, path: &str, html: &str) -> Result<TabId, String> {
     session.prepare(path, html);
     let url = session.server.address(HOME, path);
-    let tab = session.show_address(&url, path)?;
+    let tab = session.open(&url);
     let site = Some("home.test".to_owned());
     session.request(EngineRequest::KeepOnSite { tab, site });
+    session.on_screen(tab, path)?;
     Ok(tab)
 }
 
@@ -91,13 +92,12 @@ fn a_link_to_another_site_is_offered_as_a_preview(session: &mut Session) -> Outc
         <script>a.focus()</script>",
         link(&url)
     );
-    session.server.page("/kept-blank", &html);
+    session.prepare("/kept-blank", &html);
     session.request(EngineRequest::Navigate {
         tab,
         url: session.server.address(HOME, "/kept-blank"),
     });
-    session.title(tab, "blank")?;
-    session.loaded(tab)?;
+    session.on_screen(tab, "/kept-blank")?;
     session.press(tab, 0x0d, Some("\r"), Modifiers::default());
     is_previewed(session, &url)
 }
@@ -194,15 +194,9 @@ fn a_page_already_elsewhere_moves_freely(session: &mut Session) -> Outcome {
     let tab = keep(session, "/kept-leaves", "<title>home</title>")?;
     session.request(EngineRequest::Navigate {
         tab,
-        url: elsewhere.clone(),
+        url: elsewhere,
     });
-    session.wait("the provider to be on screen", |session| {
-        let painted = session.server.requests("/painted");
-        painted
-            .iter()
-            .any(|request| request.query == "/provider")
-            .then_some(())
-    })?;
+    session.on_screen(tab, "/provider")?;
     session.events.clear();
     session.click(tab, 50.0, 50.0);
     is_replaced(session, tab, &help)
@@ -212,6 +206,7 @@ fn a_page_that_is_no_longer_kept_moves_freely(session: &mut Session) -> Outcome 
     let url = away(session, "/free");
     let tab = keep(session, "/kept-until", &link(&url))?;
     session.request(EngineRequest::KeepOnSite { tab, site: None });
+    session.obeyed(tab)?;
     session.events.clear();
     session.click(tab, 50.0, 50.0);
     is_replaced(session, tab, &url)

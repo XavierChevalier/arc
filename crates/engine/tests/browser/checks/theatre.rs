@@ -3,7 +3,7 @@
 use super::checks;
 use crate::pictures::Picture;
 use crate::server::Response;
-use crate::session::{Outcome, Session, ensure, title_of};
+use crate::session::{Outcome, Session, ensure};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, Modifiers};
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::TabId;
@@ -165,7 +165,13 @@ fn a_video_that_takes_over_is_isolated_in_turn(session: &mut Session) -> Outcome
 
 fn a_video_in_a_frame_fills_the_page(session: &mut Session) -> Outcome {
     publish(session);
-    session.server.page("/framed-player", PLAYER);
+    // The window does not know when a frame of a frame can be clicked.
+    let framed = format!(
+        "{PLAYER}<script>const twice = then =>
+            requestAnimationFrame(() => requestAnimationFrame(then));
+        onload = () => twice(() => top.postMessage('ready', '*'))</script>"
+    );
+    session.server.page("/framed-player", &framed);
     session.server.page(
         "/middle",
         "<body style='margin:0;background:lime'><iframe src='/framed-player' allow=autoplay
@@ -178,19 +184,14 @@ fn a_video_in_a_frame_fills_the_page(session: &mut Session) -> Outcome {
     ] {
         let frame = session.server.address(host, "/middle");
         let html = format!(
-            "<body style='margin:0;background:blue'><iframe src='{frame}'
-            allow=autoplay style='position:absolute;left:100px;top:100px;width:500px;height:400px'>
-            </iframe>"
+            "<body style='margin:0;background:blue'><iframe src='{frame}' allow=autoplay
+                style='position:absolute;left:100px;top:100px;width:500px;height:400px'></iframe>
+            <script>onmessage = event => document.title = event.data</script>"
         );
         let tab = session.show(path, &html)?;
-        session.wait("the player to be there", |session| {
-            session.click(tab, 160.0, 160.0);
-            session
-                .events
-                .iter()
-                .any(|event| matches!(event, EngineEvent::MediaChanged { media: Some(media), .. } if media.playing))
-                .then_some(())
-        })?;
+        session.title(tab, "ready")?;
+        session.click(tab, 160.0, 160.0);
+        plays(session, tab)?;
         isolate(session, tab, true);
         session.picture(tab, &format!("the video of a frame of {host}"), filled)?;
         isolate(session, tab, false);
@@ -206,20 +207,7 @@ fn a_page_can_be_isolated_before_it_has_a_video(session: &mut Session) -> Outcom
     isolate(session, tab, true);
     let url = session.prepare("/video-now", PLAYER);
     session.request(EngineRequest::Navigate { tab, url });
-    session.wait("the player", |session| {
-        session
-            .events
-            .iter()
-            .any(|event| title_of(event, tab).is_some_and(|title| title == "player"))
-            .then_some(())
-    })?;
-    session.wait("a video that plays", |session| {
-        session.click(tab, 700.0, 20.0);
-        session
-            .events
-            .iter()
-            .any(|event| matches!(event, EngineEvent::MediaChanged { media: Some(media), .. } if media.playing))
-            .then_some(())
-    })?;
+    session.on_screen(tab, "/video-now")?;
+    play(session, tab)?;
     session.picture(tab, "nothing but the video", filled)
 }
