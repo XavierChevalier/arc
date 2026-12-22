@@ -113,7 +113,7 @@ fn the_archive_forgets_its_oldest_tabs() {
 fn an_archived_tab_can_be_forgotten_and_so_can_all() {
     let mut world = World::new();
     let tabs: [TabId; 3] = world.tabs(world.today());
-    world.ws.clear_today(world.space, None, world.now).unwrap();
+    world.ws.clear_today(world.space, &[], world.now).unwrap();
     world.ws.remove_from_archive(tabs[1]).unwrap();
     assert_eq!(world.archived(), [tabs[0], tabs[2]]);
     assert_eq!(
@@ -125,17 +125,17 @@ fn an_archived_tab_can_be_forgotten_and_so_can_all() {
 }
 
 #[test]
-fn clearing_the_day_can_spare_the_active_tab_with_its_split() {
+fn clearing_the_day_can_spare_active_tabs_with_their_split() {
     let mut world = World::new();
     let pinned = world.tab(world.pinned());
-    let [a, b, c, d] = world.tabs(world.today());
+    let [a, b, c, d, other] = world.tabs(world.today());
     let split = world.split(&[b, c]);
     let cleared = world
         .ws
-        .clear_today(world.space, Some(c.into()), world.now)
+        .clear_today(world.space, &items(&[c, other]), world.now)
         .unwrap();
     assert_eq!(cleared, [a, d]);
-    assert_eq!(world.today_items(), items(&[split]));
+    assert_eq!(world.today_items(), [split.into(), other.into()]);
     assert_eq!(world.pinned_items(), items(&[pinned]));
     assert_eq!(world.ws.archive()[0].reason, ArchiveReason::Cleared);
 }

@@ -96,8 +96,10 @@ fn around(here: &Situation<'_>, id: &str) -> Option<Command> {
         ids::SWITCH_TAB => has_several_tabs(here).then(|| SwitcherCommand::Next.into()),
         ids::SWITCH_TAB_BACK => has_several_tabs(here).then(|| SwitcherCommand::Previous.into()),
         ids::CLEAR_TODAY => {
+            let on_screen = tabs::on_screen(here.state);
+            let kept: Vec<_> = on_screen.map(|item| workspace.row_of(item)).collect();
             let mut today = workspace.space(space)?.today.iter();
-            let has_others = today.any(|row| Some(*row) != shown);
+            let has_others = today.any(|row| !kept.contains(row));
             has_others.then(|| TabCommand::ClearToday.into())
         }
         ids::TIDY_TITLES => tidy_titles(&here.state.settings),

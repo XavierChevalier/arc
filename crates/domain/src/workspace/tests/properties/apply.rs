@@ -197,8 +197,8 @@ impl World {
             D::CloseOthers(item) => self.ws.close_others(self.pick_item(*item), now).map(drop),
             D::CloseBelow(item) => self.ws.close_below(self.pick_item(*item), now).map(drop),
             D::Clear(keep) => {
-                let keep = keep.map(|index| self.pick_item(index));
-                self.ws.clear_today(shown, keep, now).map(drop)
+                let kept: Vec<_> = keep.iter().map(|index| self.pick_item(*index)).collect();
+                self.ws.clear_today(shown, &kept, now).map(drop)
             }
             D::Expire(spared, hours) => {
                 let spared = self.pick_item(*spared);

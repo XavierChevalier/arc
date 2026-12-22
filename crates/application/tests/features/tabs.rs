@@ -8,6 +8,7 @@
 
 mod aging;
 mod arranging;
+mod clearing;
 mod closing;
 mod naming;
 mod undoing;

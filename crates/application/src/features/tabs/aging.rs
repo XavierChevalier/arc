@@ -2,7 +2,7 @@
 //! sidebar.
 
 use super::closing::{Farewell, ask_to_close, drop_worthless, forget_in_windows};
-use super::workspace_of;
+use super::{on_screen, workspace_of};
 use crate::core::Context;
 use crate::state::State;
 use solstice_domain::ids::{ItemId, TabId};
@@ -96,9 +96,8 @@ pub(super) fn unloaded(ctx: &mut Context<'_>) {
 
 /// What is on screen, and what waits for an answer.
 fn in_use(state: &State) -> Vec<ItemId> {
-    let on_screen = state.placements().into_keys();
-    let asking = state.prompts.iter().map(|prompt| prompt.tab);
-    on_screen.chain(asking).map(ItemId::from).collect()
+    let asking = state.prompts.iter().map(|prompt| prompt.tab.into());
+    on_screen(state).chain(asking).collect()
 }
 
 fn free_memory(ctx: &mut Context<'_>) {

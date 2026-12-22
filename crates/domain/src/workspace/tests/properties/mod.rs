@@ -25,7 +25,7 @@ fn put_away(world: &mut World, item: ItemId, how: u8) -> Vec<Departed> {
         0 => world.ws.archive_item(item, reason, now),
         1 => world.ws.close_others(item, now),
         2 => world.ws.close_below(item, now),
-        _ => world.ws.clear_today(before.spaces()[0].id, Some(item), now),
+        _ => world.ws.clear_today(before.spaces()[0].id, &[item], now),
     };
     world.ws.departed_since(&before)
 }

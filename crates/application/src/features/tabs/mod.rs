@@ -40,7 +40,7 @@ pub enum TabCommand {
     CloseSelection,
     CloseOthers(ItemId),
     CloseBelow(ItemId),
-    /// Archives the tabs of the day of the current space, except the one on screen.
+    /// Archives the tabs of the day of the current space, except those a window shows.
     ClearToday,
     /// Brings back rows that were closed together, in their place and in their shape.
     UndoClose(Vec<Departed>),
@@ -123,6 +123,11 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: TabCommand) {
 
 pub(crate) fn tick(ctx: &mut Context<'_>) {
     aging::tick(ctx);
+}
+
+/// What the user sees, in any window. Nothing that sweeps tabs away may take it.
+pub(crate) fn on_screen(state: &State) -> impl Iterator<Item = ItemId> {
+    state.placements().into_keys().map(ItemId::from)
 }
 
 /// The workspace that holds a tab, to change it. Asking counts as a change: compare first.

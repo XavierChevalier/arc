@@ -5,16 +5,16 @@ use crate::ids::{ItemId, SpaceId, TabId};
 use crate::time::Timestamp;
 
 impl Workspace {
-    /// Archives the items of the day of a space, except the row of `keep`. Returns their tabs.
+    /// Archives the items of the day of a space, except the rows of `kept`. Returns their tabs.
     pub fn clear_today(
         &mut self,
         space: SpaceId,
-        keep: Option<ItemId>,
+        kept: &[ItemId],
         now: Timestamp,
     ) -> Result<Vec<TabId>, WorkspaceError> {
-        let kept = keep.map(|item| self.row_of(item));
+        let kept: Vec<ItemId> = kept.iter().map(|item| self.row_of(*item)).collect();
         let mut rows = self.require_space(space)?.today.clone();
-        rows.retain(|row| Some(*row) != kept);
+        rows.retain(|row| !kept.contains(row));
         Ok(self.put_away(rows, space, ArchiveReason::Cleared, now))
     }
 

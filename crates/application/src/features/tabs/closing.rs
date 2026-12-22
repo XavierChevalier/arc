@@ -4,7 +4,7 @@
 //! What is shown instead is decided for every feature in [`crate::features::windows`].
 
 use super::opening::is_tools;
-use super::{activate_tab, aging, workspace_of};
+use super::{activate_tab, aging, on_screen, workspace_of};
 use crate::core::Context;
 use crate::features::toasts::{self, Message, Offer};
 use crate::features::windows;
@@ -187,12 +187,12 @@ pub(super) fn close_selection(ctx: &mut Context<'_>) {
 }
 
 pub(super) fn clear_today(ctx: &mut Context<'_>) {
-    let Some(window) = ctx.window() else {
+    let Some(space) = ctx.window().map(|window| window.space) else {
         return;
     };
-    let (space, keep) = (window.space, ctx.state.active_item(window));
+    let kept: Vec<ItemId> = on_screen(ctx.state).collect();
     close_many(ctx, |workspace, now| {
-        workspace.clear_today(space, keep, now)
+        workspace.clear_today(space, &kept, now)
     });
 }
 
