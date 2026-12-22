@@ -8,6 +8,7 @@ use crate::ports::vocabulary::Text;
 use crate::state::Question;
 use solstice_domain::canvas::Note;
 use solstice_domain::ids::NoteId;
+use solstice_domain::web_address::{TypedInput, TypingContext, classify};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NoteCommand {
@@ -34,6 +35,15 @@ pub enum NoteCommand {
     Delete(NoteId),
     /// Deletes without asking.
     Erase(NoteId),
+}
+
+/// Where a link of a note leads, as written by the user or by whoever wrote what they pasted.
+/// `None` when it would run code, read a file, or is no address at all: it then stays text.
+pub fn link_address(target: &str) -> Option<String> {
+    match classify(target, TypingContext::default()) {
+        TypedInput::Address(url) | TypedInput::External(url) => Some(url),
+        TypedInput::File(_) | TypedInput::Search(_) => None,
+    }
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: NoteCommand) {

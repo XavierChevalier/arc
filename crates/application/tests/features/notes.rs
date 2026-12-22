@@ -7,7 +7,7 @@
 )]
 
 use solstice_application::effect::{Effect, SystemRequest};
-use solstice_application::features::notes::NoteCommand;
+use solstice_application::features::notes::{NoteCommand, link_address};
 use solstice_application::features::toasts::Message;
 use solstice_application::internal_page::InternalPage;
 use solstice_application::ports::storage::DocumentKey;
@@ -222,4 +222,30 @@ fn a_blank_note_is_deleted_without_a_question() {
     browser.send(NoteCommand::Delete(TRIP));
     assert!(browser.state().notes.is_empty());
     assert_eq!(browser.window().overlay, None);
+}
+
+#[test]
+fn a_link_may_leave_out_what_a_browser_guesses() {
+    assert_eq!(
+        link_address("weather.example.com/today").as_deref(),
+        Some("https://weather.example.com/today")
+    );
+    assert_eq!(
+        link_address("mailto:ada@example.com").as_deref(),
+        Some("mailto:ada@example.com")
+    );
+}
+
+#[test]
+fn a_link_that_runs_code_or_reads_a_file_leads_nowhere() {
+    for target in [
+        "javascript:alert(1)",
+        "data:text/html,<script>alert(1)</script>",
+        "file:///etc/passwd",
+        "/etc/passwd",
+        "see below",
+        "",
+    ] {
+        assert_eq!(link_address(target), None, "{target}");
+    }
 }
