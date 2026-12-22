@@ -6,6 +6,8 @@ use solstice_application::ports::system::FetchError;
 use std::sync::OnceLock;
 use std::time::Duration;
 use zbus::blocking::Proxy;
+use zbus::blocking::proxy::Builder;
+use zbus::proxy::CacheProperties;
 
 /// A desktop may have a script to run before it answers.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -25,12 +27,13 @@ impl DesktopProxies {
     }
 
     fn find(&self) -> zbus::Result<Proxy<'static>> {
-        let portal = Proxy::new(
-            &self.bus.connect_with(PATIENCE)?,
-            "org.freedesktop.portal.Desktop",
-            "/org/freedesktop/portal/desktop",
-            "org.freedesktop.portal.ProxyResolver",
-        )?;
+        let portal: Proxy<'static> = Builder::new(&self.bus.connect_with(PATIENCE)?)
+            .destination("org.freedesktop.portal.Desktop")?
+            .path("/org/freedesktop/portal/desktop")?
+            .interface("org.freedesktop.portal.ProxyResolver")?
+            // The first property would otherwise wait for all of them, whatever our patience.
+            .cache_properties(CacheProperties::No)
+            .build()?;
         portal.get_property::<u32>("version")?;
         Ok(portal)
     }
