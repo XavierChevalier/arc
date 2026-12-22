@@ -10,6 +10,7 @@ mod context;
 mod dispatch;
 mod persist;
 mod reconcile;
+mod storage;
 
 pub use boot::{Boot, Documents};
 pub(crate) use context::Context;
@@ -17,14 +18,17 @@ pub(crate) use reconcile::storage_kind;
 
 use crate::effect::Effect;
 use crate::event::Event;
+use crate::ports::engine::EngineEvent;
 use crate::ports::vocabulary::Vocabulary;
 use crate::state::State;
 use reconcile::Mirror;
 use solstice_domain::ids::WindowId;
 use solstice_domain::time::Timestamp;
+use storage::StorageWatch;
 
 pub struct Core {
     state: State,
+    storage: StorageWatch,
     mirror: Mirror,
     words: Box<dyn Vocabulary>,
 }
@@ -42,6 +46,7 @@ impl Core {
     pub fn new(boot: Boot, words: Box<dyn Vocabulary>, now: Timestamp) -> (Self, Vec<Effect>) {
         let mut core = Self {
             state: boot::state(&boot, &*words),
+            storage: StorageWatch::default(),
             mirror: Mirror::default(),
             words,
         };
@@ -66,6 +71,13 @@ impl Core {
             Event::Command(window, _) | Event::Window(window, _) => Some(*window),
             _ => None,
         };
+        if let Event::Engine(EngineEvent::Closed { tab }) = &event
+            && self.mirror.closed(*tab)
+            && self.state.pages.contains_key(tab)
+        {
+            // Another page was waiting for this one to leave. For the features, nothing closed.
+            return self.step(None, now, |_| {});
+        }
         self.step(window, now, |ctx| dispatch::event(ctx, event))
     }
 
@@ -86,6 +98,7 @@ impl Core {
             window,
             effects: &mut effects,
         });
+        self.storage.follow_profiles(&mut self.state, now);
         // What the state implies goes first: an order may be about a page opened by the same event.
         let mut all = self.mirror.catch_up(&mut self.state, now);
         all.append(&mut effects);

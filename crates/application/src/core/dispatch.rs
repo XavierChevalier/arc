@@ -18,6 +18,9 @@ use crate::state::Overlay;
 
 pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
     windows::restore(ctx, &boot.documents.session);
+    if boot.documents.workspace.is_none() && !boot.documents.session.welcomed {
+        import::show_welcome(ctx);
+    }
     ctx.effect(Effect::Vault(VaultRequest::Refresh));
     ctx.system(SystemRequest::CheckDefaultBrowser);
     if boot.recovered {
@@ -27,6 +30,7 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
         routing::receive(ctx, boot.addresses);
     }
     tick(ctx);
+    settle(ctx);
 }
 
 pub(super) fn event(ctx: &mut Context<'_>, event: Event) {
@@ -38,9 +42,17 @@ pub(super) fn event(ctx: &mut Context<'_>, event: Event) {
         Event::Window(_, fact) => windows::on_event(ctx, fact),
         Event::Tick => tick(ctx),
     }
+    settle(ctx);
+}
+
+/// What follows from what is on screen, however it came there.
+fn settle(ctx: &mut Context<'_>) {
+    sidebar::settle(ctx);
+    library::settle(ctx);
 }
 
 pub(super) fn command(ctx: &mut Context<'_>, command: Command) {
+    sidebar::notice(ctx, &command);
     match command {
         Command::Action(id) => actions::run(ctx, id),
         Command::Tab(command) => tabs::handle(ctx, command),
@@ -167,7 +179,7 @@ fn reply(ctx: &mut Context<'_>, ask: AskId, reply: Reply) {
             ctx.window = window;
             command_bar::on_reply(ctx, ask, reply);
         }
-        Purpose::HistoryList => library::on_reply(ctx, ask, reply),
+        Purpose::HistoryList => library::on_reply(ctx, reply),
         Purpose::Feed(folder) => folders::on_reply(ctx, folder, reply),
         Purpose::FeedDraft(window) => {
             ctx.window = window;

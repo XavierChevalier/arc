@@ -37,9 +37,14 @@ fn canonical(host: &str) -> String {
 }
 
 impl Tweak {
+    /// Whether the tweak was made for the pages of `host`, even if it is turned off.
+    pub fn covers(&self, host: &str) -> bool {
+        covers(&self.host, host)
+    }
+
     /// Whether an enabled tweak restyles the pages of `host`.
     pub fn applies_to(&self, host: &str) -> bool {
-        self.enabled && covers(&self.host, host)
+        self.enabled && self.covers(host)
     }
 }
 
@@ -113,7 +118,7 @@ mod tests {
     fn a_disabled_tweak_applies_nowhere() {
         let mut tweak = tweak(1, "example.com");
         tweak.enabled = false;
-        assert!(!tweak.applies_to("example.com"));
+        assert!(tweak.covers("example.com") && !tweak.applies_to("example.com"));
         assert!(in_merge_order(&[tweak]).is_empty());
     }
 

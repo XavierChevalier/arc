@@ -8,16 +8,28 @@ use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::time::Timestamp;
 use solstice_domain::tweaks::compile_all;
 use solstice_domain::web_address::site_of;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// What the outside world was last told.
 #[derive(Debug, Default)]
 pub(super) struct Mirror {
-    pages: BTreeMap<TabId, Told>,
+    pages: BTreeMap<TabId, Opened>,
+    /// Pages asked to close, until the engine says that they are gone, and whether they were asked
+    /// twice. A tab cannot have another page before.
+    leaving: BTreeMap<TabId, bool>,
     windows: BTreeMap<WindowId, String>,
     policy: Option<NetworkPolicy>,
     tweaks: Option<u64>,
     session: Option<Session>,
+}
+
+/// A page of the engine.
+#[derive(Debug)]
+struct Opened {
+    storage: StorageKind,
+    /// It closed without being asked.
+    gone: bool,
+    told: Told,
 }
 
 /// About one page.
@@ -57,6 +69,14 @@ impl Mirror {
         self.pages(state, now, &mut effects);
         self.save_session(state, &mut effects);
         effects
+    }
+
+    /// The engine says that a page is gone. Returns whether it was asked to close it.
+    pub(super) fn closed(&mut self, tab: TabId) -> bool {
+        if let Some(opened) = self.pages.get_mut(&tab) {
+            opened.gone = true;
+        }
+        self.leaving.remove(&tab).is_some()
     }
 
     fn engine_settings(&mut self, state: &State) -> Vec<Effect> {
@@ -118,16 +138,7 @@ impl Mirror {
 
     fn pages(&mut self, state: &mut State, now: Timestamp, effects: &mut Vec<Effect>) {
         let placements = state.placements();
-        let closed: BTreeSet<_> = self
-            .pages
-            .keys()
-            .filter(|tab| !state.pages.contains_key(tab))
-            .copied()
-            .collect();
-        for tab in closed {
-            self.pages.remove(&tab);
-            effects.push(Effect::Engine(EngineRequest::Close { tab }));
-        }
+        self.close_pages(state, effects);
         let dark: BTreeMap<_, _> = state
             .windows
             .values()
@@ -136,9 +147,14 @@ impl Mirror {
         let usually_dark = state.scheme() == solstice_domain::theme::Scheme::Dark;
         let sites = kept_sites(state);
         for (tab, page) in &mut state.pages {
+            if self.leaving.contains_key(tab) {
+                continue;
+            }
             let placement = placements.get(tab);
-            let told = self.pages.get(tab).cloned();
-            let is_new = told.is_none();
+            let opened = self.pages.remove(tab);
+            let is_new = opened.is_none();
+            let (gone, before) =
+                opened.map_or((false, UNSEEN), |opened| (opened.gone, opened.told));
             if is_new {
                 effects.push(Effect::Engine(EngineRequest::Open {
                     tab: *tab,
@@ -146,7 +162,6 @@ impl Mirror {
                     storage: page.storage,
                 }));
             }
-            let before = told.unwrap_or(UNSEEN);
             let mut wanted = Told {
                 visible: false,
                 zoom: page.page.zoom,
@@ -168,7 +183,37 @@ impl Mirror {
                 wanted.video_only = false;
             }
             effects.extend(differences(*tab, &before, &wanted).map(Effect::Engine));
-            self.pages.insert(*tab, wanted);
+            let opened = Opened {
+                storage: page.storage,
+                gone,
+                told: wanted,
+            };
+            self.pages.insert(*tab, opened);
+        }
+    }
+
+    /// Closes the pages the state no longer has, and those that must open in another storage.
+    fn close_pages(&mut self, state: &State, effects: &mut Vec<Effect>) {
+        let is_wanted = |tab: &TabId, opened: &Opened| {
+            let page = state.pages.get(tab);
+            page.is_some_and(|page| page.storage == opened.storage)
+        };
+        let closed: Vec<_> = self
+            .pages
+            .extract_if(.., |tab, opened| !is_wanted(tab, opened))
+            .collect();
+        for (tab, opened) in closed {
+            if !opened.gone {
+                self.leaving.insert(tab, false);
+                effects.push(Effect::Engine(EngineRequest::Close { tab }));
+            }
+        }
+        // The user is waiting for what comes next: a page asked twice leaves without a question.
+        for (tab, asked_twice) in &mut self.leaving {
+            if state.pages.contains_key(tab) && !*asked_twice {
+                *asked_twice = true;
+                effects.push(Effect::Engine(EngineRequest::Close { tab: *tab }));
+            }
         }
     }
 

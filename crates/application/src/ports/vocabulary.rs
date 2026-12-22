@@ -51,6 +51,8 @@ pub enum Text {
     NewBoard,
     NewNote,
     ImportedFolder,
+    /// Name of the file of exported bookmarks, without its extension.
+    ExportFileName,
     /// Titles of the tabs that show a page of the browser.
     WelcomePage,
     SettingsPage,
