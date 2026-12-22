@@ -16,9 +16,10 @@ pub(crate) fn follow(ctx: &mut Context<'_>, left: &[(TabId, WindowId)]) {
     {
         state.mini_player = None;
     }
-    let playing = left
-        .iter()
-        .find(|(tab, _)| state.page(*tab).is_some_and(shows_video));
+    // One that left for the player on purpose is where the user wants it.
+    let followed = state.mini_player.map(|player| player.tab);
+    let mut left = left.iter().filter(|(tab, _)| Some(*tab) != followed);
+    let playing = left.find(|(tab, _)| state.page(*tab).is_some_and(shows_video));
     if let Some((tab, window)) = playing
         && state.settings.auto_mini_player
     {

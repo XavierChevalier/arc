@@ -4,7 +4,7 @@ use super::ProfileCommand;
 use super::names::unused_name;
 use crate::core::Context;
 use crate::effect::{Effect, HistoryRequest, VaultRequest};
-use crate::features::{library, sidebar};
+use crate::features::library;
 use crate::ports::engine::{EngineRequest, StorageKind};
 use crate::ports::storage::HistoryDeletion;
 use crate::ports::vocabulary::Text;
@@ -70,8 +70,7 @@ fn ask_to_delete(ctx: &mut Context<'_>, profile: ProfileId) -> Result<(), Worksp
 }
 
 fn delete(ctx: &mut Context<'_>, profile: ProfileId) -> Result<(), WorkspaceError> {
-    let tabs = ctx.state.workspace.delete_profile(profile, ctx.now)?;
-    sidebar::tabs_left(ctx, &tabs);
+    ctx.state.workspace.delete_profile(profile, ctx.now)?;
     evacuate(ctx.state, profile);
     let state = &mut *ctx.state;
     state.grants.reset_profile(profile);

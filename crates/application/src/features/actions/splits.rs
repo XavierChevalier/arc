@@ -3,9 +3,8 @@
 use super::situation::Situation;
 use crate::command::Command;
 use crate::features::command_bar::CommandBarCommand;
-use crate::features::sidebar;
 use crate::features::splits::SplitCommand;
-use crate::features::tabs::TabCommand;
+use crate::features::tabs::{self, TabCommand};
 use solstice_domain::ids::TabId;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::shortcuts::ids;
@@ -31,13 +30,7 @@ fn has_room(here: &Situation<'_>) -> bool {
 
 /// With the tab used before this one: the command bar always adds a pane on the right.
 fn split_below(here: &Situation<'_>) -> Option<Command> {
-    let panes = here.state.active_panes(here.window);
-    let mut recent = here.window.recent.iter().copied();
-    let tab = recent
-        .find(|tab| {
-            !panes.contains(tab) && sidebar::belongs_to(here.workspace, *tab, here.window.space)
-        })
-        .filter(|_| has_room(here))?;
+    let tab = tabs::used_before(here.state, here.window).filter(|_| has_room(here))?;
     let split = SplitCommand::With {
         target: here.state.active_item(here.window)?,
         tab,

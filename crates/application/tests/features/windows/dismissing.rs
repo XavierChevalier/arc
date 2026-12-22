@@ -3,7 +3,7 @@
 use solstice_application::Command;
 use solstice_application::features::find::FindCommand;
 use solstice_application::features::preview::PreviewCommand;
-use solstice_application::features::sidebar::Renaming;
+use solstice_application::features::sidebar::{Renaming, SidebarCommand};
 use solstice_application::ports::engine::{ContextTarget, EngineEvent};
 use solstice_application::state::{Overlay, Window};
 use solstice_domain::ids::TabId;
@@ -63,4 +63,15 @@ fn things_close_one_by_one_from_the_top() {
     browser.take_effects();
     browser.send(Command::Dismiss);
     assert_eq!(browser.take_effects(), []);
+}
+
+#[test]
+fn a_hidden_sidebar_leaves_with_the_name_that_was_not_changed() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    browser.send(SidebarCommand::Toggle);
+    browser.send(SidebarCommand::StartRenaming(Renaming::Item(tab.into())));
+    browser.send(Command::Dismiss);
+    let layout = browser.state().layout(browser.window());
+    assert_eq!(layout.sidebar, None);
 }

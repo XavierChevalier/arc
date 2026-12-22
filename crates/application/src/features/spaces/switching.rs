@@ -1,8 +1,7 @@
 //! Going from one space to another. Each window remembers the tab it showed in each space.
 
 use crate::core::Context;
-use crate::features::preview::PreviewCommand;
-use crate::features::{sidebar, tabs};
+use crate::features::tabs;
 use crate::state::WindowKind;
 use solstice_domain::ids::SpaceId;
 use solstice_domain::layout::SpaceSwipe;
@@ -20,21 +19,16 @@ pub(super) fn switch(ctx: &mut Context<'_>, space: SpaceId) {
 
 /// Shows an existing space in the current window, on the tab chosen last there.
 pub(super) fn enter(ctx: &mut Context<'_>, space: SpaceId) {
-    if ctx.window().is_some_and(|window| window.preview.is_some()) {
-        ctx.run(PreviewCommand::Close);
-    }
     let Some(window) = ctx.window_mut() else {
         return;
     };
     window.space = space;
-    window.covering_tab = None;
-    window.page_menu = None;
     window.sidebar.clear_selection();
     window.sidebar.stop_renaming();
     let Some(tab) = window.active.get(&space).copied() else {
         return;
     };
-    if sidebar::belongs_to(ctx.workspace(), tab, space) {
+    if tabs::belongs_to(ctx.workspace(), tab, space) {
         tabs::activate_tab(ctx, tab);
     } else if let Some(window) = ctx.window_mut() {
         window.active.remove(&space);

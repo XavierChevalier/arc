@@ -64,6 +64,10 @@ fn step(ctx: &mut Context<'_>, forward: bool) {
     }
 }
 
+pub(crate) fn can_open(state: &State, window: &Window) -> bool {
+    recent_tabs(state, window).len() > 1
+}
+
 fn open(ctx: &mut Context<'_>) {
     let Some(window) = ctx.window() else {
         return;

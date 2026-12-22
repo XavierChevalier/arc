@@ -280,7 +280,7 @@ fn is_loadable(url: &str) -> bool {
 }
 
 /// The storage a tab of the sidebar uses: the one of its profile.
-pub(crate) fn storage_of(state: &State, tab: TabId) -> Option<StorageKind> {
+fn storage_of(state: &State, tab: TabId) -> Option<StorageKind> {
     let is_private = state
         .private
         .as_ref()

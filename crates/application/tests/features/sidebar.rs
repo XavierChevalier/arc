@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
 
 use proptest::prelude::*;
+use solstice_application::Command;
 use solstice_application::features::folders::FolderCommand;
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
 use solstice_application::features::spaces::SpaceCommand;
@@ -233,6 +234,25 @@ fn the_selection_belongs_to_the_space_on_screen() {
     browser.send(SpaceCommand::SaveDraft);
     browser.send(SpaceCommand::Previous);
     assert_eq!(selection(&browser), []);
+}
+
+#[test]
+fn rows_can_be_selected_again_after_a_selection_was_abandoned() {
+    let ways: [fn(TabId) -> Command; 3] = [
+        |_| Command::Dismiss,
+        |row| SidebarCommand::ToggleSelected(row.into()).into(),
+        |_| TabCommand::CloseSelection.into(),
+    ];
+    for abandon in ways {
+        let (mut browser, [first, middle, last]) = three_tabs();
+        browser.send(SidebarCommand::ToggleSelected(last.into()));
+        browser.send(abandon(last));
+        assert_eq!(selection(&browser), []);
+        // Another tab comes on screen without being chosen in the sidebar.
+        browser.send(TabCommand::Close(first.into()));
+        browser.send(SidebarCommand::ToggleSelected(middle.into()));
+        assert_eq!(selection(&browser), items([middle]));
+    }
 }
 
 proptest! {

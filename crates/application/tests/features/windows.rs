@@ -10,6 +10,7 @@ mod dismissing;
 use solstice_application::effect::WindowRequest;
 use solstice_application::event::WindowEvent;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::tweaks::TweakCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, StorageKind};
 use solstice_application::state::{Overlay, Question};
@@ -171,6 +172,16 @@ fn what_private_sites_were_allowed_is_forgotten() {
     browser.send(WindowCommand::Close);
     let grants = &browser.documents().grants;
     assert_eq!(grants.for_profile(profile).count(), 0);
+}
+
+#[test]
+fn an_editor_opened_over_a_private_page_writes_its_address_nowhere() {
+    let mut browser = Browser::new();
+    browser.send(WindowCommand::NewPrivate);
+    let tab = browser.open("https://example.com/");
+    browser.send(TweakCommand::Edit(tab));
+    assert!(browser.window().tweak_editor.is_some());
+    assert_eq!(browser.documents().tweaks, []);
 }
 
 #[test]

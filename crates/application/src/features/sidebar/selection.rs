@@ -2,6 +2,7 @@
 
 use super::{SelectedOver, sidebar_mut};
 use crate::core::Context;
+use crate::features::tabs;
 use crate::state::{State, Window};
 use solstice_domain::ids::{ItemId, TabId};
 use std::collections::BTreeSet;
@@ -52,7 +53,7 @@ pub(super) fn settled(state: &State, window: &Window) -> Option<(BTreeSet<ItemId
     }
     let workspace = state.workspace_of(window);
     let mut rows = window.sidebar.selection.clone();
-    rows.retain(|item| super::belongs_to(workspace, *item, window.space));
+    rows.retain(|item| tabs::belongs_to(workspace, *item, window.space));
     (!rows.is_empty()).then_some((rows, over))
 }
 

@@ -25,6 +25,9 @@ pub(super) fn profile(ctx: &Context<'_>) -> Option<ProfileId> {
 
 pub(super) fn search(ctx: &mut Context<'_>, text: String) {
     let Some(profile) = profile(ctx) else {
+        // Nor does a private window show the one of the profile seen before.
+        ctx.state.asks.withdraw(&Purpose::HistoryList);
+        ctx.state.library.history = HistoryList::default();
         return;
     };
     let list = &mut ctx.state.library.history;

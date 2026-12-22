@@ -6,6 +6,7 @@ use crate::features::browsing::PageCommand;
 use crate::features::capture::CaptureCommand;
 use crate::features::find::FindCommand;
 use crate::features::media::MiniPlayerCommand;
+use crate::features::tabs;
 use crate::features::tweaks::TweakCommand;
 use solstice_domain::ids::{TabId, TweakId};
 use solstice_domain::page::{MAX_ZOOM, MIN_ZOOM, Page, is_zoomed};
@@ -46,7 +47,7 @@ const fn reload(ignore_cache: bool) -> PageCommand {
 
 fn on_document(page: &Page, id: &str) -> Option<Command> {
     let on_page = |command| Some(Command::Page(page.tab, command));
-    let is_searched = page.find.is_some();
+    let is_searched = page.find.as_ref().is_some_and(|it| !it.query.is_empty());
     match id {
         ids::PRINT => on_page(PageCommand::Print),
         ids::SAVE_PDF => on_page(PageCommand::SavePdf),
@@ -69,24 +70,40 @@ fn media(here: &Situation<'_>, id: &str) -> Option<Command> {
             let tab = seen
                 .map(|page| page.tab)
                 .or_else(|| player.map(|player| player.tab))
-                .or_else(|| playing(here, false))?;
+                .or_else(|| playing(here))?;
             Some(Command::Page(tab, PageCommand::TogglePlayback))
         }
         ids::MINI_PLAYER if player.is_some() => Some(MiniPlayerCommand::Return.into()),
         ids::MINI_PLAYER if here.has_sidebar() => {
-            let seen = here.page().filter(|page| has_video(page));
-            let tab = seen.map(|page| page.tab).or_else(|| playing(here, true))?;
+            let tab = film_on_screen(here).or_else(|| film_elsewhere(here))?;
             Some(MiniPlayerCommand::Show(tab).into())
         }
         _ => None,
     }
 }
 
-fn playing(here: &Situation<'_>, video_only: bool) -> Option<TabId> {
+fn playing(here: &Situation<'_>) -> Option<TabId> {
     let mut pages = here.state.pages.values().map(|live| &live.page);
-    let plays = |page: &&Page| page.media.as_ref().is_some_and(|media| media.playing);
-    let found = pages.find(|page| plays(page) && (!video_only || has_video(page)));
-    found.map(|page| page.tab)
+    pages.find(|page| plays(page)).map(|page| page.tab)
+}
+
+/// The film goes to the corner when another tab can take its place.
+fn film_on_screen(here: &Situation<'_>) -> Option<TabId> {
+    let tab = here.tab.filter(|_| here.window.preview.is_none())?;
+    let has_film = has_video(&here.state.page(tab)?.page);
+    (has_film && tabs::used_before(here.state, here.window).is_some()).then_some(tab)
+}
+
+/// Private tabs are not to be seen from the other windows.
+fn film_elsewhere(here: &Situation<'_>) -> Option<TabId> {
+    let is_hidden = |tab| here.workspace.tab(tab).is_some() && here.state.shown_in(tab).is_none();
+    let mut pages = here.state.pages.values().map(|live| &live.page);
+    let film = pages.find(|page| plays(page) && has_video(page) && is_hidden(page.tab));
+    film.map(|page| page.tab)
+}
+
+fn plays(page: &Page) -> bool {
+    page.media.as_ref().is_some_and(|media| media.playing)
 }
 
 fn has_video(page: &Page) -> bool {

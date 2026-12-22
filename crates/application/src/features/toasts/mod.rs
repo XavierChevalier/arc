@@ -92,7 +92,6 @@ pub enum Problem {
     ImageUnreadable,
     CaptureFailed,
     PdfFailed,
-    NoFeedThere,
     VaultLocked,
     /// A document could not be saved; the text says why.
     NotSaved(String),

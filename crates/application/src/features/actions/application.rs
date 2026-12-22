@@ -23,7 +23,58 @@ pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
         .or_else(|| here.has_sidebar().then(|| in_a_tab(here, id)).flatten())
 }
 
+/// On macOS the menu bar outlives the windows. These do not need one.
+const ON_ITS_OWN: [&str; 4] = [
+    ids::NEW_WINDOW,
+    ids::NEW_PRIVATE_WINDOW,
+    ids::NEW_MINI_WINDOW,
+    ids::QUIT,
+];
+
+/// A window opens for these.
+const IN_A_NEW_WINDOW: [&str; 9] = [
+    ids::NEW_TAB,
+    ids::REOPEN_TAB,
+    ids::LIBRARY,
+    ids::HISTORY,
+    ids::DOWNLOADS,
+    ids::ARCHIVE,
+    ids::SETTINGS,
+    ids::CLEAR_BROWSING_DATA,
+    ids::IMPORT_DATA,
+];
+
+/// What an action does when no window is open.
+pub(super) enum Alone {
+    Runs(Command),
+    OpensWindow,
+}
+
+pub(super) fn without_window(id: &str) -> Option<Alone> {
+    if IN_A_NEW_WINDOW.contains(&id) {
+        return Some(Alone::OpensWindow);
+    }
+    let command = about_windows(id).filter(|_| ON_ITS_OWN.contains(&id));
+    command.map(|command| Alone::Runs(command.into()))
+}
+
+fn about_windows(id: &str) -> Option<WindowCommand> {
+    Some(match id {
+        ids::FULL_SCREEN => WindowCommand::ToggleFullscreen,
+        ids::NEW_WINDOW => WindowCommand::New,
+        ids::NEW_PRIVATE_WINDOW => WindowCommand::NewPrivate,
+        ids::NEW_MINI_WINDOW => WindowCommand::NewMini,
+        ids::MINIMIZE_WINDOW => WindowCommand::Minimize,
+        ids::CLOSE_WINDOW => WindowCommand::Close,
+        ids::QUIT => WindowCommand::Quit,
+        _ => return None,
+    })
+}
+
 fn anywhere(here: &Situation<'_>, id: &str) -> Option<Command> {
+    if let Some(command) = about_windows(id) {
+        return Some(command.into());
+    }
     Some(match id {
         ids::EDIT_ADDRESS => {
             let mode = here
@@ -32,13 +83,6 @@ fn anywhere(here: &Situation<'_>, id: &str) -> Option<Command> {
             CommandBarCommand::Open(mode).into()
         }
         ids::SHOW_ACTIONS => CommandBarCommand::Open(CommandBarMode::Actions).into(),
-        ids::FULL_SCREEN => WindowCommand::ToggleFullscreen.into(),
-        ids::NEW_WINDOW => WindowCommand::New.into(),
-        ids::NEW_PRIVATE_WINDOW => WindowCommand::NewPrivate.into(),
-        ids::NEW_MINI_WINDOW => WindowCommand::NewMini.into(),
-        ids::MINIMIZE_WINDOW => WindowCommand::Minimize.into(),
-        ids::CLOSE_WINDOW => WindowCommand::Close.into(),
-        ids::QUIT => WindowCommand::Quit.into(),
         ids::SET_DEFAULT_BROWSER => {
             let is_ours = here.state.default_browser == DefaultBrowser::Yes;
             return (!is_ours).then(|| SettingsCommand::MakeDefaultBrowser.into());

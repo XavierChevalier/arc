@@ -2,6 +2,7 @@
 
 use super::{Destination, Workspace, WorkspaceError};
 use crate::ids::{FolderId, ItemId, ProfileId, SpaceId, SplitId, TabId};
+use std::collections::BTreeMap;
 
 /// A list that holds items. Each item is in exactly one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -84,6 +85,62 @@ impl Workspace {
             space,
             profile,
         })
+    }
+
+    /// Where every tab lives, to look for many of them: [`Self::locate`] goes through the lists
+    /// each time.
+    pub fn locations(&self) -> BTreeMap<TabId, Location> {
+        let mut found = BTreeMap::new();
+        for profile in &self.profiles {
+            let favorites = Location {
+                container: Container::Favorites(profile.id),
+                index: 0,
+                section: Section::Favorites,
+                space: None,
+                profile: profile.id,
+            };
+            let tabs: Vec<ItemId> = profile.favorites.iter().map(|tab| (*tab).into()).collect();
+            self.locate_all(&tabs, favorites, &mut found);
+        }
+        for space in &self.spaces {
+            let pinned = Location {
+                container: Container::Pinned(space.id),
+                index: 0,
+                section: Section::Pinned,
+                space: Some(space.id),
+                profile: space.profile,
+            };
+            let today = Location {
+                container: Container::Today(space.id),
+                section: Section::Today,
+                ..pinned
+            };
+            self.locate_all(&space.pinned, pinned, &mut found);
+            self.locate_all(&space.today, today, &mut found);
+        }
+        found
+    }
+
+    fn locate_all(&self, items: &[ItemId], list: Location, found: &mut BTreeMap<TabId, Location>) {
+        for (index, item) in items.iter().enumerate() {
+            match item {
+                ItemId::Tab(tab) => {
+                    found.insert(*tab, Location { index, ..list });
+                }
+                ItemId::Folder(id) => {
+                    let container = Container::Folder(*id);
+                    let children = self.folder(*id).map(|folder| folder.children.as_slice());
+                    let inside = Location { container, ..list };
+                    self.locate_all(children.unwrap_or_default(), inside, found);
+                }
+                ItemId::Split(id) => {
+                    let container = Container::Split(*id);
+                    let panes = self.split(*id).into_iter().flat_map(|split| &split.panes);
+                    let panes: Vec<ItemId> = panes.map(|tab| (*tab).into()).collect();
+                    self.locate_all(&panes, Location { container, ..list }, found);
+                }
+            }
+        }
     }
 
     /// The tabs held by an item, in the order they are shown.

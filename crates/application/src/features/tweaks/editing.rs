@@ -110,6 +110,13 @@ fn forget_if_useless(ctx: &mut Context<'_>, id: TweakId) {
     }
 }
 
+/// The tweaks, without the one just created by opening the editor: looking at a page, above all in
+/// a private window, writes its address nowhere.
+pub(crate) fn worth_saving(state: &State) -> Vec<Tweak> {
+    let written = |tweak: &&Tweak| !changes_nothing(tweak);
+    state.tweaks.iter().filter(written).cloned().collect()
+}
+
 fn changes_nothing(tweak: &Tweak) -> bool {
     *tweak
         == Tweak {

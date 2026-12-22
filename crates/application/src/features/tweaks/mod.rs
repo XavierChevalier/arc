@@ -4,6 +4,8 @@ mod editing;
 mod picking;
 mod sharing;
 
+pub(crate) use editing::worth_saving;
+
 use crate::core::Context;
 use crate::ports::engine::EngineEvent;
 use crate::reply::Reply;

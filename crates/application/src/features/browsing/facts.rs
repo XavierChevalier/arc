@@ -179,9 +179,10 @@ fn failed(ctx: &mut Context<'_>, tab: TabId, error: PageError) {
 }
 
 fn crashed(ctx: &mut Context<'_>, tab: TabId) {
-    if ctx.state.shown_in(tab).is_none() {
-        // Nobody saw it fall: it loads again when shown.
-        ctx.state.pages.remove(&tab);
+    let was_leaving = ctx.state.page(tab).is_some_and(|live| live.closing);
+    if was_leaving || ctx.state.shown_in(tab).is_none() {
+        // Nobody saw it fall, or will miss it: a tab that stays loads again when shown.
+        tabs::closed(ctx, tab);
         return;
     }
     close_menu(ctx, tab);

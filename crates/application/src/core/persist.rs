@@ -1,7 +1,7 @@
 //! Turns changes of the state into documents to save.
 
 use crate::effect::{Document, Effect};
-use crate::features::{downloads, permissions};
+use crate::features::{downloads, permissions, tweaks};
 use crate::ports::storage::DocumentKey;
 use crate::state::State;
 
@@ -17,7 +17,7 @@ pub(super) fn changes(state: &mut State) -> Vec<Effect> {
         documents.push(Document::Settings((*state.settings).clone()));
     }
     if state.tweaks.take_changed() {
-        documents.push(Document::Tweaks((*state.tweaks).clone()));
+        documents.push(Document::Tweaks(tweaks::worth_saving(state)));
     }
     if state.rules.take_changed() {
         documents.push(Document::RoutingRules((*state.rules).clone()));

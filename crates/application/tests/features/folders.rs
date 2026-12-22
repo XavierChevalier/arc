@@ -14,6 +14,7 @@ mod refreshing;
 use solstice_application::Command;
 use solstice_application::features::folders::{FeedEditor, FeedProblem, FolderCommand};
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
+use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::system::{AskId, FetchError, FetchRequest, Fetched};

@@ -12,12 +12,12 @@ mod profiles;
 mod swiping;
 mod switching;
 
-use solstice_application::effect::{HistoryRequest, VaultRequest};
+use solstice_application::effect::{HistoryRequest, VaultRequest, WindowRequest};
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
 use solstice_application::features::spaces::{ProfileCommand, SpaceCommand, SpaceDraft};
 use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::ports::engine::{EngineRequest, StorageKind};
+use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
 use solstice_application::ports::storage::HistoryDeletion;
 use solstice_application::state::{LivePage, Overlay, Question};
 use solstice_application::{Command, Effect};

@@ -56,6 +56,24 @@ fn a_folder_that_would_be_too_deep_is_refused_with_an_explanation() {
 }
 
 #[test]
+fn favourites_are_gathered_in_the_space_on_screen_after_the_other_tabs() {
+    let mut browser = Browser::new();
+    let favorite = browser.open("https://one.example/");
+    let tab = browser.open("https://two.example/");
+    browser.send(TabCommand::ToggleFavorite(favorite));
+    browser.send(FolderCommand::Wrap(vec![favorite.into()]));
+    let gathered = folder(&browser, top_folder(&browser)).children.clone();
+    assert_eq!(gathered, [ItemId::Tab(favorite)]);
+
+    browser.send(TabCommand::ToggleFavorite(favorite));
+    browser.send(FolderCommand::Wrap(vec![favorite.into(), tab.into()]));
+    let gathered = browser.state().workspace.locate(favorite).unwrap();
+    let with_the_other = browser.state().workspace.locate(tab).unwrap();
+    assert_eq!(gathered.container, with_the_other.container);
+    assert!(with_the_other.index < gathered.index);
+}
+
+#[test]
 fn folders_of_a_private_window_stay_private() {
     let mut browser = Browser::new();
     browser.send(WindowCommand::NewPrivate);

@@ -13,7 +13,7 @@ use crate::state::State;
 use solstice_domain::ids::{ItemId, TabId};
 use solstice_domain::page::Page;
 use solstice_domain::time::Timestamp;
-use solstice_domain::workspace::{ArchiveReason, Closed, Container, Workspace, WorkspaceError};
+use solstice_domain::workspace::{ArchiveReason, Closed, Workspace, WorkspaceError};
 
 /// What becomes of a tab once its page is gone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,9 +176,8 @@ pub(super) fn close_selection(ctx: &mut Context<'_>) {
     let Some(window) = ctx.window_mut() else {
         return;
     };
-    let selection = std::mem::take(&mut window.sidebar.selection);
-    window.sidebar.selection_anchor = None;
-    let selection: Vec<_> = selection.into_iter().collect();
+    let selection: Vec<_> = window.sidebar.selection.iter().copied().collect();
+    window.sidebar.clear_selection();
     match selection[..] {
         [item] => close(ctx, item),
         _ => close_together(ctx, &selection),

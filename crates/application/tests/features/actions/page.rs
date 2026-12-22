@@ -35,6 +35,17 @@ fn only_what_the_page_can_do_is_offered() {
 }
 
 #[test]
+fn there_is_no_next_match_before_something_is_looked_for() {
+    let mut browser = Browser::new();
+    browser.open("https://example.com/");
+    browser.send(FindCommand::Open);
+    assert_eq!(command(&browser, ids::FIND_NEXT), None);
+    browser.send(FindCommand::SetQuery("bread".into()));
+    let next = FindCommand::Next.into();
+    assert_eq!(command(&browser, ids::FIND_NEXT), Some(next));
+}
+
+#[test]
 fn zoom_stops_at_its_limits() {
     let mut browser = Browser::new();
     browser.open("https://example.com/");
@@ -135,4 +146,24 @@ fn the_closest_tweak_of_a_site_is_turned_on_and_off() {
         command(&browser, ids::TOGGLE_TWEAK),
         Some(TweakCommand::Toggle(closest).into())
     );
+}
+
+#[test]
+fn a_film_on_screen_goes_to_the_corner_and_leaves_its_place_to_the_tab_used_before() {
+    let mut browser = Browser::new();
+    browser.arrange(|state| state.settings.auto_mini_player = false);
+    let before = browser.open("https://example.com/");
+    let film = browser.open("https://film.example/");
+    with_page(&mut browser, |page| page.media = Some(plays(true)));
+    browser.send(Command::Action(ids::MINI_PLAYER));
+    assert_eq!(browser.state().mini_player.map(|it| it.tab), Some(film));
+    assert_eq!(browser.active_tab(), Some(before));
+}
+
+#[test]
+fn a_film_that_has_nothing_to_leave_its_place_to_stays() {
+    let mut browser = Browser::new();
+    browser.open("https://film.example/");
+    with_page(&mut browser, |page| page.media = Some(plays(true)));
+    assert_eq!(command(&browser, ids::MINI_PLAYER), None);
 }

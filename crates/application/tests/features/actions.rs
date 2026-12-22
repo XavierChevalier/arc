@@ -8,9 +8,11 @@ mod splits;
 mod tabs;
 mod windows;
 
+use solstice_application::effect::SystemRequest;
 use solstice_application::features::actions::{command_for, is_available};
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
+use solstice_application::features::find::FindCommand;
 use solstice_application::features::folders::FolderCommand;
 use solstice_application::features::library::LibraryCommand;
 use solstice_application::features::media::{MiniPlayer, MiniPlayerCommand};
@@ -20,21 +22,22 @@ use solstice_application::features::sidebar::{Renaming, SidebarCommand};
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::toasts::Message;
 use solstice_application::features::tweaks::TweakCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, LibrarySection, SettingsSection};
 use solstice_application::ports::engine::StorageKind;
-use solstice_application::ports::system::DefaultBrowser;
-use solstice_application::state::LivePage;
-use solstice_application::{Command, Documents};
+use solstice_application::ports::system::{ClipboardContent, DefaultBrowser, SystemEvent};
+use solstice_application::state::{LivePage, WindowKind};
+use solstice_application::{Command, Documents, Effect};
 use solstice_domain::ids::{ItemId, SpaceId, SplitId, TabId, TweakId};
 use solstice_domain::layout::Corner;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::page::{FindState, MAX_ZOOM, MIN_ZOOM, MediaState, Page};
-use solstice_domain::shortcuts::{catalogue, ids};
+use solstice_domain::shortcuts::{Platform, catalogue, ids};
 use solstice_domain::tweaks::Tweak;
 use solstice_domain::workspace::{ArchiveReason, Destination, SplitSide};
-use solstice_testkit::browser::Browser;
+use solstice_testkit::browser::{Browser, START, boot_with};
 use std::collections::BTreeSet;
 
 fn command(browser: &Browser, id: &str) -> Option<Command> {
@@ -137,7 +140,10 @@ fn busy() -> Browser {
         page.can_go_forward = true;
         page.loading = true;
         page.zoom = 1.5;
-        page.find = Some(FindState::default());
+        page.find = Some(FindState {
+            query: "bread".into(),
+            ..FindState::default()
+        });
         page.media = Some(MediaState {
             has_video: true,
             ..MediaState::default()
