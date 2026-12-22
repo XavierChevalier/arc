@@ -55,7 +55,11 @@ fn card(view: &View<'_>, note: &Note, size: Size) -> Card {
         content: sheet(view, note, size),
         open: NoteCommand::Open(note.id).into(),
         actions: vec![
-            act("copy", words.copy_note(), NoteCommand::CopyMarkdown(note.id)),
+            act(
+                "copy",
+                words.copy_note(),
+                NoteCommand::CopyMarkdown(note.id),
+            ),
             act("trash", words.delete_note(), NoteCommand::Delete(note.id)),
         ],
     }
@@ -66,7 +70,10 @@ fn sheet(view: &View<'_>, note: &Note, size: Size) -> Element {
     let mut lines = Vec::new();
     write_lines(&markdown::parse(&note.body), &mut lines);
     // The title is already under the card.
-    if lines.first().is_some_and(|line| line.words == note.title.trim()) {
+    if lines
+        .first()
+        .is_some_and(|line| line.words == note.title.trim())
+    {
         lines.remove(0);
     }
     let lines = lines.into_iter().take(LINES).map(|line| {
@@ -84,7 +91,10 @@ fn sheet(view: &View<'_>, note: &Note, size: Size) -> Element {
         line.children(mark).child(words)
     });
     // Long notes go on under the edge.
-    let veil = linear_gradient(180.0, [(0.0, colors.surface.alpha(0.0)), (1.0, colors.surface)]);
+    let veil = linear_gradient(
+        180.0,
+        [(0.0, colors.surface.alpha(0.0)), (1.0, colors.surface)],
+    );
     let end = row()
         .absolute()
         .bottom(0.0)

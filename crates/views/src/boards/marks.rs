@@ -1,9 +1,9 @@
 //! What shows over the shapes while they are chosen, moved and aligned.
 
+use super::Canvas;
 use super::canvas::cursor_of;
 use super::paint::{self, Place};
 use super::shapes::over;
-use super::Canvas;
 use crate::Element;
 use crate::view::View;
 use solstice_application::features::boards::{BoardSession, Gesture, Grips};
@@ -42,7 +42,11 @@ pub(super) fn view(view: &View<'_>, canvas: Canvas<'_>) -> Vec<Element> {
         None => {}
     }
     if let Some(gesture) = &session.gesture {
-        marks.extend(guides(gesture.guides(), viewport, view.tokens().colors.danger));
+        marks.extend(guides(
+            gesture.guides(),
+            viewport,
+            view.tokens().colors.danger,
+        ));
         if let Gesture::Selecting { area, .. } = gesture {
             marks.push(marquee(*area, viewport, accent));
         }

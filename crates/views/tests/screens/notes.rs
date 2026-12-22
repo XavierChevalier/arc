@@ -18,8 +18,8 @@ use solstice_domain::ids::NoteId;
 use solstice_domain::page::Disposition;
 use solstice_testkit::browser::{Browser, START};
 use solstice_testkit::golden::assert_golden;
-use solstice_ui::{Key, Modifiers, Role};
 use solstice_ui::testing::{Query, button, label, role};
+use solstice_ui::{Key, Modifiers, Role};
 
 const NOTE: NoteId = NoteId(4);
 const TRIP: &str = "\
@@ -200,7 +200,10 @@ fn deleting_a_note_asks_first() {
 
 #[test]
 fn a_note_being_written() {
-    assert_golden("screens/notes-write", &card(note("Week in the mountains", TRIP), 1.0));
+    assert_golden(
+        "screens/notes-write",
+        &card(note("Week in the mountains", TRIP), 1.0),
+    );
 }
 
 #[test]

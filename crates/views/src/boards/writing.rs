@@ -82,7 +82,11 @@ fn lines(canvas: Canvas<'_>, words: &str) -> Option<Lines> {
             let caret = 0.1 * font_size;
             Some(Lines {
                 at: Spot::new(shape.bounds.x, shape.bounds.y),
-                width: if wraps { width + caret } else { room(words, font_size) },
+                width: if wraps {
+                    width + caret
+                } else {
+                    room(words, font_size)
+                },
                 size: font_size,
                 color: shape.color,
             })

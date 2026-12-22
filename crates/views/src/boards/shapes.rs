@@ -40,7 +40,13 @@ pub(super) fn all(
             }
             ShapeKind::Image { asset, .. } => {
                 layers.extend(paint_together(&mut painted, viewport));
-                layers.push(image(view, shape, asset, viewport, ink_on(board.background)));
+                layers.push(image(
+                    view,
+                    shape,
+                    asset,
+                    viewport,
+                    ink_on(board.background),
+                ));
             }
             _ => painted.push(shape.clone()),
         }
@@ -101,13 +107,7 @@ fn lines(shape: &Shape, words: &str, font_size: f32, viewport: Viewport) -> Elem
     }))
 }
 
-fn image(
-    view: &View<'_>,
-    shape: &Shape,
-    asset: &str,
-    viewport: Viewport,
-    ink: Color,
-) -> Element {
+fn image(view: &View<'_>, shape: &Shape, asset: &str, viewport: Viewport, ink: Color) -> Element {
     let known = view.images.picture(&ImageKey::Asset(asset.to_owned()));
     let tile = match known {
         Some(known) => picture(known.texture),
@@ -125,9 +125,11 @@ fn image(
 
 /// What is always seen on a paper.
 pub(super) fn ink_on(paper: Rgb) -> Color {
-    opaque(if paper.contrast(brand::INK) >= paper.contrast(brand::FROST) {
-        brand::INK
-    } else {
-        brand::FROST
-    })
+    opaque(
+        if paper.contrast(brand::INK) >= paper.contrast(brand::FROST) {
+            brand::INK
+        } else {
+            brand::FROST
+        },
+    )
 }

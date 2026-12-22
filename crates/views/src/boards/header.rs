@@ -148,11 +148,10 @@ fn zoom(view: &View<'_>, canvas: Canvas<'_>) -> Element {
                 MenuItem::new(label, send(by(level / zoom)))
             });
             let all = MenuItem::new(words.show_whole_board(), send(CanvasCommand::ShowAll));
-            menu(&tokens, [all, MenuItem::separator()].into_iter().chain(levels))
+            menu(
+                &tokens,
+                [all, MenuItem::separator()].into_iter().chain(levels),
+            )
         });
-    row()
-        .shrink(0.0)
-        .child(out)
-        .child(level)
-        .child(closer)
+    row().shrink(0.0).child(out).child(level).child(closer)
 }

@@ -1,9 +1,9 @@
 //! The picture, and what to do with it.
 
 use super::{cancel, divider, strip};
+use crate::Element;
 use crate::boards::shown_name;
 use crate::images::ImageKey;
-use crate::Element;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::capture::{CaptureCommand, Picture};
@@ -83,9 +83,8 @@ fn fitted(picture: Size, room: Size) -> Size {
 
 fn actions(view: &View<'_>) -> Element {
     let (tokens, words) = (view.tokens(), view.words);
-    let action = |key, glyph, label, look| {
-        with_icon(tokens, button(tokens, look, label), glyph).key(key)
-    };
+    let action =
+        |key, glyph, label, look| with_icon(tokens, button(tokens, look, label), glyph).key(key);
     let save = CaptureCommand::Save {
         utc_offset_minutes: view.utc_offset_minutes,
     };
@@ -100,8 +99,7 @@ fn actions(view: &View<'_>) -> Element {
                 .on_click(save.into()),
         )
         .child(
-            action("board", "board", words.add_to_board(), ButtonLook::Quiet)
-                .popup(boards(view)),
+            action("board", "board", words.add_to_board(), ButtonLook::Quiet).popup(boards(view)),
         )
         .child(divider(view))
         .child(cancel(view))

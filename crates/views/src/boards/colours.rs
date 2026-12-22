@@ -72,8 +72,12 @@ pub(super) fn swatch(
     let disc = row().square(18.0).radius(9.0).centered().decorative();
     let disc = match colour {
         // The edge shows a colour close to the one of the panel.
-        Some(colour) => disc.fill(opaque(colour)).border(1.0, colors.text_muted.alpha(0.4)),
-        None => disc.border(1.5, colors.text_muted).child(crossed_out(colors.text_muted)),
+        Some(colour) => disc
+            .fill(opaque(colour))
+            .border(1.0, colors.text_muted.alpha(0.4)),
+        None => disc
+            .border(1.5, colors.text_muted)
+            .child(crossed_out(colors.text_muted)),
     };
     let ring = if holds {
         colors.accent

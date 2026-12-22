@@ -83,7 +83,13 @@ fn tool(tokens: &Tokens, words: Words, tool: Tool, key: char, holds: bool) -> El
         .transition(motion::TOUCH)
         .when(!holds, |tool| tool.when_hovered(|s| s.fill(colors.hover)))
         .when_pressed(|s| s.scale(0.92))
-        .child(icon(picto).square(19.0).color(color).transition(motion::TOUCH).decorative());
+        .child(
+            icon(picto)
+                .square(19.0)
+                .color(color)
+                .transition(motion::TOUCH)
+                .decorative(),
+        );
     focus_ring(tokens, tool)
 }
 

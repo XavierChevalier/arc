@@ -71,7 +71,14 @@ pub(super) fn shape(shape: &Shape, place: Place, scene: &mut Scene) {
         ShapeKind::Arrow => {
             let (tail, head) = shape.ends();
             let reach = place.length(arrow_head(shape));
-            arrow(place.point(tail), place.point(head), reach, width, color, scene);
+            arrow(
+                place.point(tail),
+                place.point(head),
+                reach,
+                width,
+                color,
+                scene,
+            );
         }
         ShapeKind::Pen { points } => {
             let origin = Point::new(shape.bounds.x, shape.bounds.y);
@@ -109,14 +116,7 @@ pub(super) fn arrow_head(shape: &Shape) -> f32 {
     (9.0 + 3.0 * shape.stroke_width).min(tail.distance(head) * 0.5)
 }
 
-fn arrow(
-    tail: [f32; 2],
-    head: [f32; 2],
-    reach: f32,
-    width: f32,
-    color: Color,
-    scene: &mut Scene,
-) {
+fn arrow(tail: [f32; 2], head: [f32; 2], reach: f32, width: f32, color: Color, scene: &mut Scene) {
     /// Between the line and the sides of its point.
     const OPENING: f32 = 0.55;
     let angle = (tail[1] - head[1]).atan2(tail[0] - head[0]);
@@ -149,7 +149,9 @@ fn fill_ellipse(frame: Rect, outline: f32, color: Color, scene: &mut Scene) {
     const OVERLAP: f32 = 1.0;
     let middle = frame.center();
     let (across, down) = (frame.width / 2.0, frame.height / 2.0);
-    let count = (frame.height / (outline * 0.5).clamp(1.0, 4.0)).ceil().max(1.0) as usize;
+    let count = (frame.height / (outline * 0.5).clamp(1.0, 4.0))
+        .ceil()
+        .max(1.0) as usize;
     let band = frame.height / count as f32;
     for index in 0..count {
         let top = index as f32 * band - down;

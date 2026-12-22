@@ -11,7 +11,6 @@ mod library;
 mod notes;
 mod overlays;
 mod passwords;
-mod preview;
 mod prompts;
 mod settings;
 mod sidebar;

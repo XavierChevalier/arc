@@ -103,10 +103,7 @@ fn the_fills_of_a_shape() {
 #[test]
 fn the_papers_of_a_board() {
     let more = button("Paper and more");
-    assert_golden(
-        "screens/boards-papers",
-        &after(drawing(garden()), &[more]),
-    );
+    assert_golden("screens/boards-papers", &after(drawing(garden()), &[more]));
 }
 
 #[test]

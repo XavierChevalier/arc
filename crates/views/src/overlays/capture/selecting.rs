@@ -127,7 +127,11 @@ fn veil(view: &View<'_>, page: Area, area: Option<Area>) -> Element {
         .radius(view.layout.card_radius)
         .clip()
         .ignore_pointer()
-        .children(pieces.into_iter().map(|piece| placed(row(), piece).fill(ink)))
+        .children(
+            pieces
+                .into_iter()
+                .map(|piece| placed(row(), piece).fill(ink)),
+        )
 }
 
 fn placed(element: Element, place: Area) -> Element {

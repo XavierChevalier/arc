@@ -52,7 +52,7 @@ words! {
     picking_done => "Done" | "Terminé";
     nothing_hidden => "Nothing is hidden" | "Rien n’est masqué";
     nothing_hidden_hint => "Banners, sidebars, comments: point at what you never want to see here again."
-        | "Bannières, colonnes, commentaires\u{a0}: désignez ce que vous ne voulez plus voir ici.";
+        | "Bannières, colonnes, commentaires\u{a0}: désignez ce que vous ne voulez plus voir.";
     show_again => "Show it again" | "Réafficher";
 
     style_sheet => "Style sheet" | "Feuille de style";

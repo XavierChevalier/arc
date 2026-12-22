@@ -167,14 +167,8 @@ mod tests {
             english.edited(DayLabel::Today, 2025, "9:05"),
             "Edited today at 9:05"
         );
-        assert_eq!(
-            english.edited(monday, 2025, "9:05"),
-            "Edited October 6"
-        );
-        assert_eq!(
-            french.edited(monday, 2025, "9:05"),
-            "Modifié le 6 octobre"
-        );
+        assert_eq!(english.edited(monday, 2025, "9:05"), "Edited October 6");
+        assert_eq!(french.edited(monday, 2025, "9:05"), "Modifié le 6 octobre");
     }
 
     #[test]

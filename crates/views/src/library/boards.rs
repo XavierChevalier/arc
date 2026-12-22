@@ -51,7 +51,11 @@ fn card(view: &View<'_>, session: &BoardSession, size: Size) -> Card {
                 words.duplicate_board(),
                 BoardCommand::Duplicate(board.id),
             ),
-            act("trash", words.delete_board(), BoardCommand::Delete(board.id)),
+            act(
+                "trash",
+                words.delete_board(),
+                BoardCommand::Delete(board.id),
+            ),
         ],
     }
 }

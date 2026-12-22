@@ -41,7 +41,16 @@ fn item(view: &View<'_>, tweak: &Tweak) -> Element {
     let (tokens, words) = (view.tokens(), view.words);
     let colors = tokens.colors;
     let address = format!("https://{}/", tweak.host);
-    let icon = SiteIcon::new(view, None, &address).element(28.0);
+    // Off: fainter, but as readable.
+    let (ink, strength) = if tweak.enabled {
+        (colors.text, 1.0)
+    } else {
+        (colors.text_muted, 0.5)
+    };
+    let icon = SiteIcon::new(view, None, &address)
+        .element(28.0)
+        .transition(motion::TOUCH)
+        .opacity(strength);
     let name = shown_name(view, tweak);
     let mut details = changes(view, tweak);
     // Until the user finds a better one, the site is the name.
@@ -52,9 +61,12 @@ fn item(view: &View<'_>, tweak: &Tweak) -> Element {
         .fill_space()
         .min_width(0.0)
         .gap(1.0)
-        .transition(motion::TOUCH)
-        .opacity(if tweak.enabled { 1.0 } else { 0.6 })
-        .child(parts::body(tokens, name.clone()).weight(500).truncate())
+        .child(
+            parts::body(tokens, name.clone())
+                .weight(500)
+                .color(ink)
+                .truncate(),
+        )
         .child(parts::detail(tokens, details.clone()).truncate());
     let edit = row()
         .key("edit")
@@ -83,6 +95,7 @@ fn item(view: &View<'_>, tweak: &Tweak) -> Element {
     row()
         .key(("tweak", tweak.id.0))
         .role(Role::ListItem)
+        .label(name)
         .hover_group()
         .height(HEIGHT)
         .shrink(0.0)

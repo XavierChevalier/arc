@@ -30,16 +30,15 @@ pub(crate) fn view(view: &View<'_>, note: NoteId) -> Element {
     } else {
         source(view, note)
     };
-    page.child(tools(view, note, reads))
-        .child(
-            column()
-                .key("sheet")
-                .fill_space()
-                .min_height(0.0)
-                .scroll_y()
-                .align(Align::Center)
-                .child(sheet(view, note).child(content)),
-        )
+    page.child(tools(view, note, reads)).child(
+        column()
+            .key("sheet")
+            .fill_space()
+            .min_height(0.0)
+            .scroll_y()
+            .align(Align::Center)
+            .child(sheet(view, note).child(content)),
+    )
 }
 
 /// What stays at the top while the text scrolls.

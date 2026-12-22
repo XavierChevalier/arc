@@ -36,9 +36,7 @@ fn stack(
         .align(Align::Stretch)
         .children(blocks.iter().enumerate().map(|(rank, block)| {
             let air = if rank == 0 { 0.0 } else { space_above(block) };
-            self::block(view, note, block)
-                .shrink(0.0)
-                .margin_top(air)
+            self::block(view, note, block).shrink(0.0).margin_top(air)
         }))
 }
 
@@ -101,7 +99,10 @@ fn code(view: &View<'_>, source: &str) -> Element {
 }
 
 fn quote(view: &View<'_>, note: NoteId, content: &[Block]) -> Element {
-    let bar = row().width(3.0).radius(1.5).fill(view.tokens().colors.accent);
+    let bar = row()
+        .width(3.0)
+        .radius(1.5)
+        .fill(view.tokens().colors.accent);
     row()
         .role(Role::Blockquote)
         .align(Align::Stretch)

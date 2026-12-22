@@ -54,8 +54,14 @@ pub(super) fn everywhere(page: Element, canvas: Canvas<'_>, platform: Platform) 
         (Key::Home.into(), CanvasCommand::ShowAll),
         (Key::PageUp.into(), reorder(Order::Forward)),
         (Key::PageDown.into(), reorder(Order::Backward)),
-        ((Modifiers::SHIFT, Key::PageUp).into(), reorder(Order::Front)),
-        ((Modifiers::SHIFT, Key::PageDown).into(), reorder(Order::Back)),
+        (
+            (Modifiers::SHIFT, Key::PageUp).into(),
+            reorder(Order::Front),
+        ),
+        (
+            (Modifiers::SHIFT, Key::PageDown).into(),
+            reorder(Order::Back),
+        ),
     ];
     // Where + is depends on the keyboard.
     keys.extend(
@@ -69,8 +75,9 @@ pub(super) fn everywhere(page: Element, canvas: Canvas<'_>, platform: Platform) 
     let tools = TOOLS.map(|(tool, key)| (key.into(), CanvasCommand::SetTool(tool)));
     keys.extend(tools);
     let page = page.on_escape(canvas.send(CanvasCommand::Escape));
-    keys.into_iter()
-        .fold(page, |page, (key, command)| page.on_key(key, canvas.send(command)))
+    keys.into_iter().fold(page, |page, (key, command)| {
+        page.on_key(key, canvas.send(command))
+    })
 }
 
 const fn reorder(to: Order) -> CanvasCommand {

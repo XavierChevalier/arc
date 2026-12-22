@@ -98,7 +98,11 @@ fn element(view: &View<'_>, size: Size, card: Card) -> Element {
     let about = column()
         .fill_space()
         .min_width(0.0)
-        .child(parts::body(tokens, card.name.clone()).weight(500).truncate())
+        .child(
+            parts::body(tokens, card.name.clone())
+                .weight(500)
+                .truncate(),
+        )
         .child(parts::detail(tokens, card.edited.clone()).truncate());
     let open = column()
         .key("open")
@@ -112,7 +116,13 @@ fn element(view: &View<'_>, size: Size, card: Card) -> Element {
         .on_click(card.open)
         .child(sheet)
         .child(edge)
-        .child(row().padding_x(4.0).padding_top(8.0).padding_right(34.0).child(about));
+        .child(
+            row()
+                .padding_x(4.0)
+                .padding_top(8.0)
+                .padding_right(34.0)
+                .child(about),
+        );
     column()
         .key(("card", card.key))
         .role(Role::ListItem)

@@ -144,7 +144,10 @@ fn an_area_is_moved_and_stretched_with_the_arrows() {
     let before = area(&screen).unwrap();
     screen.press_key(Key::ArrowRight);
     screen.press_key((Modifiers::ALT, Key::ArrowDown));
-    assert_eq!(area(&screen), Some(before.translated(Point::new(10.0, 1.0))));
+    assert_eq!(
+        area(&screen),
+        Some(before.translated(Point::new(10.0, 1.0)))
+    );
     screen.press_key((Modifiers::SHIFT, Key::ArrowDown));
     assert_eq!(area(&screen).unwrap().height, before.height + 10.0);
     screen.press_key(Key::Enter);
