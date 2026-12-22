@@ -20,6 +20,11 @@ One word per concept, used in code, tests, interface and docs.
 | **Tweak** | Restyling of a site by the user: colours, fonts, hidden elements, CSS, JS. |
 | **Routing rule** | "Links that match X open in Y." |
 | **Live folder** | A folder filled from an RSS or Atom feed. |
+| **Capture** | A picture of a page, or of an area of it. |
+| **Vault** | The saved passwords of every profile, under one key. |
+| **Grant** | What the user answered to a site that asked for a permission. |
+| **Prompt** | A question that a page or the engine is waiting on. |
+| **Toast** | A short message in a corner, sometimes with a way back. |
 | **Board** / **Note** | A free-form canvas / a Markdown text. |
 | **Action** | Something the user can trigger from a menu, a shortcut or the command bar. |
 | **Command** | A request to change state, sent to the core. |

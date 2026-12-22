@@ -12,13 +12,20 @@
 - **domain** holds the rules as values and functions. The `Workspace` aggregate owns profiles,
   spaces, tabs, folders, splits and the archive, and guarantees their invariants.
 - **application** is a state machine. `Core::handle(event) -> effects` never performs an effect.
-  Each feature owns its commands and its slice of state.
+  Each feature owns its commands and its slice of state, and only changes that state: `reconcile`
+  then compares it with what the engine and the windows were last told, `persist` with what was
+  saved, and they ask for the difference.
 - **ui** is a generic toolkit: element tree → layout → scene, plus input, animation and
   accessibility. It does not know it is used by a browser.
 - **views** maps the state to element trees. Interactions produce `Command`s.
 - **render** draws a `Scene` with wgpu, to a window or to a buffer for golden-image tests.
 - **engine**, **storage**, **platform** implement the ports.
+- **testkit** serves tests only: a browser in memory, golden images, a local web server.
 - **apps/solstice** wires everything and runs the event loop.
+
+`cargo xtask architecture` checks these arrows, and that `domain`, `application`, `ui` and `views`
+use neither a library nor a function that would bring them a clock, a file, the environment, chance
+or an order that changes. It also keeps `unsafe` in `engine` and `platform`, and files short.
 
 ## The program
 
