@@ -21,6 +21,8 @@ impl Words {
             Text::SettingsPage => self.settings_page(),
             Text::LibraryPage => self.library_page(),
             Text::CaptureFileName => self.capture_file_name(),
+            Text::SaveFile => self.save_file(),
+            Text::ChooseFile => self.choose_file(),
             Text::DownloadFinished => self.download_finished(),
             Text::DownloadFailed => self.download_failed(),
         }
@@ -43,6 +45,9 @@ words! {
     library_page => "Library" | "Bibliothèque";
     /// Followed by the date, in the name of a file.
     capture_file_name => "Capture" | "Capture";
+    /// Titles of the file dialogs of the system.
+    save_file => "Save the file" | "Enregistrer le fichier";
+    choose_file => "Choose files for the page" | "Choisir des fichiers pour la page";
     download_finished => "Download finished" | "Téléchargement terminé";
     download_failed => "Download failed" | "Échec du téléchargement";
 }

@@ -2,7 +2,8 @@ use super::checks;
 use crate::server::Response;
 use crate::session::{Outcome, Session, ensure, needs_display};
 use solstice_application::ports::engine::{
-    Button, ContextTarget, DialogKind, EngineEvent, EngineRequest, FileChoice, Modifiers, RequestId,
+    Button, ContextTarget, DialogKind, EngineEvent, EngineRequest, FileChoice, Modifiers,
+    RequestId, Secret,
 };
 use solstice_domain::page::ConnectionSecurity;
 use solstice_domain::permissions::PermissionKind;
@@ -13,6 +14,7 @@ checks![
     a_protected_page_asks_for_a_name_and_a_password,
     a_bad_certificate_is_explained_and_can_be_accepted,
     a_permission_is_asked_and_can_be_granted_or_refused,
+    a_page_that_asks_by_itself_is_told_from_one_that_was_clicked,
     the_camera_is_a_permission_like_any_other,
     chosen_files_reach_the_page,
     a_field_for_one_file_asks_for_one,
@@ -110,13 +112,13 @@ fn a_protected_page_asks_for_a_name_and_a_password(session: &mut Session) -> Out
         realm == "Vault" && !proxy && url.contains(&host),
         "{host} {realm} {proxy}"
     );
-    let wrong = Some(("ada".to_owned(), "wrong".to_owned()));
+    let wrong = Some(("ada".to_owned(), Secret::new("wrong")));
     session.request(EngineRequest::AnswerAuthentication {
         request,
         credentials: wrong,
     });
     let (request, ..) = session.event("the question again", asked)?;
-    let right = Some(("ada".to_owned(), "lovelace".to_owned()));
+    let right = Some(("ada".to_owned(), Secret::new("lovelace")));
     session.request(EngineRequest::AnswerAuthentication {
         request,
         credentials: right,
@@ -237,6 +239,31 @@ fn a_permission_is_asked_and_can_be_granted_or_refused(session: &mut Session) ->
     let tab = session.show("/notify-again", NOTIFY)?;
     session.click(tab, 50.0, 50.0);
     permission(session).map(drop)
+}
+
+fn a_page_that_asks_by_itself_is_told_from_one_that_was_clicked(session: &mut Session) -> Outcome {
+    needs_display()?;
+    let gesture = |session: &mut Session| {
+        session.event("a question", |event| match event {
+            EngineEvent::PermissionAsked {
+                request,
+                user_gesture,
+                ..
+            } => Some((*request, *user_gesture)),
+            _ => None,
+        })
+    };
+    let html =
+        format!("{NOTIFY}<script>setTimeout(() => Notification.requestPermission())</script>");
+    let tab = session.show("/notify-unprompted", &html)?;
+    let (request, unprompted) = gesture(session)?;
+    let allow = false;
+    session.request(EngineRequest::AnswerPermission { request, allow });
+    session.click(tab, 50.0, 50.0);
+    let (_, clicked) = gesture(session)?;
+    ensure!(!unprompted, "nobody touched the page");
+    ensure!(clicked, "the user clicked in the page");
+    Ok(())
 }
 
 fn the_camera_is_a_permission_like_any_other(session: &mut Session) -> Outcome {

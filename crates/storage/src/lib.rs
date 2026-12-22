@@ -11,7 +11,9 @@ mod documents;
 mod file_cache;
 mod history;
 mod instance_lock;
+mod listing;
 mod private_files;
+mod random;
 mod vault;
 
 pub use assets::FileAssets;
@@ -21,4 +23,6 @@ pub use documents::{JsonDocuments, Migration, Migrations};
 pub use file_cache::DiskCache;
 pub use history::SqliteHistory;
 pub use instance_lock::InstanceLock;
+pub use listing::names_in;
+pub use random::random_bytes;
 pub use vault::{Key, KeyStore, KeyStoreError, MemoryKeyStore, SystemKeychain, Vault};

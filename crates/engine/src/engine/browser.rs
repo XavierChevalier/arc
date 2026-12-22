@@ -9,6 +9,7 @@ use cef::{
 };
 use solstice_domain::geometry::Size;
 use std::sync::Arc;
+use std::time::Instant;
 
 const FRAMES_PER_SECOND: i32 = 60;
 const WHITE: u32 = 0xffff_ffff;
@@ -70,7 +71,12 @@ impl Page {
         let Some(frame) = self.main_frame() else {
             return;
         };
-        lock(&self.visit).wish(Some(address));
+        {
+            let mut visit = lock(&self.visit);
+            visit.wish(Some(address));
+            // Only the application asks for this, on behalf of the user.
+            visit.touched(Instant::now());
+        }
         frame.load_url(Some(&CefString::from(address)));
     }
 

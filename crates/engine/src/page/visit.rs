@@ -16,6 +16,9 @@ pub(crate) struct Visit {
     /// What the application asked for, which may be more than what a page may do.
     wish: Option<Wish>,
     icon: Icon,
+    /// When the user last clicked, typed or chose an address, and whether it was in the document
+    /// on screen.
+    gesture: Option<Gesture>,
     /// Permissions granted to the current document only.
     pub(crate) granted: Vec<(String, Vec<PermissionKind>)>,
 }
@@ -55,6 +58,9 @@ impl Visit {
         self.navigating = false;
         self.wish = None;
         self.icon = Icon::Unknown;
+        if let Some(gesture) = &mut self.gesture {
+            gesture.in_document = false;
+        }
         let origin = site_origin(address);
         if origin != self.origins[0] {
             self.origins = [origin, self.origins[0].take()];
@@ -68,6 +74,24 @@ impl Visit {
         }
         address.clone_into(&mut self.address);
         true
+    }
+
+    pub(crate) fn touched(&mut self, now: Instant) {
+        self.gesture = Some(Gesture {
+            at: now,
+            in_document: true,
+        });
+    }
+
+    /// Whether the user just acted, here or on the page that led here.
+    pub(crate) fn was_touched_lately(&self, now: Instant) -> bool {
+        self.gesture.is_some_and(|gesture| gesture.is_recent(now))
+    }
+
+    /// Whether the user just acted in the document on screen.
+    pub(crate) fn has_gesture(&self, now: Instant) -> bool {
+        self.gesture
+            .is_some_and(|gesture| gesture.in_document && gesture.is_recent(now))
     }
 
     pub(crate) fn icon_found(&mut self) {
@@ -106,6 +130,21 @@ impl Visit {
             .flatten()
             .map(String::as_str)
             .find(|origin| *origin == claimed && keeps_secrets(origin))
+    }
+}
+
+/// As long as Chromium itself trusts a gesture.
+const GESTURE_LASTS: Duration = Duration::from_secs(5);
+
+#[derive(Clone, Copy, Debug)]
+struct Gesture {
+    at: Instant,
+    in_document: bool,
+}
+
+impl Gesture {
+    fn is_recent(self, now: Instant) -> bool {
+        now.saturating_duration_since(self.at) < GESTURE_LASTS
     }
 }
 
@@ -154,6 +193,20 @@ mod tests {
         assert!(!visit.moved("https://b.example/"));
         visit.settled();
         assert!(visit.moved("https://a.example/#part"));
+    }
+
+    #[test]
+    fn a_gesture_counts_for_a_few_seconds_and_for_one_document() {
+        let start = Instant::now();
+        let after = |seconds| start + Duration::from_secs(seconds);
+        let mut visit = Visit::default();
+        assert!(!visit.has_gesture(start) && !visit.was_touched_lately(start));
+        visit.touched(start);
+        assert!(visit.has_gesture(after(4)) && !visit.has_gesture(after(5)));
+        visit.committed("https://a.example/");
+        assert!(!visit.has_gesture(after(1)), "another document");
+        assert!(visit.was_touched_lately(after(1)), "but the same person");
+        assert!(!visit.was_touched_lately(after(5)));
     }
 
     #[test]

@@ -1,16 +1,29 @@
 //! Saved passwords. The clear text only passes through: from the vault to a page, the clipboard
 //! or the row the user asked to see.
 
+mod forms;
+mod saving;
+mod showing;
+
+pub use forms::suggestions;
+pub(crate) use saving::{never_save, save};
+pub(crate) use showing::{settle, tick};
+
 use crate::asks::Purpose;
 use crate::core::Context;
-use crate::ports::engine::EngineEvent;
-use crate::ports::engine::Secret;
-use crate::ports::storage::VaultError;
-use crate::ports::storage::VaultState;
+use crate::effect::{Effect, VaultRequest};
+use crate::features::settings::SettingsCommand;
+use crate::features::toasts::{self, Message, Offer, Problem};
+use crate::internal_page::SettingsSection;
+use crate::ports::engine::{EngineEvent, Secret};
+use crate::ports::storage::{VaultError, VaultState};
 use crate::reply::Reply;
+use crate::state::Question;
+use saving::{Login, Saving};
 use solstice_domain::credentials::{CredentialSummary, NeverSaveSite};
 use solstice_domain::ids::{CredentialId, ProfileId, TabId};
-use std::collections::BTreeSet;
+use solstice_domain::time::Timestamp;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PasswordCommand {
@@ -33,6 +46,8 @@ pub enum PasswordCommand {
     AllowSaving(NeverSaveSite),
     /// Erases everything. Asks for confirmation.
     Reset,
+    /// The user confirmed.
+    ResetAnyway,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,10 +57,21 @@ pub struct Vault {
     /// Of every profile.
     pub credentials: Vec<CredentialSummary>,
     pub revealed: Option<(CredentialId, Secret)>,
+    /// The password just made, shown until it hides like the others.
+    pub generated: Option<Secret>,
+    /// A passphrase opens the vault, rather than the keychain of the system: it can be locked.
+    pub has_passphrase: bool,
     /// The last passphrase was wrong or too short.
     pub problem: Option<PassphraseProblem>,
     /// Pages with a login form on screen.
     pub(crate) login_forms: BTreeSet<TabId>,
+    /// When the passwords on screen hide by themselves.
+    hides_at: Option<Timestamp>,
+    /// Logins compared with what the vault holds.
+    compared: BTreeMap<TabId, Login>,
+    saving: Option<Saving>,
+    /// A new passphrase was sent to the vault.
+    changes_passphrase: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -62,7 +88,13 @@ impl Default for Vault {
             credentials: Vec::new(),
             revealed: None,
             problem: None,
+            generated: None,
+            has_passphrase: false,
             login_forms: BTreeSet::new(),
+            hides_at: None,
+            compared: BTreeMap::new(),
+            saving: None,
+            changes_passphrase: false,
         }
     }
 }
@@ -80,25 +112,138 @@ impl Vault {
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
-    let _ = (ctx, command);
+    use PasswordCommand as C;
+    let vault = &mut ctx.state.vault;
+    match command {
+        C::Search(query) => vault.query = query,
+        C::Unlock(passphrase) => {
+            vault.problem = None;
+            ctx.effect(Effect::Vault(VaultRequest::Unlock(passphrase)));
+        }
+        C::Lock => {
+            vault.hide();
+            ctx.effect(Effect::Vault(VaultRequest::Lock));
+        }
+        C::SetPassphrase(passphrase) => {
+            vault.problem = None;
+            vault.changes_passphrase = true;
+            ctx.effect(Effect::Vault(VaultRequest::SetPassphrase(passphrase)));
+        }
+        C::Reveal(id) => showing::ask(ctx, id, Purpose::ShowPassword(id)),
+        C::Hide => vault.hide(),
+        C::Copy(id) => showing::ask(ctx, id, Purpose::CopyPassword(id)),
+        C::Delete(id) => ctx.effect(Effect::Vault(VaultRequest::Delete(id))),
+        C::Fill { tab, credential } => forms::fill(ctx, tab, credential),
+        C::Generate => showing::generate(ctx),
+        C::AllowSaving(NeverSaveSite { profile, origin }) => {
+            ctx.state.never_save.remove(profile, &origin);
+        }
+        C::Reset => ctx.confirm(Question::ResetPasswords, C::ResetAnyway),
+        C::ResetAnyway => ctx.effect(Effect::Vault(VaultRequest::Reset)),
+    }
 }
 
 pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
-    let _ = (ctx, fact);
+    match fact {
+        EngineEvent::LoginFormFound { tab, origin } => forms::found(ctx, *tab, origin),
+        EngineEvent::LoginSubmitted {
+            tab,
+            origin,
+            username,
+            password,
+        } => saving::submitted(ctx, *tab, origin, username, password),
+        EngineEvent::Navigated {
+            tab,
+            in_page: false,
+            ..
+        }
+        | EngineEvent::Crashed { tab }
+        | EngineEvent::Closed { tab } => {
+            ctx.state.vault.login_forms.remove(tab);
+        }
+        _ => {}
+    }
 }
 
 pub(crate) fn on_reply(ctx: &mut Context<'_>, purpose: &Purpose, reply: Reply) {
-    let _ = (ctx, purpose, reply);
+    match (purpose, reply) {
+        (
+            Purpose::FillPassword { tab, origin, .. },
+            Reply::Password {
+                credential,
+                password,
+            },
+        ) => forms::give(ctx, *tab, origin, credential, password),
+        (Purpose::ShowPassword(id), Reply::Password { password, .. }) => {
+            showing::show(ctx, *id, password);
+        }
+        (Purpose::CopyPassword(_), Reply::Password { password, .. }) => {
+            showing::copy(ctx, password);
+        }
+        (Purpose::ComparePassword(tab), Reply::SamePassword(same)) => {
+            saving::compared(ctx, *tab, same);
+        }
+        (Purpose::GeneratePassword, Reply::RandomBytes(bytes)) => showing::made(ctx, &bytes),
+        _ => {}
+    }
 }
 
+/// The vault was opened, closed, or holds something else than before.
 pub(crate) fn changed(
     ctx: &mut Context<'_>,
     state: VaultState,
     credentials: Vec<CredentialSummary>,
 ) {
-    let _ = (ctx, state, credentials);
+    let vault = &mut ctx.state.vault;
+    let opened = vault.state != VaultState::Ready && state == VaultState::Ready;
+    vault.state = state;
+    vault.credentials = credentials;
+    vault.has_passphrase = match state {
+        // Only a passphrase locks a vault.
+        VaultState::Locked => true,
+        VaultState::Ready => vault.has_passphrase || vault.changes_passphrase,
+        VaultState::NoKeychain | VaultState::KeyLost => false,
+    };
+    vault.changes_passphrase = false;
+    if state == VaultState::Ready {
+        vault.problem = None;
+    }
+    let is_known = |id| vault.credentials.iter().any(|known| known.id == id);
+    let still_there = vault.revealed.as_ref().is_some_and(|(id, _)| is_known(*id));
+    if state != VaultState::Ready || vault.revealed.is_some() && !still_there {
+        vault.hide();
+    }
+    if state != VaultState::Locked {
+        saving::settle(ctx);
+    }
+    if opened {
+        forms::fill_waiting(ctx);
+    }
 }
 
 pub(crate) fn refused(ctx: &mut Context<'_>, error: &VaultError) {
-    let _ = (ctx, error);
+    let vault = &mut ctx.state.vault;
+    vault.changes_passphrase = false;
+    vault.compared.clear();
+    vault.forget_sent();
+    match error {
+        VaultError::WrongPassphrase => vault.problem = Some(PassphraseProblem::Wrong),
+        VaultError::WeakPassphrase => vault.problem = Some(PassphraseProblem::TooShort),
+        VaultError::Locked => is_locked(ctx),
+        // The list was out of date: the vault sends the right one.
+        VaultError::NotFound => ctx.effect(Effect::Vault(VaultRequest::Refresh)),
+        VaultError::NoKeychain
+        | VaultError::KeyLost
+        | VaultError::Tampered
+        | VaultError::Storage(_) => {
+            ctx.say(Message::Problem(Problem::System(error.to_string())));
+        }
+    }
+}
+
+/// Says that the vault has to be opened first, and offers to go there.
+fn is_locked(ctx: &mut Context<'_>) {
+    let open = SettingsCommand::Open(SettingsSection::Passwords);
+    let message = Message::Problem(Problem::VaultLocked);
+    toasts::show(ctx, message, Some((Offer::Show, open.into())));
 }

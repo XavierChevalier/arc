@@ -32,9 +32,14 @@ pub(crate) enum Purpose {
     FillPassword {
         tab: TabId,
         credential: CredentialId,
+        /// Where the page was when the password was asked for.
+        origin: String,
     },
     ShowPassword(CredentialId),
     CopyPassword(CredentialId),
+    /// Whether the password just sent by a page is the one already saved.
+    ComparePassword(TabId),
+    GeneratePassword,
 }
 
 #[derive(Clone, Debug, Default)]

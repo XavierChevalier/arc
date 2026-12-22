@@ -1,7 +1,7 @@
 //! Answers to what a feature asked, once the reason of the ask was found again.
 
 use crate::ports::engine::Secret;
-use crate::ports::storage::HistoryPage;
+use crate::ports::storage::{HistoryPage, RandomBytes};
 use crate::ports::system::{FetchError, Fetched};
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::geometry::Size;
@@ -20,6 +20,9 @@ pub(crate) enum Reply {
         password: Secret,
     },
     SamePassword(bool),
+    RandomBytes(RandomBytes),
+    /// What is in a directory.
+    Names(Vec<String>),
     Asset {
         name: String,
         size: Size,

@@ -65,6 +65,13 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: TabCommand) {
     }
 }
 
+/// Gives up closing a tab: its page has something to lose, and the user prefers to stay.
+pub(crate) fn keep(ctx: &mut Context<'_>, tab: TabId) {
+    if let Some(page) = ctx.state.pages.get_mut(&tab) {
+        page.closing = false;
+    }
+}
+
 pub(crate) fn tick(ctx: &mut Context<'_>) {
     let _ = ctx;
 }

@@ -6,6 +6,7 @@ use crate::page::Page;
 use cef::{CefString, CompositionUnderline, ImplBrowser, ImplBrowserHost, MouseButtonType, Range};
 use solstice_application::ports::engine::{Button, KeyInput, Modifiers, PageInput};
 use solstice_domain::geometry::Point;
+use std::time::Instant;
 
 const ESCAPE: u16 = 0x1b;
 /// Tells Chromium to compose at the current selection.
@@ -87,6 +88,7 @@ impl Page {
     }
 
     fn pressed(&self, position: Point, button: Button, clicks: u8, modifiers: Modifiers) {
+        lock(&self.visit).touched(Instant::now());
         let held = self.hold(position, button, true, modifiers);
         // Going back happens when the button is released, like for a click.
         if let Press::Click(kind) = press(button) {
@@ -167,6 +169,9 @@ impl Page {
         if key.pressed && key.virtual_key == ESCAPE && self.is_dragging() {
             self.abandon_drag();
             return;
+        }
+        if key.pressed && key.virtual_key != ESCAPE {
+            lock(&self.visit).touched(Instant::now());
         }
         let Some(host) = self.host() else { return };
         let stroke = stroke(key);

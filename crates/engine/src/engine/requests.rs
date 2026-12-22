@@ -251,7 +251,7 @@ pub(crate) fn answer(shared: &crate::page::Shared, request: EngineRequest) {
             if let Some(Question::Authentication(callback)) = take(request, Topic::Authentication) {
                 match credentials {
                     Some((name, password)) => {
-                        callback.cont(Some(&name.as_str().into()), Some(&password.as_str().into()));
+                        callback.cont(Some(&name.as_str().into()), Some(&password.reveal().into()));
                     }
                     None => callback.cancel(),
                 }

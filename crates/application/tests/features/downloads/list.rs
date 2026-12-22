@@ -1,0 +1,125 @@
+//! What the user hears about their files, and does with them.
+
+use super::*;
+
+#[test]
+fn an_ordinary_file_opens_at_once() {
+    let mut browser = finished();
+    browser.send(DownloadCommand::Open(FILE));
+    let path = PathBuf::from("/home/ada/Downloads/report.pdf");
+    assert_eq!(
+        browser.take_system_requests(),
+        [SystemRequest::OpenFile(path.clone())]
+    );
+    browser.send(DownloadCommand::Reveal(FILE));
+    assert_eq!(
+        browser.take_system_requests(),
+        [SystemRequest::RevealFile(path)]
+    );
+}
+
+#[test]
+fn a_file_that_can_run_code_opens_after_a_confirmation() {
+    let mut browser = finished();
+    browser.arrange(|state| state.downloads[0].dangerous = true);
+    browser.send(DownloadCommand::Open(FILE));
+    assert!(browser.take_system_requests().is_empty());
+    let Some(Overlay::Confirm(confirmation)) = &browser.window().overlay else {
+        panic!("a confirmation");
+    };
+    let file_name = "report.pdf".to_owned();
+    assert_eq!(
+        confirmation.question,
+        Question::OpenDangerousFile { file_name }
+    );
+    browser.send(Command::Confirm(true));
+    let path = "/home/ada/Downloads/report.pdf".into();
+    assert_eq!(
+        browser.take_system_requests(),
+        [SystemRequest::OpenFile(path)]
+    );
+}
+
+#[test]
+fn a_file_that_is_still_coming_does_not_open() {
+    let (mut browser, _) = receiving();
+    browser.take_effects();
+    browser.send(DownloadCommand::Open(FILE));
+    browser.send(DownloadCommand::Reveal(FILE));
+    assert!(browser.take_system_requests().is_empty());
+}
+
+#[test]
+fn clearing_the_list_keeps_what_is_still_coming() {
+    let mut browser = finished();
+    let tab = browser.active_tab().unwrap();
+    let coming = DownloadId(901);
+    offer(&mut browser, coming, tab, "film.mp4", "video/mp4");
+    answer_listing(&mut browser, &[]).unwrap();
+    browser.send(DownloadCommand::ClearFinished);
+    assert_eq!(only(&browser).id, coming);
+    browser.take_effects();
+    browser.send(DownloadCommand::Remove(coming));
+    assert!(browser.state().downloads.is_empty());
+    let requests = engine_requests(&mut browser);
+    assert_eq!(requests, [EngineRequest::CancelDownload(coming)]);
+}
+
+#[test]
+fn the_user_hears_about_the_start_then_the_end() {
+    let (mut browser, _) = receiving();
+    let file_name = "report.pdf".to_owned();
+    let started = Message::DownloadStarted {
+        file_name: file_name.clone(),
+    };
+    assert_eq!(messages(&browser), [started]);
+    progress(&mut browser, FILE, 1_000, TransferState::Completed);
+    let finished = Message::DownloadFinished { file_name };
+    assert_eq!(messages(&browser), [finished], "one replaces the other");
+    let toast = browser.window().toasts[0].clone();
+    assert!(matches!(toast.offer, Some((Offer::Open, _))));
+    browser.take_effects();
+    browser.send(ToastCommand::Act(toast.id));
+    let requests = browser.take_system_requests();
+    assert!(matches!(requests.as_slice(), [SystemRequest::OpenFile(_)]));
+}
+
+#[test]
+fn a_failure_offers_to_try_again() {
+    let (mut browser, _) = receiving();
+    progress(&mut browser, FILE, 300, TransferState::Interrupted);
+    let toast = &browser.window().toasts[0];
+    let file_name = "report.pdf".to_owned();
+    assert_eq!(toast.message, Message::DownloadFailed { file_name });
+    assert!(matches!(toast.offer, Some((Offer::Retry, _))));
+}
+
+#[test]
+fn a_user_looking_elsewhere_gets_a_notification_that_leads_to_the_file() {
+    let (mut browser, _) = receiving();
+    leave_the_browser(&mut browser);
+    progress(&mut browser, FILE, 1_000, TransferState::Completed);
+    let requests = browser.take_system_requests();
+    let [SystemRequest::Notify { ask, notification }] = requests.as_slice() else {
+        panic!("{requests:?}");
+    };
+    assert_eq!(notification.title, "DownloadFinished");
+    assert_eq!(notification.body, "report.pdf");
+    browser.system(SystemEvent::NotificationClicked(*ask));
+    assert!(browser.window().focused);
+    let shown = browser
+        .active_tab()
+        .and_then(|tab| browser.state().internal_page(tab));
+    assert_eq!(
+        shown,
+        Some(InternalPage::Library(LibrarySection::Downloads))
+    );
+}
+
+#[test]
+fn a_user_in_front_of_the_browser_gets_no_notification() {
+    let mut browser = receiving().0;
+    browser.take_effects();
+    progress(&mut browser, FILE, 1_000, TransferState::Completed);
+    assert!(browser.take_system_requests().is_empty());
+}

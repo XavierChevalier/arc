@@ -151,6 +151,11 @@ impl Page {
     /// Another application understands this address; the user is asked first.
     pub(super) fn leave_to_system(&self, address: &str) {
         let url = address.to_owned();
-        self.report(|tab| EngineEvent::ExternalProtocol { tab, url });
+        let user_gesture = lock(&self.visit).was_touched_lately(Instant::now());
+        self.report(move |tab| EngineEvent::ExternalProtocol {
+            tab,
+            url,
+            user_gesture,
+        });
     }
 }

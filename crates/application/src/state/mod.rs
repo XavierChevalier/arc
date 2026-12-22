@@ -18,7 +18,7 @@ use crate::features::import::{Import, WelcomeStep};
 use crate::features::library::Library;
 use crate::features::media::MiniPlayer;
 use crate::features::passwords::Vault;
-use crate::features::prompts::Prompt;
+use crate::features::prompts::{Prompt, PromptMemory};
 use crate::features::settings::SettingsForm;
 use crate::features::tweaks::TweakImport;
 use crate::internal_page::InternalPage;
@@ -36,6 +36,7 @@ use solstice_domain::routing::RoutingRule;
 use solstice_domain::settings::Settings;
 use solstice_domain::shortcuts::{Keymap, Platform};
 use solstice_domain::theme::{Palette, Scheme};
+use solstice_domain::time::Timestamp;
 use solstice_domain::tweaks::Tweak;
 use solstice_domain::workspace::{Split, Workspace};
 use std::collections::{BTreeMap, BTreeSet};
@@ -89,6 +90,9 @@ pub struct State {
     pub default_browser: DefaultBrowser,
     /// Derived from the settings.
     pub keymap: Keymap,
+    pub(crate) prompt_memory: PromptMemory,
+    /// When the filter lists were last asked for.
+    pub(crate) filters_asked_at: Option<Timestamp>,
     pub(crate) ids: IdSequence,
     pub(crate) asks: Asks,
 }
