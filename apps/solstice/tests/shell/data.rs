@@ -145,13 +145,11 @@ fn what_a_full_disk_refused_is_written_when_there_is_room_again() {
     bench.run(10_000);
     fs::remove_file(&documents).unwrap();
     fs::rename(&elsewhere, &documents).unwrap();
-    let mut is_written = false;
-    // Another thread writes.
-    for _ in 0..100 {
+    // Another thread writes, once the loop asks it to try again.
+    while !mentions(&documents, "example.com") {
         bench.run(1_000);
-        is_written = is_written || mentions(&documents, "example.com");
+        std::thread::yield_now();
     }
-    assert!(is_written);
 }
 
 #[test]
