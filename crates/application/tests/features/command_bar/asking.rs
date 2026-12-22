@@ -149,6 +149,17 @@ fn addresses_and_actions_never_leave_the_computer() {
 }
 
 #[test]
+fn an_address_is_not_told_letter_by_letter_either() {
+    let mut browser = ready();
+    network(&mut browser);
+    let address = "127.0.0.1:8099/admin";
+    for end in 1..=address.len() {
+        type_text(&mut browser, &address[..end]);
+        assert_eq!(fetched(&mut browser), [""; 0], "{}", &address[..end]);
+    }
+}
+
+#[test]
 fn completions_already_received_do_not_follow_an_address() {
     let mut browser = ready();
     type_text(&mut browser, "example");

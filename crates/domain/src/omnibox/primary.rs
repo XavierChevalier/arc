@@ -2,6 +2,7 @@
 
 use super::completion::complete;
 use super::dedupe::address_key;
+use super::discretion::{is_confidential, may_become_an_address};
 use super::keyword::{KeywordMatch, engine_for_keyword};
 use super::rows::Row;
 use super::{Candidates, CommandBarMode, OmniboxRequest, Suggestion, SuggestionTarget, calculator};
@@ -49,19 +50,25 @@ pub struct RemoteQuery<'a> {
 
 /// The question whose answer goes in [`Candidates::remote`], if there is one to ask.
 ///
-/// Addresses, paths and long pasted texts stay here: they are nobody else's business.
+/// Addresses and what may become one, paths, secrets and long pasted texts stay here: they are
+/// nobody else's business.
 pub fn remote_query<'a>(
     request: &OmniboxRequest<'_>,
     candidates: &Candidates<'a>,
 ) -> Option<RemoteQuery<'a>> {
-    if request.mode == CommandBarMode::Actions || request.text.len() > LONGEST_QUESTION {
+    let context = typing_context(request);
+    if request.mode == CommandBarMode::Actions
+        || request.text.len() > LONGEST_QUESTION
+        || is_confidential(request.text, context)
+    {
         return None;
     }
     let picked = request.engine.and_then(|id| candidates.engine(id));
-    let (engine, query) = match (picked, classify(request.text, typing_context(request))) {
+    let (engine, query) = match (picked, classify(request.text, context)) {
         (Some(engine), _) => (engine, request.text.trim().to_owned()),
         (None, TypedInput::Search(query)) => match named_engine(&query, candidates) {
             Some(found) => (found.engine, found.query.to_owned()),
+            None if may_become_an_address(&query) => return None,
             None => (candidates.default_engine()?, query),
         },
         (None, _) => return None,
