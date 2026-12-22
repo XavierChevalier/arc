@@ -1,0 +1,9 @@
+Solstice {{version}}
+
+The licence of Solstice itself has not been chosen yet.
+
+Solstice contains software and fonts of others, under licences of their own. In this directory:
+
+- CHROMIUM-LICENSE.txt: the Chromium Embedded Framework;
+- CHROMIUM-CREDITS.html: Chromium and everything it contains;
+- THIRD-PARTY.txt: the libraries and the fonts of Solstice.

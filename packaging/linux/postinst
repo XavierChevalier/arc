@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+# Desktop entries and icons are announced by the triggers of the packages that read them.
+if [ "$1" = configure ]; then
+    update-alternatives --install /usr/bin/x-www-browser x-www-browser /usr/bin/solstice 50
+    update-alternatives --install /usr/bin/gnome-www-browser gnome-www-browser /usr/bin/solstice 50
+fi

@@ -1,0 +1,59 @@
+# Rules for the libraries of others, checked by `cargo deny check`.
+
+[graph]
+# Only what is built for the systems the browser runs on.
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+]
+all-features = true
+
+[advisories]
+version = 2
+# A library abandoned by its authors is worth knowing about when it is ours to replace.
+unmaintained = "workspace"
+yanked = "deny"
+
+[licenses]
+version = 2
+# Every licence here allows a program made of the library to be given away under other terms, as
+# long as the notices go with it: `cargo xtask licences` gathers them. The MPL also asks that
+# changes to its own files be published; those files are used unchanged.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.9
+exceptions = [
+    # Unpacks Chromium when the program is built; it is not in the program.
+    { crate = "libbz2-rs-sys", allow = ["bzip2-1.0.6"] },
+]
+
+[licenses.private]
+# Our own crates, whose licence is not chosen yet.
+ignore = true
+
+[bans]
+# Two versions of a library happen when others move at their own pace: said, not refused.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

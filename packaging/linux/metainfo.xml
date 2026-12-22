@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The licence of the project is not chosen yet: `metadata_license` and `project_license`,
+     which software centres ask for, are to be added with it. -->
+<component type="desktop-application">
+  <id>{{identifier}}</id>
+  <name>{{name}}</name>
+  <summary>{{summary}}</summary>
+  <summary xml:lang="fr">Un navigateur calme, avec vos onglets sur le côté</summary>
+  <developer id="io.github.xavierchevalier">
+    <name>{{name}}</name>
+  </developer>
+  <description>
+    <p>
+      Solstice is a web browser whose tabs live in a sidebar. Spaces keep the parts of your life
+      apart, each under its own sky, and the tabs you leave behind put themselves away.
+    </p>
+    <p xml:lang="fr">
+      Solstice est un navigateur web dont les onglets vivent dans une barre latérale. Les espaces
+      séparent les parties de votre vie, chacun sous son ciel, et les onglets que vous délaissez
+      se rangent d’eux-mêmes.
+    </p>
+    <p>It has no account and sends no statistics.</p>
+    <p xml:lang="fr">Il n’a ni compte ni statistiques d’utilisation.</p>
+  </description>
+  <launchable type="desktop-id">{{program}}.desktop</launchable>
+  <icon type="stock">{{program}}</icon>
+  <categories>
+    <category>Network</category>
+    <category>WebBrowser</category>
+  </categories>
+  <provides>
+    <binary>{{program}}</binary>
+    <mediatype>text/html</mediatype>
+    <mediatype>application/xhtml+xml</mediatype>
+    <mediatype>x-scheme-handler/http</mediatype>
+    <mediatype>x-scheme-handler/https</mediatype>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="{{version}}" date="{{date}}"/>
+  </releases>
+</component>
