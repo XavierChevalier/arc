@@ -6,8 +6,9 @@ use solstice_application::effect::SystemRequest;
 use solstice_application::features::passwords::suggestions;
 use solstice_application::features::toasts::{Message, Offer, Problem};
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::ports::engine::EngineRequest;
+use solstice_application::ports::engine::{EngineRequest, StorageKind};
 use solstice_domain::credentials::NeverSaveSite;
+use solstice_domain::page::ConnectionSecurity;
 use solstice_domain::settings::Settings;
 
 fn form(browser: &mut Browser, tab: TabId, origin: &str) {
@@ -47,6 +48,47 @@ fn a_password_is_not_handed_to_the_page_that_replaced_the_right_one() {
     });
     vault_gives(&mut browser);
     assert_eq!(filled(&mut browser), None);
+}
+
+#[test]
+fn a_password_is_not_handed_to_the_same_site_in_another_profile() {
+    let (mut browser, tab) = at_the_bank(VaultState::Ready);
+    form(&mut browser, tab, BANK);
+    browser.arrange(|state| {
+        state.pages.get_mut(&tab).unwrap().storage = StorageKind::Persistent(ProfileId(77));
+    });
+    vault_gives(&mut browser);
+    assert_eq!(filled(&mut browser), None);
+}
+
+#[test]
+fn behind_a_refused_certificate_a_password_only_goes_in_when_the_user_says_so() {
+    let (mut browser, tab) = at_the_bank(VaultState::Ready);
+    browser.report(EngineEvent::Navigated {
+        tab,
+        url: LOGIN.into(),
+        in_page: false,
+        security: ConnectionSecurity::Broken,
+    });
+    form(&mut browser, tab, BANK);
+    assert_eq!(vault_requests(&mut browser), []);
+    let credential = ADA;
+    browser.send(PasswordCommand::Fill { tab, credential });
+    vault_gives(&mut browser);
+    assert!(filled(&mut browser).is_some());
+}
+
+#[test]
+fn a_page_that_could_not_load_has_no_form_left() {
+    let (mut browser, tab) = at_the_bank(VaultState::Ready);
+    form(&mut browser, tab, BANK);
+    browser.report(EngineEvent::LoadFailed {
+        tab,
+        code: -106,
+        name: "ERR_INTERNET_DISCONNECTED".into(),
+        url: LOGIN.into(),
+    });
+    assert!(!browser.state().vault.has_login_form(tab));
 }
 
 #[test]

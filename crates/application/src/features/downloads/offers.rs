@@ -29,21 +29,23 @@ pub(super) struct Offer {
 }
 
 pub(super) fn receive(ctx: &mut Context<'_>, download: DownloadId, mut offer: Offer) {
+    let Some(storage) = ctx.state.page(offer.tab).map(|page| page.storage) else {
+        // The page left first. It may have been a private one, whose files must not be listed.
+        return ctx.engine(EngineRequest::CancelDownload(download));
+    };
     // The name comes from the server: it may hide its nature, or lead to another directory.
     offer.file_name = sanitize_file_name(&offer.file_name);
-    let danger = danger(ctx, &offer);
+    let danger = danger(ctx, &offer.file_name, &offer.mime_type);
     let tab = offer.tab;
     let question = danger.map(|_| PageQuestion::DangerousDownload {
         download,
         file_name: offer.file_name.clone(),
     });
-    let storage = ctx.state.page(tab).map(|page| page.storage);
     let transfers = &mut ctx.state.transfers;
-    if let Some(storage) = storage {
-        transfers.origins.insert(download, storage);
-    }
+    transfers.origins.insert(download, storage);
     let transfer = Transfer {
         tab: Some(tab),
+        source: offer.url.clone(),
         danger,
         meter: TransferMeter::default(),
     };
@@ -55,12 +57,12 @@ pub(super) fn receive(ctx: &mut Context<'_>, download: DownloadId, mut offer: Of
     }
 }
 
-fn danger(ctx: &Context<'_>, offer: &Offer) -> Option<Danger> {
+fn danger(ctx: &Context<'_>, file_name: &str, mime_type: &str) -> Option<Danger> {
     let platform = match ctx.state.environment.platform {
         Platform::MacOs => library::Platform::MacOs,
         Platform::Linux => library::Platform::Linux,
     };
-    danger_of(&offer.file_name, &offer.mime_type, platform)
+    danger_of(file_name, mime_type, platform)
 }
 
 /// The user wants the file: looks for a place.
@@ -134,12 +136,14 @@ fn start(ctx: &mut Context<'_>, download: DownloadId, path: PathBuf) {
         return;
     };
     let replaced = transfers.retried.remove(&offer.url);
-    let dangerous = transfers
+    let was_dangerous = transfers
         .get(download)
         .is_some_and(|transfer| transfer.danger.is_some());
     let file_name = path
         .file_name()
         .map_or(offer.file_name, |name| name.to_string_lossy().into_owned());
+    // The user may have given it a name that lets it run.
+    let dangerous = was_dangerous || danger(ctx, &file_name, &offer.mime_type).is_some();
     ctx.engine(EngineRequest::AcceptDownload {
         download,
         path: path.clone(),

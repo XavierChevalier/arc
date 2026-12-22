@@ -168,10 +168,16 @@ fn moving_inside_a_page_does_not_drop_its_questions() {
 }
 
 #[test]
-fn a_page_that_crashes_or_closes_takes_its_questions_with_it() {
+fn a_page_that_crashes_closes_or_fails_to_load_takes_its_questions_with_it() {
     for last_words in [
         |tab| EngineEvent::Crashed { tab },
         |tab| EngineEvent::Closed { tab },
+        |tab| EngineEvent::LoadFailed {
+            tab,
+            code: -106,
+            name: "ERR_INTERNET_DISCONNECTED".into(),
+            url: "https://bank.example/".into(),
+        },
     ] {
         let (mut browser, tab) = on_page();
         browser.report(dialog(1, tab, DialogKind::Confirm));

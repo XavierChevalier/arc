@@ -262,6 +262,47 @@ fn a_file_that_can_run_code_waits_for_the_agreement_of_the_user() {
 }
 
 #[test]
+fn a_file_remembers_where_it_comes_from_wherever_its_page_goes() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://files.example/");
+    browser.load(tab, "https://bank.example/", "");
+    offer(&mut browser, FILE, tab, "setup.sh", "text/x-sh");
+    let transfer = browser.state().transfers.get(FILE).unwrap();
+    assert_eq!(transfer.source, ADDRESS);
+}
+
+#[test]
+fn a_file_offered_by_a_page_that_is_gone_is_refused() {
+    let mut browser = Browser::new();
+    browser.send(WindowCommand::NewPrivate);
+    let tab = browser.open("https://files.example/");
+    browser.send(WindowCommand::Close);
+    browser.take_effects();
+    offer(&mut browser, FILE, tab, "gift.pdf", "application/pdf");
+    let refused = [EngineRequest::CancelDownload(FILE)];
+    assert_eq!(engine_requests(&mut browser), refused);
+    assert!(browser.state().transfers.get(FILE).is_none());
+}
+
+#[test]
+fn a_file_the_user_names_like_a_program_is_opened_like_one() {
+    let mut browser = Browser::new();
+    browser.arrange(|state| state.settings.ask_where_to_save = true);
+    let tab = browser.open("https://files.example/");
+    browser.take_effects();
+    offer(&mut browser, FILE, tab, "notes.txt", "text/plain");
+    let requests = browser.take_system_requests();
+    let [SystemRequest::ShowDialog { ask, .. }] = requests.as_slice() else {
+        panic!("{requests:?}");
+    };
+    browser.system(SystemEvent::FilesChosen {
+        ask: *ask,
+        paths: vec!["/home/ada/run.sh".into()],
+    });
+    assert!(only(&browser).dangerous);
+}
+
+#[test]
 fn a_refused_file_leaves_no_trace() {
     let mut browser = Browser::new();
     let tab = browser.open("https://files.example/");

@@ -94,8 +94,8 @@ pub(crate) fn settle(ctx: &mut Context<'_>) {
     let (pages, vault) = (&state.pages, &mut state.vault);
     vault.compared.retain(|tab, _| pages.contains_key(tab));
     vault.login_forms.retain(|tab| pages.contains_key(tab));
-    let holds_secrets = vault.hides_at.is_some() || vault.passphrase.is_some();
-    if holds_secrets && !is_on_screen(state) {
+    let is_in_use = vault.hides_at.is_some() || !vault.passphrase.is_untouched();
+    if is_in_use && !is_on_screen(state) {
         state.vault.hide();
         state.vault.forget_passphrase();
     }

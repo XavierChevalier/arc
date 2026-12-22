@@ -143,6 +143,8 @@ pub(crate) fn settle(ctx: &mut Context<'_>) {
     for id in forgotten {
         if find(ctx, id).is_some() {
             remove(ctx, id);
+        } else if ctx.state.transfers.is_offer(id) {
+            ctx.engine(EngineRequest::CancelDownload(id));
         }
         ctx.state.transfers.forget_offer(id);
     }

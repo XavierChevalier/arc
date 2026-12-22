@@ -85,8 +85,14 @@ pub(crate) fn view(view: &View<'_>, prompt: &Prompt) -> Element {
         PageQuestion::OpenApplication { url } => {
             choices::open_application(view, prompt, &of_tab(), url)
         }
-        PageQuestion::DangerousDownload { file_name, .. } => {
-            choices::dangerous_file(view, prompt, &of_tab(), file_name)
+        PageQuestion::DangerousDownload {
+            download,
+            file_name,
+        } => {
+            // The page may have sent the file, then led the tab to a site people trust.
+            let source = view.state.transfers.get(*download);
+            let site = source.map_or_else(of_tab, |transfer| of_origin(&transfer.source));
+            choices::dangerous_file(view, prompt, &site, file_name)
         }
     }
 }

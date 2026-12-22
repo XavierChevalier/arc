@@ -66,6 +66,7 @@ pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
             in_page: false,
             ..
         }
+        | EngineEvent::LoadFailed { tab, .. }
         | EngineEvent::Crashed { tab } => {
             ctx.state.prompt_memory.begin_document(*tab);
             withdraw(ctx, *tab, belongs_to_document);
