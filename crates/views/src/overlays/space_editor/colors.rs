@@ -12,6 +12,8 @@ use solstice_ui::prelude::*;
 const LIGHTNESS: std::ops::RangeInclusive<f32> = 0.2..=0.96;
 const THUMB: f32 = 16.0;
 const TRACK: f32 = 8.0;
+/// The least width of what stands beside the wheel.
+const BESIDE: f32 = 120.0;
 
 pub(super) fn view(editor: &Editor<'_>) -> Element {
     let words = editor.view.words;
@@ -27,8 +29,10 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
             .margin_left(-8.0)
             .on_click(editor.with(|draft| draft.theme.colors.push(color)))
     });
+    // Beside the wheel, or under it when there is no room.
     let side = column()
-        .fill_space()
+        .grow(1.0)
+        .basis(BESIDE)
         .min_width(0.0)
         .align_self(Align::Stretch)
         .justify(Justify::SpaceBetween)
@@ -37,6 +41,7 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
     editor.section(words.space_colors()).child(
         row()
             .shrink(0.0)
+            .wrap()
             .gap(18.0)
             .child(wheel::view(editor))
             .child(side),

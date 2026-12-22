@@ -11,9 +11,10 @@ use solstice_application::Command;
 use solstice_application::features::spaces::{SpaceCommand, SpaceDraft};
 use solstice_application::state::Overlay;
 use solstice_domain::theme::Scheme;
-use solstice_testkit::browser::Browser;
+use solstice_testkit::browser::{Browser, WINDOW};
 use solstice_ui::prelude::{Key, Role};
-use solstice_ui::testing::{Query, button, role};
+use solstice_ui::testing::{Harness, Query, button, role};
+use solstice_views::{ImageKey, Images, Picture};
 
 /// A browser with two spaces, two profiles, and the editor open on the first space.
 fn editing() -> Screen {
@@ -21,6 +22,10 @@ fn editing() -> Screen {
 }
 
 fn editing_with(preset: &str) -> Screen {
+    screen(being_edited(preset))
+}
+
+fn being_edited(preset: &str) -> Browser {
     let mut home = Home::new();
     let space = home.space();
     home.theme(space, preset);
@@ -28,7 +33,7 @@ fn editing_with(preset: &str) -> Screen {
     home.add_profile("Work", &[other]);
     let mut browser = home.browser();
     browser.send(SpaceCommand::StartEditing(space));
-    screen(browser)
+    browser
 }
 
 fn editor() -> Query {
@@ -126,6 +131,38 @@ fn an_icon_is_a_drawing_or_an_emoji() {
     screen.click(&open);
     screen.click(role(Role::RadioButton).named("\u{1f3a8}"));
     assert_eq!(draft(&screen).icon, "\u{1f3a8}");
+}
+
+/// On a computer without any font for emoji.
+struct PlainFonts;
+
+impl Images for PlainFonts {
+    fn picture(&self, _key: &ImageKey) -> Option<Picture> {
+        None
+    }
+
+    fn draws(&self, text: &str) -> bool {
+        text.is_ascii()
+    }
+}
+
+#[test]
+fn emoji_that_cannot_be_drawn_are_not_offered() {
+    let mut screen = Harness::new(being_edited("first-light"), |browser: &Browser| {
+        solstice_views::window(
+            browser.state(),
+            browser.window_id(),
+            &PlainFonts,
+            browser.now(),
+            0,
+        )
+    })
+    .size(WINDOW.width, WINDOW.height)
+    .on_message(Browser::send);
+    screen.click(button("Icon").within(editor()));
+    assert!(screen.exists(role(Role::RadioButton).named("Leaf")));
+    assert!(!screen.exists(role(Role::RadioButton).named("\u{1f3a8}")));
+    assert!(!screen.exists(role(Role::TextInput).named("Another emoji")));
 }
 
 #[test]

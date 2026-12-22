@@ -15,6 +15,8 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 const ROW: f32 = 40.0;
+/// Under this width of the card, a row only says what it is called.
+const ROOM_FOR_KINDS: f32 = 400.0;
 const RADIUS: f32 = 9.0;
 /// The row cut at the end tells that there are more.
 const MOST: f32 = 10.65;
@@ -103,6 +105,9 @@ fn suggestion(view: &View<'_>, bar: &CommandBar, index: usize, row_of: &Suggesti
     let held = Held::of(view);
     let usual = bar.usual_disposition();
     let (kind, keys) = nature(view, bar, index, row_of);
+    // What it is called matters more than what it is, which is said all the same.
+    let shown = kind.clone();
+    let shown = shown.filter(|_| view.layout.card.width >= ROOM_FOR_KINDS);
     row()
         .key(key(bar, row_of))
         .role(Role::ListBoxOption)
@@ -128,7 +133,7 @@ fn suggestion(view: &View<'_>, bar: &CommandBar, index: usize, row_of: &Suggesti
         })
         .child(pictogram::view(view, row_of))
         .child(words(view, row_of))
-        .children(kind.map(|kind| {
+        .children(shown.map(|kind| {
             text(kind)
                 .font(tokens.fonts.label.size, tokens.fonts.label.line_height)
                 .weight(500)

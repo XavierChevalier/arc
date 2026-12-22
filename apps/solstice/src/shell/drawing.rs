@@ -40,6 +40,7 @@ impl Shell {
             return;
         }
         view.ui.set_reduced_motion(state.reduced_motion());
+        solstice_views::dress(&mut view.ui, state, id);
         let element = solstice_views::window(state, id, &self.gallery, now, offset);
         let viewport = Viewport::new(window.size.width, window.size.height, window.scale);
         let frame = view.ui.frame(element, viewport, time);

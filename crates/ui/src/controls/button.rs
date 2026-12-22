@@ -63,7 +63,7 @@ pub fn button<M>(
 ) -> Element<M> {
     base(tokens, look)
         .padding_x(14.0)
-        .child(text(label).weight(500).single_line())
+        .child(text(label).weight(500).truncate())
 }
 
 /// Puts an icon before the words of a button.

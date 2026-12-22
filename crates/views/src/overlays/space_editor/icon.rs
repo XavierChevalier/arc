@@ -17,6 +17,12 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
     let (tokens, words) = (editor.tokens, editor.view.words);
     let colors = tokens.colors;
     let draft = editor.draft.clone();
+    // Emoji come from the fonts of the system. One that would be an empty box is no choice.
+    let images = editor.view.images;
+    let emoji: Vec<_> = SUGGESTED
+        .into_iter()
+        .filter(|emoji| images.draws(emoji))
+        .collect();
     let sheet = move || {
         let choice = |icon: &'static str| {
             let label = words.glyph(icon).unwrap_or(icon);
@@ -56,13 +62,17 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
                     changed(&draft, |draft| draft.icon = icon)
                 })
         };
-        popover(&tokens)
+        let sheet = popover(&tokens)
             .role(Role::Dialog)
             .label(words.space_icon())
-            .child(group(words.space_glyphs(), &GLYPHS))
+            .child(group(words.space_glyphs(), &GLYPHS));
+        if emoji.is_empty() {
+            return sheet;
+        }
+        sheet
             .child(separator(&tokens))
             .child(lettering::label(&tokens, words.space_emoji()).padding_x(4.0))
-            .child(group(words.space_emoji(), &SUGGESTED))
+            .child(group(words.space_emoji(), &emoji))
             .child(text_input(&tokens, words.space_emoji_field(), typed))
     };
     row()

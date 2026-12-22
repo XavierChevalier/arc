@@ -47,6 +47,7 @@ pub fn window(
         .key("window")
         .full()
         .color(look.tokens.colors.text)
+        .mood(look.mood(), strip.motion())
         .child(sky(&look, strip))
         .child(stage::view(&view))
         .child(match window.kind {

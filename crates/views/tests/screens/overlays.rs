@@ -1,11 +1,12 @@
 //! What floats above the stage.
 
+mod coming;
 mod confirm;
 mod golden;
 mod mini_player;
 mod site_panel;
 mod switcher;
-mod toasts;
+pub(crate) mod toasts;
 
 use crate::stage::situations::{on_page, on_window, preview, reading, two_panes};
 use crate::support::{Screen, screen};

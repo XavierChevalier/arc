@@ -27,7 +27,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     let query = &view.state.library.archive_query;
     let is_empty = workspace.archive().is_empty();
     if is_empty {
-        let nothing = parts::empty(
+        let nothing = parts::empty_page(
             view,
             "archive",
             words.archive_is_empty(),
@@ -44,7 +44,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
             words.library_nothing_found(),
             words.library_try_fewer_words(),
         );
-        parts::empty(view, "search", title, advice)
+        parts::empty_page(view, "search", title, advice)
     } else {
         rows(view, found)
     };

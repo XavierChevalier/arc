@@ -99,6 +99,9 @@ fn row_of(view: &View<'_>, action: &'static ActionDefinition) -> Element {
         .child(body(tokens, name(view, action)))
         .children(notice);
     let controls = row()
+        .wrap()
+        .justify(Justify::End)
+        .max_width(percent(100.0))
         .gap(6.0)
         .children(undo(view, action))
         .children(remove(view, action))
@@ -136,16 +139,24 @@ fn keys(view: &View<'_>, action: &ActionDefinition) -> Element {
     });
     let nothing = written
         .is_empty()
-        .then(|| detail(tokens, words.settings_no_keys()));
+        .then(|| detail(tokens, words.settings_no_keys()).single_line());
+    // Several shortcuts may need several lines.
+    let shown = row()
+        .wrap()
+        .justify(Justify::End)
+        .min_width(0.0)
+        .gap_x(12.0)
+        .gap_y(3.0)
+        .children(caps)
+        .children(nothing);
     let button = row()
         .key("keys")
         .role(Role::Button)
         .label(words.settings_change_keys(&name(view, action)))
         .value(spoken)
         .tooltip(words.settings_change_keys_short())
-        .shrink(0.0)
+        .max_width(percent(100.0))
         .min_height(28.0)
-        .gap(12.0)
         .padding_x(8.0)
         .margin_right(-6.0)
         .radius(tokens.shapes.control_radius)
@@ -153,8 +164,7 @@ fn keys(view: &View<'_>, action: &ActionDefinition) -> Element {
         .when_hovered(move |s| s.fill(colors.hover))
         .when_pressed(move |s| s.fill(colors.pressed))
         .on_click(SettingsCommand::RecordShortcut(action.id).into())
-        .children(caps)
-        .children(nothing);
+        .child(shown);
     focus_ring(tokens, button)
 }
 

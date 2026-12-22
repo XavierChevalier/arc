@@ -31,6 +31,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     // The card takes the place of a page at once; what is on it comes softly.
     let sheet = column()
         .key("clear-sky")
+        .max_width(percent(100.0))
         .align(Align::Center)
         .gap(4.0)
         .child(horizon(view).margin_bottom(22.0))
@@ -89,7 +90,8 @@ fn invitation(view: &View<'_>) -> Element {
         .role(Role::Button)
         .label(view.words.page_no_address())
         .height(38.0)
-        .min_width(320.0)
+        .width(320.0)
+        .max_width(percent(100.0))
         .padding_left(12.0)
         .padding_right(10.0)
         .gap(9.0)

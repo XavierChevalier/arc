@@ -65,7 +65,8 @@ fn row_of(view: &View<'_>, profile: &Profile) -> Element {
         .child(person)
         .child(words(tokens, profile.name.clone().into(), Some(hint)).fill_space());
     let controls = row()
-        .shrink(0.0)
+        .wrap()
+        .max_width(percent(100.0))
         .gap(2.0)
         .child(delay.margin_right(6.0))
         .child(rename)

@@ -109,8 +109,16 @@ fn row_of(view: &View<'_>, engine: &SearchEngine) -> Element {
     });
     let edit = icon_button(tokens, "edit", texts.settings_edit(&engine.name))
         .on_click(SettingsCommand::EditEngine(Some(engine.id.clone())).into());
+    // The controls go under the name when there is no room beside it.
+    let told = row()
+        .grow(1.0)
+        .basis(150.0)
+        .gap(12.0)
+        .child(SiteIcon::new(view, None, &engine.search_url).element(26.0))
+        .child(words(tokens, engine.name.clone().into(), Some(site.into())).fill_space());
     let controls = row()
-        .shrink(0.0)
+        .wrap()
+        .max_width(percent(100.0))
         .gap(2.0)
         .children(default.map(|badge| badge.margin_right(6.0)))
         .child(keyword.margin_right(8.0))
@@ -118,9 +126,9 @@ fn row_of(view: &View<'_>, engine: &SearchEngine) -> Element {
         .child(more(view, engine, is_default));
     line()
         .key(("engine", engine.id.clone()))
+        .wrap()
         .gap_x(12.0)
-        .child(SiteIcon::new(view, None, &engine.search_url).element(26.0))
-        .child(words(tokens, engine.name.clone().into(), Some(site.into())).fill_space())
+        .child(told)
         .child(controls)
         .presence(Presence::fade().collapse(), motion::ROWS)
 }

@@ -50,7 +50,7 @@ pub(super) fn handle(color: Color) -> Element {
         .shrink(0.0)
         .margin_x(-3.0)
         .color(color)
-        .opacity(0.6)
+        .opacity(0.75)
         .decorative()
 }
 

@@ -13,7 +13,7 @@ pub use pointer::{page_button, page_cursor};
 use solstice_ui::geometry::Point;
 use solstice_ui::input::{Input, Modifiers};
 use std::path::PathBuf;
-use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton, TouchPhase, WindowEvent};
 
 /// Remembers what winit tells only once: the scale of the window and the modifiers held.
 #[derive(Clone, Debug)]
@@ -42,9 +42,14 @@ impl InputTranslator {
             }
             WindowEvent::CursorLeft { .. } => Some(Input::PointerLeft),
             WindowEvent::MouseInput { state, button, .. } => mouse_button(*state, *button),
-            WindowEvent::MouseWheel { delta, .. } => {
+            WindowEvent::MouseWheel { delta, phase, .. } => {
                 let delta = pointer::wheel(*delta, self.scale, self.modifiers.shift);
-                Some(Input::Wheel(delta))
+                let still = delta.pixels() == Point::default();
+                Some(if still && *phase == TouchPhase::Ended {
+                    Input::WheelEnded
+                } else {
+                    Input::Wheel(delta)
+                })
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 self.modifiers = keys::modifiers(modifiers.state());
@@ -100,10 +105,26 @@ fn mouse_button(state: ElementState, button: MouseButton) -> Option<Input> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solstice_ui::input::PointerButton;
+    use solstice_ui::input::{PointerButton, WheelDelta};
     use winit::dpi::PhysicalPosition;
-    use winit::event::DeviceId;
+    use winit::event::{DeviceId, MouseScrollDelta};
     use winit::keyboard::ModifiersState;
+
+    #[test]
+    fn fingers_that_leave_the_touchpad_are_told_apart_from_a_movement() {
+        let mut translator = InputTranslator::new(1.0);
+        let mut slide = |x, phase| {
+            translator.translate(&WindowEvent::MouseWheel {
+                device_id: DeviceId::dummy(),
+                delta: MouseScrollDelta::PixelDelta(PhysicalPosition::new(x, 0.0)),
+                phase,
+            })
+        };
+        let moved = |x| Some(Input::Wheel(WheelDelta::Pixels { x, y: 0.0 }));
+        assert_eq!(slide(4.0, TouchPhase::Moved), moved(4.0));
+        assert_eq!(slide(2.0, TouchPhase::Ended), moved(2.0));
+        assert_eq!(slide(0.0, TouchPhase::Ended), Some(Input::WheelEnded));
+    }
 
     #[test]
     fn positions_are_in_logical_pixels() {

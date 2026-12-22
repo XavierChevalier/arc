@@ -19,6 +19,9 @@ pub(crate) const MEASURE: f32 = 780.0;
 /// Between the edge of a page and what it says.
 pub(crate) const MARGIN: f32 = 28.0;
 
+/// Margins are better given to the words under this width.
+const NARROWEST: f32 = 168.0;
+
 /// Between the edge of a row, seen when the pointer is on it, and what it says.
 pub(crate) const INDENT: f32 = 10.0;
 
@@ -80,13 +83,16 @@ pub(crate) fn at_rest(note: Element) -> Element {
         .when_group_hovered(|s| s.opacity(0.0))
 }
 
-/// In the middle of the page, never wider than [`MEASURE`].
+/// In the middle of the page, never wider than [`MEASURE`]. In a narrow pane, the margins give way
+/// before the words do.
 pub(crate) fn measured(content: Element) -> Element {
+    let margin = || row().width(MARGIN).min_width(MARGIN / 4.0).shrink(1.0);
     row()
         .full_width()
         .justify(Justify::Center)
-        .padding_x(MARGIN)
-        .child(content.fill_space().max_width(MEASURE))
+        .child(margin())
+        .child(content.fill_space().min_width(NARROWEST).max_width(MEASURE))
+        .child(margin())
 }
 
 /// A page of the library: its name and its tools stay, `content` takes the rest.
@@ -99,7 +105,8 @@ pub(crate) fn page(
     let tokens = view.tokens();
     let title = styled(text(title), HEADLINE, tokens.colors.text)
         .heading(1)
-        .single_line()
+        .truncate()
+        .min_width(0.0)
         .padding_left(INDENT)
         .margin_right(16.0);
     let bar = row()
@@ -107,7 +114,7 @@ pub(crate) fn page(
         .gap(8.0)
         .child(title)
         .child(spacer())
-        .children(tools);
+        .children(tools.into_iter().map(|tool| tool.max_width(percent(100.0))));
     column()
         .full()
         .child(
@@ -221,6 +228,21 @@ pub(crate) fn empty(
         .padding_bottom(96.0)
         .child(picture)
         .child(words)
+        .enter(Presence::fade().slide(0.0, 10.0), motion::PANELS)
+}
+
+/// The same for a whole page: in the middle, or from the top when it is too short for that.
+pub(crate) fn empty_page(
+    view: &View<'_>,
+    name: &'static str,
+    title: Words,
+    sentence: Words,
+) -> Element {
+    let nothing = empty(view, name, title, sentence);
+    column()
+        .key("nothing")
+        .scroll_y()
+        .child(nothing.basis(Length::Auto).shrink(0.0))
         .enter(Presence::fade().slide(0.0, 10.0), motion::PANELS)
 }
 

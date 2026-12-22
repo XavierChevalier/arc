@@ -4,6 +4,7 @@ use solstice_domain::theme::{Palette, Rgb, Tint};
 use solstice_ui::controls::{Colors, Tokens};
 use solstice_ui::prelude::{Color, linear_gradient};
 use solstice_ui::scene::Fill;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 
 /// How a window is painted.
 #[derive(Clone, Debug, PartialEq)]
@@ -43,6 +44,20 @@ impl Look {
         let mut tokens = self.tokens;
         tokens.colors.surface = tokens.colors.hover;
         tokens
+    }
+
+    /// A number that changes with the light: every colour of the window comes from these.
+    pub(crate) fn mood(&self) -> u64 {
+        let palette = &self.palette;
+        let mut hasher = DefaultHasher::new();
+        (
+            palette.sky.stops,
+            palette.text.primary,
+            palette.text.secondary,
+        )
+            .hash(&mut hasher);
+        (palette.accent, palette.panel, palette.selected.color).hash(&mut hasher);
+        hasher.finish()
     }
 
     /// The gradient behind everything.

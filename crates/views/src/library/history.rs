@@ -37,9 +37,9 @@ pub(super) fn view(view: &View<'_>) -> Element {
             words.library_nothing_found(),
             words.library_try_fewer_words(),
         );
-        parts::empty(view, "search", title, advice)
+        parts::empty_page(view, "search", title, advice)
     } else {
-        parts::empty(
+        parts::empty_page(
             view,
             "history",
             words.history_is_empty(),

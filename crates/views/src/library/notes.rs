@@ -25,7 +25,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
     let mut notes: Vec<_> = view.state.notes.iter().map(|(_, note)| note).collect();
     let content = if notes.is_empty() {
         let (title, hint) = (words.no_notes(), words.notes_explained());
-        parts::empty(view, "note", title, hint)
+        parts::empty_page(view, "note", title, hint)
     } else {
         notes.sort_by_key(|note| std::cmp::Reverse((note.updated_at, note.id)));
         let size = picture_size(view, LibrarySection::Notes);

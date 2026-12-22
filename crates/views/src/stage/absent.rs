@@ -120,7 +120,7 @@ fn show(
         .max_width(340.0);
     let code = notice.code.map(|code| {
         let code = lettering::code(tokens, code).text_align(TextAlign::Center);
-        code.opacity(0.75).margin_top(4.0)
+        code.margin_top(4.0)
     });
     let actions = row()
         .wrap()

@@ -186,3 +186,22 @@ fn the_engine_works_when_it_asks_and_about_thirty_times_per_second_with_a_page()
     bench.browser.shell.engine_wants(now);
     assert_eq!(bench.browser.shell.next_turn(), Wake::At(now));
 }
+
+#[test]
+fn an_explanation_has_the_colours_of_the_window() {
+    let Some(mut bench) = Bench::with_screen() else {
+        return;
+    };
+    bench.open(PAGE);
+    // The button that loads the page again.
+    let window = bench.window().sidebar.width;
+    bench.hover(window - 24.0, 22.0);
+    let before = bench.pixel(window - 24.0, 52.0);
+    bench.run(1_000);
+    let after = bench.pixel(window - 24.0, 52.0);
+    assert_ne!(before, after, "nothing is explained there");
+    assert!(
+        after.iter().all(|part| *part > 180),
+        "dark by day: {after:?}"
+    );
+}
