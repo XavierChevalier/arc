@@ -192,7 +192,7 @@ fn more(view: &View<'_>, rule: &RoutingRule, place: [usize; 2]) -> Element {
     icon_button(&tokens, "dots", texts.settings_more_about(&rule.pattern)).popup(move || {
         let mut items = Vec::from(steps(texts, place, id, PLACE));
         let remove = MenuItem::new(
-            texts.settings_engine_remove(),
+            texts.settings_remove(),
             RoutingCommand::Remove(id).into(),
         );
         items.extend([MenuItem::separator(), remove.icon("trash").danger()]);

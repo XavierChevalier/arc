@@ -92,20 +92,27 @@ fn row_of(view: &View<'_>, action: &'static ActionDefinition) -> Element {
             .color(tokens.colors.warning)
     });
     let told = column()
-        .fill_space()
+        .grow(1.0)
+        .basis(180.0)
+        .min_width(0.0)
         .gap(2.0)
         .child(body(tokens, name(view, action)))
         .children(notice);
+    let controls = row()
+        .gap(6.0)
+        .children(undo(view, action))
+        .children(remove(view, action))
+        .child(keys(view, action));
     line()
         .key(("action", action.id.to_owned()))
         .min_height(44.0)
         .padding_y(6.0)
-        .gap_x(6.0)
+        .gap(6.0)
+        .wrap()
+        .justify(Justify::End)
         .hover_group()
         .child(told)
-        .children(undo(view, action))
-        .children(remove(view, action))
-        .child(keys(view, action))
+        .child(controls)
 }
 
 /// The keys, which are also the button that changes them.

@@ -53,8 +53,8 @@ words! {
         | "{keys} sert déjà à « {action} ».";
     settings_keys_take => "Use here instead" | "Utiliser plutôt ici";
     settings_keys_lost(keys: &str, action: &str) =>
-        "{keys} went to “{action}”."
-        | "{keys} est allé à « {action} ».";
+        "{keys} now does “{action}”."
+        | "{keys} sert maintenant à « {action} ».";
     settings_keys_unreadable =>
         "Your choice could not be used. Here are the usual keys."
         | "Votre choix est inutilisable. Voici les touches habituelles.";

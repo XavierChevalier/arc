@@ -59,7 +59,6 @@ words! {
         | "Par exemple, envoyez les liens de votre bureau dans l’espace où vous travaillez.";
     settings_new_rule => "New rule" | "Nouvelle règle";
     settings_rule_active(pattern: &str) => "Use the rule for {pattern}" | "Utiliser la règle pour {pattern}";
-    settings_rule_order(pattern: &str) => "Move the rule for {pattern}" | "Déplacer la règle pour {pattern}";
 
     settings_rule_when => "When" | "Quand";
     settings_rule_pattern => "What to look for" | "Ce qu’il faut chercher";
@@ -81,7 +80,6 @@ words! {
         "A regular expression, for those who know them."
         | "Une expression régulière, pour qui les connaît.";
 
-    settings_rule_ignored => "Ignored" | "Ignorée";
     settings_rule_space_gone =>
         "The space of this rule was deleted: its links open like the others."
         | "L’espace de cette règle a été supprimé : ses liens s’ouvrent comme les autres.";

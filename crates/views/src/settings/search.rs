@@ -135,7 +135,7 @@ fn more(view: &View<'_>, engine: &SearchEngine, is_default: bool) -> Element {
                 .disabled(is_default),
             MenuItem::new(texts.settings_engine_edit(), edit.into()).icon("edit"),
             MenuItem::separator(),
-            MenuItem::new(texts.settings_engine_remove(), remove.into())
+            MenuItem::new(texts.settings_remove(), remove.into())
                 .icon("trash")
                 .danger()
                 .disabled(is_last),

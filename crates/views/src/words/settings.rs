@@ -53,7 +53,7 @@ words! {
     settings_save => "Save" | "Enregistrer";
     settings_cancel => "Cancel" | "Annuler";
     settings_edit(name: &str) => "Edit {name}" | "Modifier {name}";
-    settings_remove(name: &str) => "Remove {name}" | "Supprimer {name}";
+    settings_remove => "Remove" | "Supprimer";
     settings_more_about(name: &str) => "More about {name}" | "Autres actions pour {name}";
     settings_move_up => "Move up" | "Monter";
     settings_move_down => "Move down" | "Descendre";

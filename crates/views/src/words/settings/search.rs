@@ -44,7 +44,6 @@ words! {
     settings_engine_is_default => "Default" | "Par défaut";
     settings_engine_use => "Use by default" | "Utiliser par défaut";
     settings_engine_edit => "Edit" | "Modifier";
-    settings_engine_remove => "Remove" | "Supprimer";
     settings_engine_keyword_of(engine: &str) => "Keyword of {engine}" | "Mot-clé de {engine}";
 
     settings_engine_name => "Name" | "Nom";
