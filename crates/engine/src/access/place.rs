@@ -79,10 +79,10 @@ fn affine(written: &str) -> Option<Affine> {
         .map(str::parse)
         .collect::<Result<_, _>>()
         .ok()?;
-    let [a, c, _, e, b, d, _, f, ..] = numbers[..] else {
+    let [xx, xy, _, x, yx, yy, _, y, ..] = numbers[..] else {
         return None;
     };
-    let matrix = Affine::new([a, b, c, d, e, f]);
+    let matrix = Affine::new([xx, yx, xy, yy, x, y]);
     // Something turned on its side cannot be reached through its own space.
     (matrix.is_finite() && matrix.determinant() != 0.0).then_some(matrix)
 }

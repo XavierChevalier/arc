@@ -12,7 +12,6 @@ fn of_tabs(id: &str) -> Option<&'static str> {
     Some(match id {
         ids::NEW_TAB => "plus",
         ids::CLOSE_TAB | ids::CLOSE_PANE => "close",
-        ids::REOPEN_TAB => "history",
         ids::TOGGLE_PIN => "pin",
         ids::TOGGLE_FAVORITE => "star",
         ids::DUPLICATE_TAB => "layers",
@@ -23,7 +22,7 @@ fn of_tabs(id: &str) -> Option<&'static str> {
         ids::COPY_ADDRESS_AS_MARKDOWN => "text",
         ids::NEXT_TAB | ids::MOVE_TAB_DOWN => "chevron-down",
         ids::PREVIOUS_TAB | ids::MOVE_TAB_UP => "chevron-up",
-        ids::SWITCH_TAB | ids::SWITCH_TAB_BACK => "history",
+        ids::REOPEN_TAB | ids::SWITCH_TAB | ids::SWITCH_TAB_BACK => "history",
         ids::CLEAR_TODAY => "sweep",
         ids::TIDY_TITLES => "type",
         ids::SPLIT_RIGHT => "split-right",

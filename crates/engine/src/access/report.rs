@@ -26,10 +26,13 @@ pub(super) struct Update {
 #[serde(default)]
 pub(super) struct Document {
     /// The document around this one.
-    pub(super) parent_tree_id: String,
-    pub(super) focus_id: i64,
+    #[serde(rename = "parent_tree_id")]
+    pub(super) parent: String,
+    #[serde(rename = "focus_id")]
+    pub(super) focus: i64,
     /// The document that has the focus of the whole page.
-    pub(super) focused_tree_id: String,
+    #[serde(rename = "focused_tree_id")]
+    pub(super) focused: String,
 }
 
 /// A node, with everything there is to know about it.

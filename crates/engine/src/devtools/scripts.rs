@@ -6,6 +6,7 @@ use solstice_application::ports::engine::Injection;
 
 const AGENT: &str = include_str!("scripts/agent.js");
 /// Parts of the agent, which it puts together.
+const BARS: &str = include_str!("scripts/bars.js");
 const DEPARTURES: &str = include_str!("scripts/departures.js");
 const SIDEWAYS: &str = include_str!("scripts/sideways.js");
 const THEATRE: &str = include_str!("scripts/theatre.js");
@@ -22,7 +23,8 @@ pub(crate) fn agent(names: &Names) -> String {
     let names = [&names.binding, &names.print, &names.theatre].map(|name| json!(name));
     let [binding, print, theatre] = names;
     let agent = AGENT.trim_end();
-    format!("{agent}({binding},{print},{theatre},[{DEPARTURES},{SIDEWAYS},{THEATRE},{SCROLLS}]);")
+    let parts = [BARS, DEPARTURES, SIDEWAYS, THEATRE, SCROLLS].join(",");
+    format!("{agent}({binding},{print},{theatre},[{parts}]);")
 }
 
 /// Turns `print()` into a signal for the agent.

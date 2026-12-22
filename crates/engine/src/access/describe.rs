@@ -62,7 +62,7 @@ fn words(attributes: &Attributes, node: &mut Node) {
         }),
         ("language", |node, text| node.set_language(text)),
         ("keyShortcuts", |node, text| {
-            node.set_keyboard_shortcut(text)
+            node.set_keyboard_shortcut(text);
         }),
         ("accessKey", |node, text| node.set_access_key(text)),
         ("url", |node, text| node.set_url(text)),

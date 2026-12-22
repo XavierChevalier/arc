@@ -18,12 +18,22 @@
     return by < 0 ? at > 1 : at < room - 1;
   };
 
+  // Chromium scrolls without waiting for scripts: when those of a busy page hear of the wheel, what
+  // it moved may have reached its end already. Hearing of the scroll comes after the wheel.
+  const places = new WeakMap();
+  on("scroll", (event) => {
+    const [target] = event.composedPath();
+    const element = target === document ? document.scrollingElement : target;
+    if (element) places.set(element, element.scrollLeft);
+  }, true);
+  const moved = (element, by) => (element.scrollLeft - (places.get(element) ?? 0)) * by > 0;
+
   // Listening passively: the page scrolls without waiting for us.
   on("wheel", (event) => {
     const { deltaX, deltaY, ctrlKey, isTrusted } = event;
     if (!isTrusted || ctrlKey || Math.abs(deltaX) <= Math.abs(deltaY)) return;
     const path = event.composedPath().filter((node) => node instanceof Element);
-    const used = path.some((element) => uses(element, deltaX));
+    const used = path.some((element) => uses(element, deltaX) || moved(element, deltaX));
     // Listeners of the page come after this one, and may take the movement for themselves.
     setTimeout(() => send({ kind: "sideways", used: used || event.defaultPrevented }));
   }, true);

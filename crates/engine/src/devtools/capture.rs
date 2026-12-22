@@ -49,6 +49,7 @@ struct Clip {
 impl Page {
     /// Takes a picture; reports an empty one if that is impossible.
     pub(crate) fn capture(self: &Arc<Self>, area: CaptureArea, scale: f64) {
+        self.note_bars();
         let measure = Command::new("Page.getLayoutMetrics", json!({}));
         self.ask(&Session::Page, &measure, move |page, layout| {
             let clips = layout
@@ -56,17 +57,21 @@ impl Page {
                 .and_then(|layout| serde_json::from_value::<Layout>(layout).ok())
                 .and_then(|layout| clip(area, layout, scale).map(|clip| tiles(clip, layout, scale)))
                 .unwrap_or_default();
-            if clips.len() > 1 {
+            if !clips.is_empty() {
                 lock(&page.view).posing = Some(Instant::now());
             }
-            page.shoot(clips, Vec::new());
+            if clips.is_empty() {
+                page.deliver(Vec::new());
+            } else {
+                page.shoot(clips, Vec::new());
+            }
         });
     }
 
     /// Off screen, Chromium only paints what fits in the page. A long capture is made of several.
     fn shoot(self: &Arc<Self>, mut clips: VecDeque<Clip>, mut done: Vec<Vec<u8>>) {
         let Some(clip) = clips.pop_front() else {
-            self.assemble(done);
+            self.stop_posing(|page| page.assemble(done));
             return;
         };
         let command = Command::new(
@@ -89,13 +94,12 @@ impl Page {
                 page.once_put_back(|page| page.shoot(clips, done));
             }
             None => {
-                page.stop_posing();
-                page.deliver(Vec::new());
+                page.stop_posing(|page| page.deliver(Vec::new()));
             }
         });
     }
 
-    /// Chromium answers with a picture, then puts back the scroll bars it had hidden. The next
+    /// Chromium answers with a picture, then allows the scroll bars it had hidden. The next
     /// picture, if asked for at once, would find them hidden and leave them so. The page itself
     /// answers this question: that takes long enough for everything to be in its place.
     fn once_put_back(self: &Arc<Self>, then: impl FnOnce(&Arc<Self>) + Send + 'static) {
@@ -108,20 +112,23 @@ impl Page {
         view.posing = view.posing.map(|_| Instant::now());
     }
 
-    /// Shows the page again, as it is now.
-    fn stop_posing(self: &Arc<Self>) {
-        if lock(&self.view).posing.is_none() {
-            return;
-        }
+    /// Shows the page again, as it is now, before going on.
+    fn stop_posing(self: &Arc<Self>, then: impl FnOnce(&Arc<Self>) + Send + 'static) {
         // Chromium answers before the page is back in its place. What it paints for this picture,
         // which nobody looks at, is.
         let smallest = json!({ "format": "jpeg", "quality": 1 });
         let command = Command::new("Page.captureScreenshot", smallest);
         self.ask(&Session::Page, &command, |page, _| {
-            let mut view = lock(&page.view);
-            view.posing = None;
-            view.repaint = true;
-            page.shared.outbox.request_collection();
+            page.once_put_back(|page| {
+                page.show_bars();
+                {
+                    let mut view = lock(&page.view);
+                    view.posing = None;
+                    view.repaint = true;
+                }
+                page.shared.outbox.request_collection();
+                then(page);
+            });
         });
     }
 
@@ -130,7 +137,6 @@ impl Page {
             self.deliver(tiles.pop().unwrap_or_default());
             return;
         }
-        self.stop_posing();
         // Compressing a long picture takes a moment, during which pages must stay responsive.
         let page = Arc::clone(self);
         std::thread::spawn(move || {

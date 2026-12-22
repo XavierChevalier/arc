@@ -1,5 +1,5 @@
 use super::*;
-use accesskit::{Action, Rect, Role, Toggled, TreeId, TreeInfo, TreeUpdate};
+use accesskit::{Action, Point, Rect, Role, Toggled, TreeId, TreeInfo, TreeUpdate};
 use accesskit_consumer::{FilterResult, NodeRef as Read, Tree, TreeChangeHandler};
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -196,11 +196,7 @@ fn a_sharper_screen_moves_nothing() {
     );
     reader.scale = 2.0;
     reader.hear(&again);
-    let area = reader.area("Buy");
-    assert_eq!(
-        [area.x0, area.y0, area.x1, area.y1],
-        [20.0, 40.0, 120.0, 100.0]
-    );
+    assert_eq!(reader.area("Buy"), Rect::new(20.0, 40.0, 120.0, 100.0));
 }
 
 #[test]
@@ -226,8 +222,7 @@ fn the_document_of_a_frame_is_read_inside_the_frame() {
         for report in order {
             reader.hear(report);
         }
-        let area = reader.area("Zoom");
-        assert_eq!((area.x0, area.y0), (55.0, 66.0));
+        assert_eq!(reader.area("Zoom").origin(), Point::new(55.0, 66.0));
     }
 }
 
@@ -241,11 +236,11 @@ fn what_scrolls_moves_what_it_holds() {
         1,
         &[node(1, "rootWebArea", "Shop", &[2]), list.clone(), item],
     ));
-    assert_eq!(reader.area("Red boat").y0, 400.0);
+    assert_eq!(reader.area("Red boat").origin(), Point::new(10.0, 400.0));
     let scrolled = with(with(list, "scrollY", json!(250)), "scrollX", json!(0));
     reader.hear(&change("page", &[scrolled]));
-    assert_eq!(reader.area("Red boat").y0, 150.0);
-    assert_eq!(reader.area("Boats").y0, 100.0);
+    assert_eq!(reader.area("Red boat").origin(), Point::new(10.0, 150.0));
+    assert_eq!(reader.area("Boats").origin(), Point::new(10.0, 100.0));
 }
 
 #[test]
@@ -347,6 +342,12 @@ fn update() -> impl Strategy<Value = Value> {
         })
 }
 
+/// The names of a node and of everything it holds.
+fn outline(node: Read<'_>) -> Value {
+    let children = node.children().map(outline).collect::<Vec<_>>();
+    json!([node.locate().0.0, children])
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(2_000))]
 
@@ -370,10 +371,6 @@ proptest! {
             return Ok(());
         };
         let late = Tree::new(window(Some(&whole)), true);
-        fn outline(node: Read<'_>) -> Value {
-            let children = node.children().map(outline).collect::<Vec<_>>();
-            json!([node.locate().0.0, children])
-        }
         prop_assert_eq!(outline(reader.tree.state().root()), outline(late.state().root()));
     }
 }

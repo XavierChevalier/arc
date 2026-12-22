@@ -27,7 +27,7 @@ impl Access {
             let is_known = !everything
                 && self.told.get(&key) == Some(&children)
                 && !changed.contains(&key)
-                && !(key == root && is_rescaled)
+                && (key != root || !is_rescaled)
                 // It moves with what it is placed in, wherever that is.
                 && around == Affine::default();
             if !is_known && let Some(mut node) = self.describe(key, &children, around) {

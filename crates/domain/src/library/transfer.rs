@@ -166,7 +166,8 @@ mod tests {
         }
         let speed = meter.speed(at(10_000)).unwrap();
         assert!((speed - 1_000_000.0).abs() < 1.0, "{speed}");
-        assert!(meter.samples.len() as i64 <= WINDOW / SAMPLE_SPACING + 2);
+        let most = usize::try_from(WINDOW / SAMPLE_SPACING).unwrap() + 2;
+        assert!(meter.samples.len() <= most);
     }
 
     #[test]

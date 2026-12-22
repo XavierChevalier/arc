@@ -73,7 +73,7 @@ fn the_user_is_still_there_with_something_in_hand() {
 
 #[test]
 fn the_user_is_there_as_long_as_the_keyboard_is() {
-    let view = |_: &()| {
+    let view = |(): &()| {
         let outside = row().key("outside").size(50.0, 30.0).on_click(Msg::Chosen);
         row().child(view(&())).child(outside)
     };

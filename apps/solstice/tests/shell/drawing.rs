@@ -65,11 +65,11 @@ fn a_tooltip_has_the_colours_of_its_window() {
     let panel = Look::new(palette).tokens.colors.panel;
     // Nothing is painted above a tooltip.
     let commands = bench.frame().scene.commands.iter();
-    let front = commands.filter_map(|command| match command {
+    let mut front = commands.filter_map(|command| match command {
         Command::Quad(quad) => Some(&quad.fill),
         _ => None,
     });
-    assert_eq!(front.last(), Some(&Fill::Solid(panel)));
+    assert_eq!(front.next_back(), Some(&Fill::Solid(panel)));
 }
 
 #[test]
@@ -320,9 +320,11 @@ fn an_explanation_has_the_colours_of_the_window() {
     // The button that loads the page again.
     let window = bench.window().sidebar.width;
     bench.hover(window - 24.0, 22.0);
-    let before = bench.pixel(window - 24.0, 52.0);
+    // Between the edge of the explanation and its words.
+    let margin = (window - 24.0, 46.0);
+    let before = bench.pixel(margin.0, margin.1);
     bench.run(1_000);
-    let after = bench.pixel(window - 24.0, 52.0);
+    let after = bench.pixel(margin.0, margin.1);
     assert_ne!(before, after, "nothing is explained there");
     assert!(
         after.iter().all(|part| *part > 180),

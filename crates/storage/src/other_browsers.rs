@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 /// Ten years of browsing take less.
 const LARGEST_DATABASE: u64 = 1024 * 1024 * 1024;
 /// Bookmarks are read as a tree afterwards: this bounds the memory that a damaged file can take.
-const MOST_BOOKMARKS: usize = 100_000;
+const MOST_BOOKMARKS: u32 = 100_000;
 
 /// Reads the database at `original`. The copy goes in `workshop`, a directory of its own that is
 /// emptied before and after.
@@ -151,6 +151,6 @@ fn bookmarks(sql: &Connection) -> rusqlite::Result<Vec<BookmarkRow>> {
             url: row.get(3)?,
         })
     };
-    let rows = statement.query_map([MOST_BOOKMARKS as i64], row)?;
+    let rows = statement.query_map([MOST_BOOKMARKS], row)?;
     Ok(rows.filter_map(Result::ok).collect())
 }

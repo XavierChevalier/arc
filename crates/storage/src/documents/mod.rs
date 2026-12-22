@@ -162,11 +162,10 @@ impl SharedQueue {
         // The lock is released before the slow part.
         let change = self.lock().pending.remove(&key);
         let done = change.is_none_or(|change| self.perform(key, change, files));
-        if done && self.lock().forgetting.remove(&key) {
-            if let Err(error) = files.forget_previous(key) {
-                tracing::error!(?key, %error, "a backup still holds what was erased");
-                self.lock().forgetting.insert(key);
-            }
+        let forgets = done && self.lock().forgetting.remove(&key);
+        if forgets && let Err(error) = files.forget_previous(key) {
+            tracing::error!(?key, %error, "a backup still holds what was erased");
+            self.lock().forgetting.insert(key);
         }
     }
 

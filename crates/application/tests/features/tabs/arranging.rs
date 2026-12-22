@@ -230,7 +230,7 @@ fn folder_of(browser: &Browser) -> FolderId {
         ItemId::Folder(folder) => Some(folder),
         _ => None,
     });
-    folders.next().expect("a folder")
+    folders.next().unwrap()
 }
 
 #[test]

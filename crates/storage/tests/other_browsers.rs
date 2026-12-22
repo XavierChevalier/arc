@@ -194,7 +194,7 @@ fn a_very_long_history_loses_its_oldest_pages_only() {
     drop(browser);
     let data = place.read().unwrap();
     assert_eq!(data.history.len(), MAX_IMPORTED_VISITS);
-    let newest = 1_760_000_010_000 + (MAX_IMPORTED_VISITS as i64 + 5) * 1_000;
+    let newest = 1_760_000_010_000 + i64::try_from(MAX_IMPORTED_VISITS + 5).unwrap() * 1_000;
     assert_eq!(data.history[0].visited_at, Timestamp(newest));
 }
 

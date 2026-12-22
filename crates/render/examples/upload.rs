@@ -58,7 +58,6 @@ fn scene_of([width, height]: [u32; 2]) -> Scene {
     };
     Scene {
         commands: vec![Command::Picture(page)],
-        ..Scene::default()
     }
 }
 

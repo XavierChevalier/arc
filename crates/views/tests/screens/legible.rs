@@ -1,6 +1,8 @@
 //! Whatever the sky, what is written can be read and what is drawn can be seen, once every layer
 //! above and below is taken into account.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use crate::library::visit;
 use crate::overlays::toasts::three_messages;
 use crate::sidebar::scenes::{busy, empty, lived_in, worlds};
@@ -239,16 +241,16 @@ fn under(mut browser: Browser, sky: SpaceTheme) -> Browser {
             theme: Some(sky),
             ..SpaceUpdate::default()
         };
-        state
-            .workspace
-            .update_space(space, update)
-            .expect("a space");
+        state.workspace.update_space(space, update).unwrap();
     });
     browser
 }
 
+/// What a screen shows, and how to get there.
+type Setting = (&'static str, fn() -> Browser);
+
 /// Every kind of screen, most of them with a furnished sidebar beside.
-pub(crate) const SCENES: [(&str, fn() -> Browser); 14] = [
+pub(crate) const SCENES: [Setting; 14] = [
     ("a sidebar", || lived_in("first-light")),
     ("a sidebar with much going on", || busy("first-light")),
     ("a new space", || empty("first-light")),

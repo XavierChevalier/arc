@@ -82,7 +82,7 @@ impl Visit {
     }
 }
 
-fn visits() -> Vec<Visit> {
+fn questions() -> [Visit; 2] {
     let permission = PageQuestion::Permission {
         request: RequestId(1),
         origin: "https://example.com".into(),
@@ -92,6 +92,13 @@ fn visits() -> Vec<Visit> {
         request: RequestId(1),
         closing: false,
     };
+    [
+        Visit::asking("a question that can wait", permission),
+        Visit::asking("a question in the way", leaving),
+    ]
+}
+
+fn visits() -> Vec<Visit> {
     let feed = FeedEditor {
         folder: None,
         url: "https://example.com".into(),
@@ -106,16 +113,17 @@ fn visits() -> Vec<Visit> {
     let find = |tab: TabId, open: bool| {
         move |browser: &mut Browser| {
             on_page(browser, tab, |page| {
-                page.find = open.then(FindState::default)
+                page.find = open.then(FindState::default);
             });
         }
     };
     let (story, tab) = reading();
     let (mut film, player) = watching(true);
     film.send(MiniPlayerCommand::Close);
+    let [waiting, in_the_way] = questions();
     vec![
-        Visit::asking("a question that can wait", permission),
-        Visit::asking("a question in the way", leaving),
+        waiting,
+        in_the_way,
         Visit::overlay("the command bar", |browser| {
             browser.send(CommandBarCommand::Open(CommandBarMode::NewTab));
         }),
@@ -127,7 +135,7 @@ fn visits() -> Vec<Visit> {
         }),
         Visit::overlay("the editor of a feed", |browser| {
             on_window(browser, |window| {
-                window.overlay = Some(Overlay::FeedEditor(feed))
+                window.overlay = Some(Overlay::FeedEditor(feed));
             });
         }),
         Visit::overlay("a last warning", |browser| {

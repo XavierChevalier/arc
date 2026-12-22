@@ -312,6 +312,10 @@ fn a_gradient_turns_the_shortest_way() {
 }
 
 /// A sheet moved by a finger while `Some`, and by a spring towards its place otherwise.
+#[expect(
+    clippy::ref_option,
+    reason = "a view borrows the whole state of its screen"
+)]
 fn held_sheet(finger: &Option<f32>) -> Element<()> {
     let motion = match finger {
         Some(_) => motion::Motion::Held,

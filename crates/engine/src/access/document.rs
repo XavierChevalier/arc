@@ -33,7 +33,7 @@ pub(super) struct Document {
 impl Document {
     pub(super) fn update(&mut self, update: Update) {
         if let Some(document) = update.tree_data {
-            self.focus = document.focus_id;
+            self.focus = document.focus;
         }
         if update.node_id_to_clear != 0 {
             self.clear(update.node_id_to_clear);

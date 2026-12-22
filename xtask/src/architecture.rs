@@ -34,7 +34,13 @@ const RULES: &[Rule] = &[
     Rule {
         name: "solstice-ui",
         workspace: &[],
-        libraries: Some(&["accesskit", "cosmic-text", "taffy", "unicode-segmentation"]),
+        libraries: Some(&[
+            "accesskit",
+            "cosmic-text",
+            "taffy",
+            "unicode-script",
+            "unicode-segmentation",
+        ]),
     },
     Rule {
         name: "solstice-views",

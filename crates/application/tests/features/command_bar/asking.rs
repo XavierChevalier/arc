@@ -269,8 +269,7 @@ fn an_answer_goes_to_the_bar_that_asked_even_when_another_window_came_in_front()
 #[test]
 fn forgetting_a_page_above_leaves_the_chosen_row_chosen() {
     let mut browser = ready();
-    let pages = ["one", "two", "three"].map(|name| {
-        let id = name.len() as i64 * 10 + i64::from(name.as_bytes()[0]);
+    let pages = [(1, "one"), (2, "two"), (3, "three")].map(|(id, name)| {
         let address = format!("https://{name}.example/sunset");
         visited(id, &address, &format!("Sunset {name}"))
     });

@@ -5,6 +5,7 @@ mod dragging;
 mod files;
 mod hosting;
 mod input;
+mod keyboards;
 mod lifetime;
 mod links;
 mod logins;
@@ -16,6 +17,7 @@ mod privacy;
 mod questions;
 mod scripts;
 mod speakers;
+mod swipes;
 mod theatre;
 mod windows;
 
@@ -37,6 +39,8 @@ pub(crate) fn all() -> Vec<Check> {
     [
         navigation::checks(),
         input::checks(),
+        keyboards::checks(),
+        swipes::checks(),
         dragging::checks(),
         painting::checks(),
         access::checks(),

@@ -94,9 +94,9 @@ impl Access {
         for update in report.updates {
             self.has_heard = true;
             let about = update.tree_data.as_ref();
-            let is_main = about.is_some_and(|about| about.parent_tree_id.is_empty());
+            let is_main = about.is_some_and(|about| about.parent.is_empty());
             if let Some(about) = about.filter(|_| is_main) {
-                self.focused.clone_from(&about.focused_tree_id);
+                self.focused.clone_from(&about.focused);
             }
             self.documents.entry(document).or_default().update(update);
             if is_main && self.main != Some(document) {

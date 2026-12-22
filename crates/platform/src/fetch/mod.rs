@@ -2,6 +2,7 @@
 
 mod client;
 mod network;
+mod resolver;
 mod target;
 mod way;
 

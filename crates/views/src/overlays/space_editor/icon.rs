@@ -13,16 +13,18 @@ const SIDE: f32 = 36.0;
 const COLUMNS: f32 = 8.0;
 const CELL: f32 = 32.0;
 
+/// Emoji come from the fonts of the system. One that would be an empty box is no choice.
+fn suggested(editor: &Editor<'_>) -> Vec<&'static str> {
+    let images = editor.view.images;
+    let drawn = |emoji: &&'static str| images.draws(emoji);
+    SUGGESTED.into_iter().filter(drawn).collect()
+}
+
 pub(super) fn view(editor: &Editor<'_>) -> Element {
     let (tokens, words) = (editor.tokens, editor.view.words);
     let colors = tokens.colors;
     let draft = editor.draft.clone();
-    // Emoji come from the fonts of the system. One that would be an empty box is no choice.
-    let images = editor.view.images;
-    let emoji: Vec<_> = SUGGESTED
-        .into_iter()
-        .filter(|emoji| images.draws(emoji))
-        .collect();
+    let emoji = suggested(editor);
     let sheet = move || {
         let choice = |icon: &'static str| {
             let label = words.glyph(icon).unwrap_or(icon);

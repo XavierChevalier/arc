@@ -115,7 +115,7 @@ const SCENES: &[(&str, Act)] = &[
         order(
             browser,
             window,
-            CommandBarCommand::SetText("page number 12"[..1 + frame % 13].into()),
+            CommandBarCommand::SetText("page number 12"[..=frame % 13].into()),
         );
     }),
     ("the command bar closes", |browser, window, frame| {

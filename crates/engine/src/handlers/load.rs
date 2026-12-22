@@ -62,9 +62,12 @@ wrap_load_handler! {
             if self.page.is_getting_ready() {
                 return;
             }
-            if let Some(frame) = frame.filter(|frame| frame.is_main() == 1) {
+            let Some(frame) = frame else { return };
+            if frame.is_main() == 1 {
                 self.page.arrived();
                 self.page.document_committed(owned(&frame.url()));
+            } else {
+                self.page.apply_focus();
             }
         }
 

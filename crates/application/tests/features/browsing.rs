@@ -7,6 +7,7 @@
 )]
 
 mod commands;
+mod covering;
 mod facts;
 mod history;
 mod links;

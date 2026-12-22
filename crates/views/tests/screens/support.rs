@@ -50,7 +50,7 @@ pub(crate) fn read_out(screen: &mut Screen) -> String {
         nodes.find(|(node, _)| *node == id).map(|(_, node)| node)
     };
     let focused = name_of(described.focus);
-    let choice = focused.and_then(|node| node.active_descendant());
+    let choice = focused.and_then(solstice_ui::accesskit::Node::active_descendant);
     let read = choice.and_then(name_of).or(focused);
     read.and_then(|node| node.label())
         .unwrap_or_default()

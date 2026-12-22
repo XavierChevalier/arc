@@ -107,15 +107,12 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: SiteCommand) {
             let Some(profile) = current_profile(ctx) else {
                 return;
             };
-            match decision {
-                Some(decision) => {
-                    // The panel only offers what can be remembered.
-                    let _ = ctx.state.grants.set(profile, &origin, permission, decision);
-                }
-                None => {
-                    ctx.state.grants.reset(profile, &origin, permission);
-                    ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
-                }
+            if let Some(decision) = decision {
+                // The panel only offers what can be remembered.
+                let _ = ctx.state.grants.set(profile, &origin, permission, decision);
+            } else {
+                ctx.state.grants.reset(profile, &origin, permission);
+                ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
             }
         }
         SiteCommand::ResetPermissions(origin) => {

@@ -53,7 +53,7 @@ fn small(browser: Browser) -> Screen {
 }
 
 /// The controls that cross an edge of the card, from left to right.
-fn sticking_out(screen: &Screen, within: Query) -> Vec<String> {
+fn sticking_out(screen: &Screen, within: &Query) -> Vec<String> {
     let state = screen.state();
     let card = state.state().layout(state.window()).card;
     let roles = [
@@ -80,7 +80,7 @@ fn the_pages_of_the_browser_fit() {
     let out = PAGES.into_iter().flat_map(|address| {
         let mut browser = lived_in("first-light");
         visit(&mut browser, address);
-        let out = sticking_out(&small(browser), stage());
+        let out = sticking_out(&small(browser), &stage());
         out.into_iter().map(move |out| format!("{address}: {out}"))
     });
     let out: Vec<_> = out.collect();
@@ -90,7 +90,7 @@ fn the_pages_of_the_browser_fit() {
 #[test]
 fn an_empty_space_fits() {
     let screen = small(empty("first-light"));
-    let out = sticking_out(&screen, stage());
+    let out = sticking_out(&screen, &stage());
     assert!(out.is_empty(), "{out:#?}");
 }
 
@@ -104,7 +104,7 @@ fn a_page_that_cannot_be_opened_fits() {
             name: "ERR_NAME_NOT_RESOLVED".into(),
         });
     });
-    let out = sticking_out(&small(browser), stage());
+    let out = sticking_out(&small(browser), &stage());
     assert!(out.is_empty(), "{out:#?}");
 }
 
@@ -112,7 +112,7 @@ fn a_page_that_cannot_be_opened_fits() {
 fn the_editor_of_a_space_fits() {
     let mut browser = lived_in("first-light");
     browser.send(SpaceCommand::StartEditing(browser.window().space));
-    let out = sticking_out(&small(browser), key("space-editor"));
+    let out = sticking_out(&small(browser), &key("space-editor"));
     assert!(out.is_empty(), "{out:#?}");
 }
 

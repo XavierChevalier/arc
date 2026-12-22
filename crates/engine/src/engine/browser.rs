@@ -113,8 +113,8 @@ impl Page {
         }
     }
 
-    /// The document of another site lives in another process, which does not know that the page
-    /// has the focus.
+    /// The document of another site, in the page or in one of its frames, lives in another process,
+    /// which does not know that the page has the focus.
     pub(crate) fn apply_focus(&self) {
         let focused = lock(&self.view).focused;
         if let Some(host) = self.host() {

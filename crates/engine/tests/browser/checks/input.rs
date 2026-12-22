@@ -1,11 +1,9 @@
 use super::checks;
-use crate::session::{Outcome, Session, ensure, title_of};
+use crate::session::{Outcome, Session, ensure};
 use solstice_application::ports::engine::{
-    Button, Cursor, EditCommand, EngineEvent, EngineRequest, KeyInput, Modifiers, PageInput,
-    WebEngine,
+    Button, Cursor, EditCommand, EngineEvent, EngineRequest, Modifiers, PageInput, WebEngine,
 };
 use solstice_domain::geometry::Point;
-use solstice_domain::ids::TabId;
 
 checks![
     a_click_reaches_the_element_under_the_pointer,
@@ -19,16 +17,13 @@ checks![
     the_page_knows_when_the_pointer_leaves,
     the_address_of_a_hovered_link_is_reported,
     the_back_button_of_the_mouse_goes_back,
-    two_fingers_to_the_right_go_back_unless_the_page_uses_them,
-    a_busy_page_is_not_left_for_what_it_scrolled,
     focus_follows_the_application,
     another_site_in_the_same_page_has_the_focus,
-    a_key_is_named_after_what_is_written_on_it,
-    a_foreign_key_reaches_the_frame_that_has_the_focus,
     editing_commands_work_on_the_selection,
 ];
 
-const FIELD: &str = "<body style='margin:0'><textarea id=t style='width:400px;height:200px'>\
+/// A text field that has the focus, and `say`, which writes in the title.
+pub(super) const FIELD: &str = "<body style='margin:0'><textarea id=t style='width:400px;height:200px'>\
                      </textarea><script>t.focus();\
                      const say = text => document.title = text;";
 
@@ -239,70 +234,6 @@ fn the_back_button_of_the_mouse_goes_back(session: &mut Session) -> Outcome {
     })
 }
 
-fn swipe_right(session: &mut Session, tab: TabId) {
-    session.input(tab, PageInput::FingersResting(true));
-    for _ in 0..10 {
-        session.input(
-            tab,
-            PageInput::Wheel {
-                position: Point::new(50.0, 50.0),
-                delta: Point::new(20.0, 1.0),
-                precise: true,
-                modifiers: Modifiers::default(),
-            },
-        );
-    }
-    session.input(tab, PageInput::FingersResting(false));
-}
-
-/// A second page, whose list can go back by 150 pixels and says where it stops.
-fn show_list(session: &mut Session, name: &str, script: &str) -> Result<TabId, String> {
-    let tab = session.show(&format!("/{name}-1"), "<title>first</title>")?;
-    let html = format!(
-        "<body style='margin:0'>
-        <div id=strip style='width:300px;height:300px;overflow-x:auto'>
-        <div style='width:3000px;height:200px'></div></div><script>
-        strip.scrollLeft = 150;
-        strip.onscrollend = () => document.title = `at ${{strip.scrollLeft}}`;
-        {script}</script>"
-    );
-    let path = format!("/{name}-2");
-    let url = session.prepare(&path, &html);
-    session.events.clear();
-    session.request(EngineRequest::Navigate { tab, url });
-    session.on_screen(tab, &path)?;
-    Ok(tab)
-}
-
-fn is_first_page(event: &EngineEvent) -> Option<()> {
-    let is_first = matches!(event, EngineEvent::Navigated { url, .. } if url.ends_with("-1"));
-    is_first.then_some(())
-}
-
-fn two_fingers_to_the_right_go_back_unless_the_page_uses_them(session: &mut Session) -> Outcome {
-    let tab = show_list(session, "swipe", "")?;
-    // Here the list has something to show on its left, and goes there.
-    swipe_right(session, tab);
-    session.title(tab, "at 0")?;
-    session.never("the first page", is_first_page)?;
-    swipe_right(session, tab);
-    session.event("the first page", is_first_page)
-}
-
-/// Chromium scrolls without waiting for the scripts of the page: when they hear of the wheel, the
-/// list may have reached its edge already.
-fn a_busy_page_is_not_left_for_what_it_scrolled(session: &mut Session) -> Outcome {
-    let work = "onmousemove = () => {
-        const start = performance.now();
-        while (performance.now() < start + 500);
-    };";
-    let tab = show_list(session, "busy", work)?;
-    session.point_at(tab, 50.0, 50.0);
-    swipe_right(session, tab);
-    session.title(tab, "at 0")?;
-    session.never("the first page", is_first_page)
-}
-
 fn focus_follows_the_application(session: &mut Session) -> Outcome {
     let html = "<script>onblur = () => document.title = 'blur';
         onfocus = () => document.title = 'focus';</script>";
@@ -326,67 +257,6 @@ fn another_site_in_the_same_page_has_the_focus(session: &mut Session) -> Outcome
     let url = session.server.address("localhost", "/other-site");
     session.request(EngineRequest::Navigate { tab, url });
     session.title(tab, "focus true")
-}
-
-/// Strokes a key of a French keyboard, given by its Windows code, its X11 number and its sign.
-fn french(session: &mut Session, tab: TabId, (virtual_key, native_key, written): (u8, u32, &str)) {
-    for pressed in [true, false] {
-        let key = KeyInput {
-            pressed,
-            repeat: false,
-            virtual_key: virtual_key.into(),
-            native_key,
-            text: pressed.then(|| written.to_owned()),
-            written: Some(written.to_owned()),
-            modifiers: Modifiers::default(),
-        };
-        session.input(tab, PageInput::Key(key));
-    }
-}
-
-fn a_foreign_key_reaches_the_frame_that_has_the_focus(session: &mut Session) -> Outcome {
-    session.server.page(
-        "/framed-field",
-        "<input id=t oninput='parent.postMessage(t.value, `*`)' autofocus>
-        <script>onfocus = () => parent.postMessage(`ready`, `*`)</script>",
-    );
-    let inner = session.server.address("localhost", "/framed-field");
-    let html = format!(
-        "<iframe src='{inner}' style='position:fixed;left:0;top:0;width:300px;height:200px'>
-        </iframe><script>onmessage = ({{ data }}) => document.title = `heard ${{data}}`</script>"
-    );
-    let tab = session.show("/around-field", &html)?;
-    session.wait("the frame to have the focus", |session| {
-        session.click(tab, 60.0, 20.0);
-        let ready = |event: &EngineEvent| title_of(event, tab).as_deref() == Some("heard ready");
-        session.events.iter().any(ready).then_some(())
-    })?;
-    french(session, tab, (b'2', 11, "é"));
-    session.title(tab, "heard é")
-}
-
-/// Terminals and editors in pages type the name of the key.
-fn a_key_is_named_after_what_is_written_on_it(session: &mut Session) -> Outcome {
-    let html = format!(
-        "{FIELD} const keys = [];
-        for (const type of ['keydown', 'keypress', 'keyup']) t.addEventListener(type, (event) => {{
-            keys.push(`${{type}} ${{event.key}} ${{event.code}} ${{event.keyCode}}`);
-            if (keys.length === 12) say(`${{t.value}}: ${{keys.join(', ')}}`);
-        }});</script>"
-    );
-    let tab = session.show("/azerty", &html)?;
-    // The key of `A`, the one of `é`, and the one of `_` with AltGr.
-    french(session, tab, (b'A', 24, "a"));
-    french(session, tab, (b'2', 11, "é"));
-    french(session, tab, (b'8', 17, "\\"));
-    session.press(tab, b'B'.into(), Some("b"), Modifiers::default());
-    session.title(
-        tab,
-        "aé\\b: keydown a KeyQ 65, keypress a KeyQ 97, keyup a KeyQ 65, \
-         keydown é Digit2 50, keypress é Digit2 233, keyup é Digit2 50, \
-         keydown \\ Digit8 56, keypress \\ Digit8 92, keyup \\ Digit8 56, \
-         keydown b  66, keypress b  98, keyup b  66",
-    )
 }
 
 fn editing_commands_work_on_the_selection(session: &mut Session) -> Outcome {

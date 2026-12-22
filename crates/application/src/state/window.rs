@@ -24,6 +24,10 @@ pub enum WindowKind {
 
 /// Adding one to [`State::windows`](super::State::windows) opens it, removing one closes it.
 #[derive(Clone, Debug, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "facts that do not depend on each other"
+)]
 pub struct Window {
     pub id: WindowId,
     pub kind: WindowKind,

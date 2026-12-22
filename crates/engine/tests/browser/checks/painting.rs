@@ -1,6 +1,6 @@
 use super::checks;
 use crate::pictures::Picture;
-use crate::session::{Outcome, Session, ensure};
+use crate::session::{Outcome, Session, ensure, title_of};
 use solstice_application::ports::engine::{CaptureArea, EngineEvent, EngineRequest, FrameLayer};
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::TabId;
@@ -15,7 +15,7 @@ checks![
     a_captured_region_follows_the_scroll,
     a_capture_can_show_the_whole_page,
     a_page_stays_still_while_the_whole_of_it_is_captured,
-    a_page_keeps_its_scroll_bar_once_captured,
+    a_page_keeps_its_scroll_bars_once_captured,
     pages_know_when_they_fill_the_screen,
 ];
 
@@ -192,24 +192,35 @@ fn a_page_stays_still_while_the_whole_of_it_is_captured(session: &mut Session) -
     })
 }
 
-/// Chromium hides the bars for each piece of a long picture, then puts back what it found.
-fn a_page_keeps_its_scroll_bar_once_captured(session: &mut Session) -> Outcome {
-    for (path, height, pieces) in [("/shot-bar-2", 1100, "two"), ("/shot-bar-3", 1700, "three")] {
-        let html = format!(
-            "<body style='margin:0;height:{height}px'><script>
-            onclick = () => document.title = `${{document.title}} ${{innerWidth > document.body.clientWidth}}`
-            </script><title>{pieces}</title>"
-        );
-        let tab = session.show(path, &html)?;
-        session.click(tab, 50.0, 50.0);
-        session.title(tab, &format!("{pieces} true"))?;
-        let area = CaptureArea::FullPage;
+/// Chromium hides them for each piece of a picture.
+fn a_page_keeps_its_scroll_bars_once_captured(session: &mut Session) -> Outcome {
+    let html = "<body style='margin:0;height:1700px'>
+        <div id=list style='width:200px;height:200px;overflow-y:scroll'><p style='height:999px'></div>
+        <script>const root = document.documentElement; let n = 0;
+        onclick = () => document.title =
+            `bars ${++n}: ${innerWidth - root.clientWidth} ${list.offsetWidth - list.clientWidth}`;
+        </script>";
+    let tab = session.show("/shot-bars", html)?;
+    let bars = |session: &mut Session| {
+        session.click(tab, 400.0, 400.0);
+        session.event("the width of the bars", |event| {
+            let title = title_of(event, tab)?;
+            Some(title.split_once(": ")?.1.to_owned())
+        })
+    };
+    let before = bars(session)?;
+    ensure!(
+        !before.split(' ').any(|width| width == "0"),
+        "no bars: {before}"
+    );
+    for area in [CaptureArea::Viewport, CaptureArea::FullPage] {
         session.request(EngineRequest::Capture { tab, area });
         session.event("a capture", |event| {
             matches!(event, EngineEvent::Captured { .. }).then_some(())
         })?;
-        session.click(tab, 50.0, 50.0);
-        session.title(tab, &format!("{pieces} true true"))?;
+        session.wait("the bars to be back", |session| {
+            bars(session).ok().filter(|after| *after == before)
+        })?;
     }
     Ok(())
 }

@@ -73,15 +73,12 @@ pub(crate) fn favicon(view: &View<'_>, tab: TabId, side: f32) -> Element {
 
 /// The picture of a page of the browser, or of a site that has none.
 fn stand_in(view: &View<'_>, tab: TabId, side: f32) -> Element {
-    let name = match view.state.internal_page(tab) {
-        Some(page) => icon_of_own_page(&page),
-        None => {
-            let address = view.state.address(tab).unwrap_or_default();
-            let tile = initial_tile(view.tokens(), address, side);
-            return tile.unwrap_or_else(|| muted_icon(view, "globe"));
-        }
-    };
-    muted_icon(view, name)
+    if let Some(page) = view.state.internal_page(tab) {
+        return muted_icon(view, icon_of_own_page(&page));
+    }
+    let address = view.state.address(tab).unwrap_or_default();
+    let tile = initial_tile(view.tokens(), address, side);
+    tile.unwrap_or_else(|| muted_icon(view, "globe"))
 }
 
 fn muted_icon(view: &View<'_>, name: &'static str) -> Element {

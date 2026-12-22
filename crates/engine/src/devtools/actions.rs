@@ -50,11 +50,24 @@ impl Page {
         self.in_top_document("stopPicking");
     }
 
+    /// To do before a picture, for [`Self::show_bars`].
+    pub(crate) fn note_bars(self: &Arc<Self>) {
+        self.in_every_document(&scripts::ask("noteBars", &[]));
+    }
+
+    /// Has the scroll bars return after a picture.
+    pub(crate) fn show_bars(self: &Arc<Self>) {
+        self.in_every_document(&scripts::ask("showBars", &[]));
+    }
+
     fn in_top_document(self: &Arc<Self>, method: &str) {
-        let expression = format!("if (self === top) {}", scripts::ask(method, &[]));
+        self.in_every_document(&format!("if (self === top) {}", scripts::ask(method, &[])));
+    }
+
+    fn in_every_document(self: &Arc<Self>, expression: &str) {
         let documents: Vec<Document> = lock(&self.tools.state).worlds.all().cloned().collect();
         for document in documents {
-            self.run(&document, &expression);
+            self.run(&document, expression);
         }
     }
 

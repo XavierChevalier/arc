@@ -71,6 +71,10 @@ fn escape_gives_up() {
 }
 
 /// Rows that arrows go through, one of which is renamed, above a page.
+#[expect(
+    clippy::ref_option,
+    reason = "a view borrows the whole state of its screen"
+)]
 fn rows_and_page(renamed: &Option<usize>) -> Element<Msg> {
     let rows = ["Oak", "Elm"].into_iter().enumerate().map(|(at, name)| {
         if *renamed == Some(at) {

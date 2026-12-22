@@ -1,5 +1,7 @@
 //! Two fingers on the sidebar: what they hold follows them, and nothing jumps when they come or go.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::furnished::{Home, row};
 use super::scenes::worlds;
 use crate::support::{Screen, screen};
@@ -54,7 +56,7 @@ fn sky(screen: &Screen) -> [f32; 3] {
             },
             _ => None,
         });
-    let color = first.expect("the sky");
+    let color = first.unwrap();
     [color.r, color.g, color.b]
 }
 
@@ -139,7 +141,7 @@ fn light(screen: &Screen) -> f32 {
         ))
     });
     let brightest = lit.max_by(|a, b| a.0.total_cmp(&b.0));
-    brightest.expect("a light on the horizon").1
+    brightest.unwrap().1
 }
 
 fn sun(name: &str) -> Query {
