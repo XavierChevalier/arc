@@ -29,8 +29,8 @@ You need a stable Rust toolchain, CMake and Ninja. On Debian or Ubuntu:
     sudo apt install cmake ninja-build pkg-config libgtk-3-dev libdbus-1-dev libxkbcommon-dev \
       libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libnss3 mesa-vulkan-drivers
 
-The first build downloads Chromium, between 100 and 200 MB. Set `CEF_PATH` to a directory to keep it there and
-share it between copies of the repository.
+The first build downloads Chromium: 340 MB on Linux, 140 MB on macOS. Set `CEF_PATH` to a directory
+to keep it there and share it between copies of the repository.
 
     cargo run                 # Linux
     cargo xtask bundle        # macOS, then open dist/macos/Solstice.app
@@ -48,6 +48,13 @@ your data.
 On Linux, `xvfb-run -a -s "-screen 0 1440x900x24"` in front of the tests runs them without a screen;
 the few that need one are skipped otherwise. `CONTEXT.md` gives the vocabulary,
 `docs/architecture.md` the structure, `docs/design.md` the looks, `docs/adr` the decisions.
+
+## Measure
+
+    cargo xtask bench --against /usr/bin/chromium
+
+opens the same pages in this browser and in another one, and compares how long they take, how
+regularly they draw and what they use. `docs/performance.md` holds results and says how to read them.
 
 ## Package
 
