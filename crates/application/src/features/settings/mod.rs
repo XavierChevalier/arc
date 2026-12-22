@@ -15,14 +15,14 @@ use crate::core::Context;
 use crate::effect::SystemRequest;
 use crate::features::library::Clearing;
 use crate::features::tabs;
-use crate::features::toasts::Message;
+use crate::features::toasts::{Message, Problem};
 use crate::internal_page::{InternalPage, SettingsSection};
 use crate::ports::system::{DefaultBrowser, FileDialog, FileDialogKind};
 use crate::ports::vocabulary::Text;
 use crate::reply::Reply;
 use solstice_domain::ids::{ProfileId, RuleId};
 use solstice_domain::settings::{EngineDraft, Settings};
-use solstice_domain::shortcuts::{KeyPress, Keymap, Shortcut};
+use solstice_domain::shortcuts::{KeyPress, Keymap, Platform, Shortcut};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingsCommand {
@@ -177,11 +177,16 @@ pub(crate) fn on_directory(ctx: &mut Context<'_>, reply: Reply) {
     }
 }
 
-/// The system says whether links open here. Good news only when the user was waiting for them.
+/// The system says whether links open here, which is only news to a user who was waiting for it.
 pub(crate) fn on_default_browser(ctx: &mut Context<'_>, answer: DefaultBrowser) {
     ctx.state.default_browser = answer;
-    let was_asked = std::mem::take(&mut ctx.state.settings_form.becoming_default);
-    if was_asked && answer == DefaultBrowser::Yes {
+    if !std::mem::take(&mut ctx.state.settings_form.becoming_default) {
+        return;
+    }
+    if answer == DefaultBrowser::Yes {
         ctx.say(Message::DefaultBrowser);
+    } else if ctx.state.environment.platform != Platform::MacOs {
+        // macOS asks the user itself: whoever just said no does not need to hear it.
+        ctx.say(Message::Problem(Problem::NotDefaultBrowser));
     }
 }
