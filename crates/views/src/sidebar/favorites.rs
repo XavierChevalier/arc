@@ -1,6 +1,6 @@
 //! The favourites: pebbles shared by every space of a profile.
 
-use super::drag::{DraggedItems, aimed};
+use super::drag::{DraggedItems, aimed, in_hand};
 use super::face::Face;
 use super::kit::Kit;
 use super::menus;
@@ -125,6 +125,7 @@ fn pebble(kit: &Kit, face: &Face) -> Element {
         .on_middle_click(TabCommand::Close(item).into())
         .on_key(Key::Delete, TabCommand::Close(item).into())
         .draggable(DraggedItems(vec![item]))
+        .lift(in_hand(&kit.tokens))
         .context_menu(move || menu.open())
         .child(face.picture(&kit.tokens, 20.0))
         .children(badge(kit, face))

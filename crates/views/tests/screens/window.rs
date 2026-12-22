@@ -123,7 +123,11 @@ fn a_double_click_on_what_is_empty_fills_the_screen() {
     screen.click_at(edge.0, edge.1);
     screen.click_at(edge.0, edge.1);
     let maximize = WindowCommand::ToggleMaximized.into();
-    assert!(screen.messages().contains(&maximize), "{:?}", screen.messages());
+    assert!(
+        screen.messages().contains(&maximize),
+        "{:?}",
+        screen.messages()
+    );
 }
 
 #[test]
@@ -134,7 +138,11 @@ fn what_can_be_pressed_does_not_move_the_window() {
     screen.click(role(Role::TreeItem).named("News"));
     screen.click(role(Role::Tab));
     screen.click_at(WINDOW.width / 2.0, WINDOW.height / 2.0);
-    assert!(!screen.messages().contains(&moves), "{:?}", screen.messages());
+    assert!(
+        !screen.messages().contains(&moves),
+        "{:?}",
+        screen.messages()
+    );
 }
 
 #[test]
@@ -239,7 +247,7 @@ fn the_sky_goes_smoothly_from_one_space_to_the_next() {
 }
 
 #[test]
-fn a_mini_window_has_its_buttons_and_no_sidebar() {
+fn a_mini_window_has_no_sidebar_and_one_way_out() {
     let mut browser = known().browser;
     browser.send(WindowCommand::NewMini);
     let mut screen = screen(browser);
@@ -250,6 +258,9 @@ fn a_mini_window_has_its_buttons_and_no_sidebar() {
     });
     screen.settle();
     assert!(!screen.exists(sidebar()));
-    screen.click(button("Close the window"));
+    // A second set of buttons would lie over those of the toolbar.
+    let close = role(Role::Button).containing("Close");
+    assert_eq!(screen.find_all(&close).len(), 1);
+    screen.click(&close);
     assert!(screen.messages().contains(&WindowCommand::Close.into()));
 }

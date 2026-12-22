@@ -3,7 +3,6 @@
 use crate::Element;
 use crate::view::View;
 use solstice_application::features::windows::WindowCommand;
-use solstice_domain::layout::WINDOW_MARGIN;
 use solstice_domain::settings::SidebarSide;
 use solstice_domain::shortcuts::Platform;
 use solstice_ui::prelude::*;
@@ -31,21 +30,6 @@ pub(crate) fn window_controls(view: &View<'_>) -> Option<Element> {
             })
         }
     }
-}
-
-/// A mini window has no sidebar to hold its buttons: they take the end of its toolbar.
-pub(super) fn of_mini_window(view: &View<'_>) -> Element {
-    let bar = view.layout.toolbar.unwrap_or(view.layout.card);
-    let controls = window_controls(view);
-    let controls = controls.filter(|_| view.state.environment.platform == Platform::Linux);
-    column()
-        .key("mini-controls")
-        .absolute()
-        .top(bar.y)
-        .right(WINDOW_MARGIN)
-        .height(solstice_domain::layout::TOOLBAR_HEIGHT)
-        .justify(Justify::Center)
-        .children(controls)
 }
 
 fn buttons(view: &View<'_>) -> Element {

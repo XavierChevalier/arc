@@ -65,10 +65,11 @@ impl<M: Clone + 'static> Ui<M> {
             scene: &mut scene,
         };
         paint(&mut self.tree, canvas);
-        self.paint_drop_line(&mut scene);
         if let Some(lifted) = self.lifted() {
             lifted.paint(now, &mut scene);
         }
+        // Over the copy, which often hides the very place it is aimed at.
+        self.paint_drop_line(&mut scene);
         self.stats = Stats {
             elements: self.tree.nodes.len(),
             measured,

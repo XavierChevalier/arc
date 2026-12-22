@@ -17,7 +17,7 @@ pub(crate) fn lived_in(preset: &str) -> Browser {
     home.theme(space, preset);
     home.add_space("Atelier", "flask", "after-rain");
     home.add_space("Voyages", "plane", "clear-noon");
-    home.add_space("Lecture", "\u{1f4da}", "slow-dusk");
+    home.add_space("Lecture", "book", "slow-dusk");
     let mail = home.favorite("https://mail.example.com/", "Mail");
     let agenda = home.favorite("https://agenda.example.org/", "Agenda");
     home.favorite("https://music.example.net/", "Radio");

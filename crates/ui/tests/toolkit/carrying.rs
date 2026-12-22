@@ -4,7 +4,7 @@ use crate::support::{BLUE, GREEN, RED, quad_filled, quads};
 use solstice_ui::prelude::*;
 use solstice_ui::scene::{Command, Layer};
 use solstice_ui::testing::{Harness, key};
-use solstice_ui::{Input, PointerButton};
+use solstice_ui::{Input, Lift, PointerButton};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -63,7 +63,7 @@ fn carry(screen: &mut Harness<bool, Msg>, x: f32, y: f32) {
 }
 
 /// The layer that moves the lifted copy.
-fn lifted(screen: &Harness<bool, Msg>) -> Option<Layer> {
+fn lifted<S, M: Clone + 'static>(screen: &Harness<S, M>) -> Option<Layer> {
     let mut commands = screen.scene().commands.iter().rev();
     commands.find_map(|command| match command {
         Command::Push(layer) if layer.clip.is_none() && layer.origin[0].abs() > 0.0 => Some(*layer),
@@ -159,6 +159,32 @@ fn a_lifted_copy_follows_the_pointer_with_a_spring() {
         .into_iter()
         .filter(|quad| (quad.rect.width - 100.0).abs() < 0.01);
     assert!(red.count() >= 3, "the tab itself is still there");
+}
+
+#[test]
+fn an_element_chooses_how_it_is_lifted() {
+    let shadow = Shadow {
+        color: Color::BLACK,
+        blur: 9.0,
+        spread: 0.0,
+        offset: [0.0, 4.0],
+    };
+    let mut screen: Harness<(), ()> = Harness::of(move || {
+        let bare = row().key("tab").size(100.0, 30.0).draggable(Tab(7));
+        column().child(bare.lift(Lift {
+            hang: Point::new(4.0, 25.0),
+            ..Lift::new(GREEN, shadow)
+        }))
+    });
+    assert!(quad_filled(screen.scene(), GREEN).is_none());
+    screen.hover(key("tab"));
+    screen.press_button(PointerButton::Primary);
+    screen.move_pointer(60.0, 80.0);
+    screen.advance(500.0);
+    let surface = quad_filled(screen.scene(), GREEN).unwrap();
+    assert_eq!(surface.shadow, Some(shadow));
+    let [x, y] = lifted(&screen).unwrap().offset;
+    assert!((x - 14.0).abs() < 0.2 && (y - 90.0).abs() < 0.2);
 }
 
 #[test]
