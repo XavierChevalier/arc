@@ -135,3 +135,33 @@ fn a_damaged_history_does_not_prevent_browsing() {
     visit(&mut history, "https://a.test/", "A", NOW);
     assert_eq!(search(&history, "").len(), 1);
 }
+
+#[test]
+fn bringing_the_same_history_twice_changes_nothing() {
+    let mut history = history();
+    let visits = [ImportedVisit {
+        url: "https://a.test/".into(),
+        title: "A".into(),
+        visited_at: NOW,
+        visit_count: 4,
+    }];
+    history.import(ADA, &visits).unwrap();
+    let before = search(&history, "");
+    history.import(ADA, &visits).unwrap();
+    assert_eq!(search(&history, ""), before);
+    assert_eq!(before[0].visit_count, 4);
+}
+
+#[test]
+fn a_count_has_no_limit_that_makes_the_history_unreadable() {
+    let mut history = history();
+    let visits = [ImportedVisit {
+        url: "https://a.test/".into(),
+        title: "A".into(),
+        visited_at: NOW,
+        visit_count: u32::MAX,
+    }];
+    history.import(ADA, &visits).unwrap();
+    visit(&mut history, "https://a.test/", "A", NOW.plus(DAY));
+    assert_eq!(search(&history, "")[0].visit_count, u32::MAX);
+}

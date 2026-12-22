@@ -72,6 +72,30 @@ fn passwords_cannot_be_read_in_the_files() {
     }
 }
 
+/// While the browser runs: closing the database would tidy up.
+#[test]
+fn what_was_deleted_is_in_no_file_any_more() {
+    let erasures: [fn(&mut Vault, CredentialId); 3] = [
+        |vault, id| vault.delete(id).unwrap(),
+        |vault, _| vault.delete_profile(ADA).unwrap(),
+        |vault, _| vault.reset().unwrap(),
+    ];
+    for erase in erasures {
+        let setup = Setup::new();
+        let mut vault = setup.open();
+        let id = vault.store(&credential("lovelace", "x")).unwrap();
+        erase(&mut vault, id);
+        for file in fs::read_dir(setup.directory.path()).unwrap() {
+            let path = file.unwrap().path();
+            let bytes = fs::read(&path).unwrap();
+            let text = String::from_utf8_lossy(&bytes);
+            for trace in ["lovelace", "bank.test"] {
+                assert!(!text.contains(trace), "{} tells {trace}", path.display());
+            }
+        }
+    }
+}
+
 #[test]
 fn saving_again_replaces_the_password() {
     let setup = Setup::new();

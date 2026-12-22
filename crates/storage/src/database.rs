@@ -83,6 +83,16 @@ fn prepare(mut connection: Connection, migrations: &[&str]) -> Result<Connection
     Ok(connection)
 }
 
+/// Empties the write-ahead log, which still holds what was just deleted or replaced.
+pub(crate) fn scrub_journal(connection: &Connection) -> rusqlite::Result<()> {
+    let busy: bool =
+        connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))?;
+    if busy {
+        tracing::warn!("a journal still holds what was deleted: another thread is reading");
+    }
+    Ok(())
+}
+
 pub(crate) fn failure(path: &Path, error: &rusqlite::Error) -> StorageError {
     match error.sqlite_error_code() {
         Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => {
@@ -103,7 +113,7 @@ fn name(path: &Path) -> String {
         .into_owned()
 }
 
-fn with_journal(path: &Path, suffix: &str) -> std::path::PathBuf {
+pub(crate) fn with_journal(path: &Path, suffix: &str) -> std::path::PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     name.into()

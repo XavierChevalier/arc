@@ -109,8 +109,7 @@ impl History for SqliteHistory {
 
     fn delete(&mut self, profile: ProfileId, what: &HistoryDeletion) -> Result<(), StorageError> {
         self.write(|sql| delete::delete(sql, profile, what))?;
-        // The write-ahead log still holds what was just deleted.
-        self.read(|sql| sql.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())))
+        self.read(database::scrub_journal)
     }
 }
 
