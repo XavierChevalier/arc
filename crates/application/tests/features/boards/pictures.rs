@@ -2,11 +2,11 @@
 
 use super::{Canvas, GARDEN, garden};
 use solstice_application::effect::{FileRequest, SystemRequest};
-use solstice_application::event::StorageEvent;
+use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::features::boards::{BoardCommand, CanvasCommand, Tool};
 use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::ports::system::{FileDialogKind, SystemEvent};
-use solstice_application::{AskId, Boot, Documents};
+use solstice_application::{AskId, Boot, Documents, Event};
 use solstice_domain::canvas::{Shape, ShapeKind};
 use solstice_domain::geometry::{Point, Rect, Size};
 use solstice_domain::theme::brand;
@@ -131,6 +131,10 @@ fn dropped_files_land_under_the_pointer_side_by_side() {
 fn a_picture_longer_than_the_view_leaves_a_margin_around_it() {
     for size in [Size::new(9_000.0, 90.0), Size::new(90.0, 9_000.0)] {
         let mut canvas = Canvas::with(Vec::new());
+        let window = canvas.browser.window_id();
+        let (small, scale) = (Size::new(900.0, 600.0), 1.0);
+        let resized = WindowEvent::Resized { size: small, scale };
+        canvas.browser.handle(Event::Window(window, resized));
         canvas.browser.take_effects();
         canvas.send(CanvasCommand::DropFiles {
             paths: vec!["/tmp/ribbon.png".into()],

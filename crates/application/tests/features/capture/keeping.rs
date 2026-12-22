@@ -118,6 +118,7 @@ fn a_picture_makes_a_new_board_with_its_source() {
     browser.send(CaptureCommand::AddToBoard(None));
     store_asset(&mut browser);
     let board = &browser.documents().boards[0];
+    assert_eq!(browser.window().overlay, None);
     let source = Some("https://example.com/garden");
     assert_eq!(pictures_of(board), [("sunset", source)]);
     // The user stays on the page, and is offered to go to the board.

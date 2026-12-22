@@ -258,17 +258,16 @@ fn an_answer_goes_to_the_bar_that_asked_even_when_another_window_came_in_front()
 #[test]
 fn forgetting_a_page_above_leaves_the_chosen_row_chosen() {
     let mut browser = ready();
-    let pages = [
-        visited(1, "https://example.com/sunset", "Sunset photos"),
-        visited(2, "https://example.org/sunsets", "Sunsets of the world"),
-    ];
+    let pages = ["one", "two", "three"].map(|name| {
+        let id = name.len() as i64 * 10 + i64::from(name.as_bytes()[0]);
+        let address = format!("https://{name}.example/sunset");
+        visited(id, &address, &format!("Sunset {name}"))
+    });
     type_with_history(&mut browser, "suns", &pages);
-    let of = |url: &'static str| move |target: &SuggestionTarget| matches!(target, SuggestionTarget::History { url: known } if known == url);
-    let first = position(&browser, of("https://example.com/sunset")).unwrap();
-    let second = position(&browser, of("https://example.org/sunsets")).unwrap();
-    let (above, below) = (first.min(second), first.max(second));
-    browser.send(CommandBarCommand::Select(below));
-    let chosen = bar(&browser).suggestions[below].title.clone();
+    let is_page = |target: &SuggestionTarget| matches!(target, SuggestionTarget::History { .. });
+    let above = position(&browser, is_page).unwrap();
+    browser.send(CommandBarCommand::Select(above + 1));
+    let chosen = bar(&browser).suggestions[above + 1].title.clone();
     browser.send(CommandBarCommand::Forget(above));
     let bar = bar(&browser);
     assert_eq!(bar.suggestions[bar.selected].title, chosen);

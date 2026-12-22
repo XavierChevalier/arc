@@ -268,8 +268,11 @@ fn a_page_leaves_full_screen_with_the_window() {
     browser.take_effects();
     browser.handle(placed(false));
     assert_eq!(browser.window().covering_tab, None);
+    let effects = browser.take_effects();
     let exit = Effect::Engine(EngineRequest::ExitFullscreen { tab });
-    assert!(browser.take_effects().contains(&exit));
+    assert!(effects.contains(&exit));
+    let tells_the_window = |effect: &Effect| matches!(effect, Effect::Window(..));
+    assert!(!effects.iter().any(tells_the_window), "it already knows");
 }
 
 #[test]

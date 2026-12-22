@@ -159,3 +159,12 @@ fn a_file_of_another_day_is_never_asked_again_from_a_private_page() {
     let again = EngineRequest::Download { tab: public, url };
     assert_eq!(engine_requests(&mut browser), [again]);
 }
+
+#[test]
+fn a_file_taken_off_the_list_leaves_no_measure_behind() {
+    let (mut browser, _) = receiving();
+    progress(&mut browser, FILE, 300, TransferState::Running);
+    assert!(browser.state().transfers.get(FILE).is_some());
+    browser.send(DownloadCommand::Remove(FILE));
+    assert!(browser.state().transfers.get(FILE).is_none());
+}

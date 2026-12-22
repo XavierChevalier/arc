@@ -269,3 +269,12 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn a_range_does_not_start_from_a_selection_that_was_given_up() {
+    let (mut browser, [first, middle, last]) = three_tabs();
+    browser.send(SidebarCommand::ToggleSelected(last.into()));
+    browser.send(SidebarCommand::ClearSelection);
+    browser.send(SidebarCommand::SelectTo(middle.into()));
+    assert_eq!(selection(&browser), items([first, middle]));
+}

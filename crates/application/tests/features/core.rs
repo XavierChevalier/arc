@@ -1,11 +1,12 @@
 //! What the core does whatever the feature: start, keep the engine in step, save.
 
 use solstice_application::event::WindowEvent;
+use solstice_application::features::boards::{BoardCommand, CanvasCommand};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
 use solstice_application::{Command, Core, Documents, Effect, Event};
-use solstice_domain::geometry::Size;
+use solstice_domain::geometry::{Point, Size};
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
 use solstice_testkit::browser::{Browser, START, TestWords, boot_with};
@@ -221,4 +222,35 @@ fn a_page_on_screen_that_left_by_itself_opens_again_without_being_asked_to_close
     let effects = browser.take_effects();
     assert!(!effects.contains(&Effect::Engine(EngineRequest::Close { tab })));
     assert!(effects.iter().any(|effect| opens(effect, tab)));
+}
+
+#[test]
+fn what_did_not_change_is_not_written_again() {
+    let documents = Browser::new().documents().clone();
+    let (mut core, _) = Core::new(boot_with(documents), Box::new(TestWords), START);
+    core.handle(Event::Tick, START);
+    let effects = core.handle(Event::Tick, START);
+    let saved = effects.iter().find(|e| matches!(e, Effect::Save(_)));
+    assert_eq!(saved, None);
+}
+
+#[test]
+fn looking_at_a_board_does_not_write_it() {
+    let mut browser = Browser::new();
+    browser.send(BoardCommand::Create);
+    let documents = browser.documents().clone();
+    let id = documents.boards[0].id;
+    let (mut core, _) = Core::new(boot_with(documents), Box::new(TestWords), START);
+    let window = core.state().front_window().unwrap();
+    let mut send = |command| {
+        let command = Command::Board(command);
+        core.handle(Event::Command(window, command), START)
+    };
+    send(BoardCommand::Open(id));
+    let effects = send(BoardCommand::On(
+        id,
+        CanvasCommand::Pan(Point::new(9.0, 9.0)),
+    ));
+    let saved = effects.iter().find(|e| matches!(e, Effect::Save(_)));
+    assert_eq!(saved, None);
 }

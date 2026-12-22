@@ -12,7 +12,7 @@ use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::ports::engine::EngineRequest;
+use solstice_application::ports::engine::{ContextTarget, EngineEvent, EngineRequest};
 use solstice_application::state::{Overlay, WindowKind};
 use solstice_application::{Command, Event, event::WindowEvent};
 use solstice_domain::ids::{ItemId, TabId};
@@ -267,4 +267,16 @@ fn a_tab_asked_from_a_mini_window_opens_in_the_main_one() {
         browser.window().overlay,
         Some(Overlay::CommandBar(_))
     ));
+}
+
+#[test]
+fn the_menu_of_a_previewed_page_leaves_with_the_preview() {
+    let mut browser = Browser::new();
+    browser.open(PAGE);
+    let tab = preview(&mut browser, LINK);
+    let target = ContextTarget::default();
+    browser.report(EngineEvent::ContextMenu { tab, target });
+    assert!(browser.window().page_menu.is_some());
+    browser.send(PreviewCommand::Close);
+    assert!(browser.window().page_menu.is_none());
 }
