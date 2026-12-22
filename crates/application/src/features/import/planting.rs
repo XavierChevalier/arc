@@ -46,13 +46,20 @@ pub(super) fn plant(ctx: &mut Context<'_>, data: ImportedData) {
         planter.node(&folder, top);
     }
     let tabs = planter.tabs;
-    if !data.history.is_empty() {
-        let visits = data.history;
+    let pages = data.history.len();
+    if pages > 0 {
+        let mut visits = data.history;
+        for visit in &mut visits {
+            // A clock that was wrong would keep these pages above all others for years.
+            visit.visited_at = visit.visited_at.min(ctx.now);
+        }
         let import = HistoryRequest::Import { profile, visits };
         ctx.effect(Effect::History(import));
     }
     if tabs > 0 {
         ctx.say(Message::BookmarksImported { tabs });
+    } else if pages > 0 {
+        ctx.say(Message::HistoryImported { pages });
     }
 }
 

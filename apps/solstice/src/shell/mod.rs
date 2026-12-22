@@ -136,7 +136,12 @@ impl Shell {
             documents: outfit.data.documents,
             records,
             safe: Safe::new(outfit.open_vault, answers.clone())?,
-            files: Files::new(assets()?, outfit.folders, answers)?,
+            files: Files::new(
+                assets()?,
+                outfit.folders,
+                outfit.directories.import_workshop(),
+                answers,
+            )?,
             answers: receiver,
             events: VecDeque::new(),
             schedule: Schedule::new(host.time()),

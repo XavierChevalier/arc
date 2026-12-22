@@ -9,6 +9,7 @@ use crate::ports::system::{SystemEvent, WindowPlacement};
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::{TabId, WindowId};
+use solstice_domain::importing::ImportedData;
 use solstice_domain::library::HistoryEntry;
 use std::path::PathBuf;
 
@@ -104,5 +105,12 @@ pub enum StorageEvent {
         png: Option<Vec<u8>>,
     },
     BrowsersFound(Vec<ImportSource>),
+    BrowserRead {
+        ask: AskId,
+        data: ImportedData,
+    },
+    /// The history could not be changed: what was to disappear is still there, or what was to come
+    /// did not. The text says why.
+    HistoryRefused(String),
     NotSaved(SaveFailure),
 }

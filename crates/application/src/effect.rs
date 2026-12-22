@@ -149,6 +149,11 @@ pub enum FileRequest {
     /// Deletes the images no board uses.
     KeepAssets(BTreeSet<String>),
     LookForBrowsers,
+    /// Reads the database of another browser, without disturbing it.
+    ReadBrowser {
+        ask: AskId,
+        path: PathBuf,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -197,6 +197,10 @@ fn storage(ctx: &mut Context<'_>, fact: StorageEvent) {
         }
         StorageEvent::VaultRefused(error) => passwords::refused(ctx, &error),
         StorageEvent::BrowsersFound(sources) => import::found(ctx, sources),
+        StorageEvent::BrowserRead { ask, data } => reply(ctx, ask, Reply::Imported(data)),
+        StorageEvent::HistoryRefused(reason) => {
+            ctx.say(Message::Problem(Problem::HistoryUnchanged(reason)));
+        }
         StorageEvent::NotSaved(failure) => {
             ctx.say(Message::Problem(Problem::NotSaved(
                 failure.error.to_string(),

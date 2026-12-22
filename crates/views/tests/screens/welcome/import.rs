@@ -29,6 +29,7 @@ fn sources() -> Vec<ImportSource> {
         name: name.into(),
         path: format!("/home/ada/{name}").into(),
         format,
+        history: None,
     };
     vec![
         source("Chromium", ImportFormat::ChromiumBookmarks),
@@ -84,6 +85,41 @@ fn the_browsers_of_the_computer_are_offered() {
     assert_eq!(screen.messages(), [from]);
     assert!(screen.exists(role(Role::ProgressIndicator).named("Reading the file…")));
     assert!(screen.find(button("Import from Chromium")).disabled);
+}
+
+#[test]
+fn each_browser_tells_what_it_can_give() {
+    let offered = |format, history: Option<&str>| {
+        let mut browser = section();
+        browser.storage(StorageEvent::BrowsersFound(vec![ImportSource {
+            name: "Chromium".into(),
+            path: "/home/ada/file".into(),
+            format,
+            history: history.map(Into::into),
+        }]));
+        screen(browser)
+    };
+    let database = Some("/home/ada/History");
+    for (format, history, words) in [
+        (ImportFormat::ChromiumBookmarks, None, "Bookmarks"),
+        (
+            ImportFormat::ChromiumBookmarks,
+            database,
+            "Bookmarks and history",
+        ),
+        (ImportFormat::ChromiumHistory, None, "History"),
+        (ImportFormat::FirefoxPlaces, None, "Bookmarks and history"),
+        (
+            ImportFormat::SidebarJson,
+            database,
+            "Spaces, pinned tabs, favourites and history",
+        ),
+    ] {
+        assert!(
+            offered(format, history).exists(label(words)),
+            "{format:?}: {words}"
+        );
+    }
 }
 
 #[test]

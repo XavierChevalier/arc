@@ -8,7 +8,9 @@ use solstice_application::ports::storage::Assets;
 use solstice_domain::geometry::Size;
 use solstice_domain::library::{sanitize_file_name, unique_file_name};
 use solstice_platform::{UserFolders, installed_browsers};
-use solstice_storage::{Background, FileAssets, names_in};
+use solstice_storage::{
+    Background, FileAssets, forget_other_browsers, names_in, read_other_browser,
+};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -20,6 +22,8 @@ const ATTEMPTS: usize = 16;
 struct Cabinet {
     assets: FileAssets,
     folders: UserFolders,
+    /// Where the database of another browser is copied while it is read.
+    workshop: PathBuf,
 }
 
 #[derive(Debug)]
@@ -32,9 +36,21 @@ impl Files {
     pub(crate) fn new(
         assets: FileAssets,
         folders: UserFolders,
+        workshop: PathBuf,
         answers: Answers,
     ) -> io::Result<Self> {
-        let thread = Background::spawn("files", Cabinet { assets, folders })?;
+        let cabinet = Cabinet {
+            assets,
+            folders,
+            workshop,
+        };
+        let thread = Background::spawn("files", cabinet)?;
+        // An import that was cut short left a copy there.
+        thread.submit(|cabinet| {
+            if let Err(error) = forget_other_browsers(&cabinet.workshop) {
+                tracing::warn!(%error, "the copy of another browser was not removed");
+            }
+        });
         Ok(Self { thread, answers })
     }
 
@@ -97,6 +113,13 @@ impl Cabinet {
                     tracing::warn!(%error, "old images were not removed");
                 }
                 return None;
+            }
+            FileRequest::ReadBrowser { ask, path } => {
+                let data = read_other_browser(&path, &self.workshop).map_err(io::Error::other);
+                (
+                    ask,
+                    data.map(|data| StorageEvent::BrowserRead { ask, data }),
+                )
             }
             FileRequest::LookForBrowsers => {
                 let found = installed_browsers(&self.folders.home);

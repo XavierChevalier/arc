@@ -4,7 +4,7 @@ use solstice_application::effect::{FileRequest, HistoryRequest, VaultRequest};
 use solstice_application::event::StorageEvent;
 use solstice_application::ports::engine::Secret;
 use solstice_application::ports::storage::{
-    HistoryQuery, NewCredential, StorageError, VaultError, VaultState, Visit,
+    HistoryDeletion, HistoryQuery, NewCredential, StorageError, VaultError, VaultState, Visit,
 };
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::ProfileId;
@@ -53,6 +53,23 @@ fn a_recorded_visit_is_found_again() {
         panic!("the result of the search");
     };
     assert_eq!((ask, page.entries.len()), (ASK, 1));
+}
+
+#[test]
+fn a_history_that_could_not_be_cleared_says_so() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("history.db");
+    let history = SqliteHistory::open(&path).unwrap();
+    let (answers, received) = answers();
+    let records = Records::new(history, answers).unwrap();
+    for entry in std::fs::read_dir(directory.path()).unwrap() {
+        std::fs::write(entry.unwrap().path(), "the disk is failing").unwrap();
+    }
+    records.request(HistoryRequest::Delete {
+        profile: ProfileId(1),
+        what: HistoryDeletion::Everything,
+    });
+    assert!(matches!(next(&received), StorageEvent::HistoryRefused(_)));
 }
 
 fn safe(store: Option<MemoryKeyStore>) -> (Safe, Receiver<Answer>, TempDir) {
@@ -144,7 +161,7 @@ impl Office {
         };
         let assets = FileAssets::open(directory.path().join("assets")).unwrap();
         Self {
-            files: Files::new(assets, folders, sender).unwrap(),
+            files: Files::new(assets, folders, directory.path().join("importing"), sender).unwrap(),
             answers,
             directory,
         }
@@ -215,4 +232,18 @@ fn a_missing_file_is_answered_too() {
         office.ask(read),
         StorageEvent::FileRefused { ask: ASK, .. }
     ));
+}
+
+#[test]
+fn a_file_that_is_not_from_a_browser_is_refused_and_no_copy_of_it_stays() {
+    let office = Office::new();
+    let path = office.path("History");
+    std::fs::write(&path, "not a database").unwrap();
+    let refused = office.ask(FileRequest::ReadBrowser { ask: ASK, path });
+    assert!(matches!(
+        refused,
+        StorageEvent::FileRefused { ask: ASK, .. }
+    ));
+    let copies = std::fs::read_dir(office.path("importing"));
+    assert_eq!(copies.map_or(0, Iterator::count), 0);
 }

@@ -13,6 +13,7 @@ fn browsers_found_on_this_computer_are_listed() {
         name: "Chromium".into(),
         path: "/home/ada/.config/chromium/Default/Bookmarks".into(),
         format: ImportFormat::ChromiumBookmarks,
+        history: None,
     }];
     browser.storage(StorageEvent::BrowsersFound(sources.clone()));
     assert_eq!(browser.state().import.sources, Some(sources));
@@ -132,4 +133,147 @@ fn letters_of_another_encoding_do_not_spoil_the_rest() {
     browser.storage(StorageEvent::FileRead { ask, bytes });
     browser.send(ImportCommand::Confirm);
     assert_eq!(browser.state().workspace.tab_count(), 2);
+}
+
+fn found(browser: &mut Browser, format: ImportFormat, path: &str, history: Option<&str>) {
+    let source = ImportSource {
+        name: "Other".into(),
+        path: path.into(),
+        format,
+        history: history.map(Into::into),
+    };
+    browser.storage(StorageEvent::BrowsersFound(vec![source]));
+    browser.take_effects();
+    browser.send(ImportCommand::From(path.into()));
+}
+
+/// The only database asked for since the last call.
+fn database_asked(browser: &mut Browser) -> (AskId, PathBuf) {
+    match files(browser).as_slice() {
+        [FileRequest::ReadBrowser { ask, path }] => (*ask, path.clone()),
+        other => panic!("one database is read: {other:?}"),
+    }
+}
+
+fn page(url: &str) -> ImportedVisit {
+    ImportedVisit {
+        url: url.into(),
+        title: "News".into(),
+        visited_at: START.plus(-DAY),
+        visit_count: 2,
+    }
+}
+
+/// Bookmarks and history are in two files, and make one offer.
+fn bookmarks_read(browser: &mut Browser) -> AskId {
+    let (bookmarks, history) = ("/home/ada/Bookmarks", "/home/ada/History");
+    found(
+        browser,
+        ImportFormat::ChromiumBookmarks,
+        bookmarks,
+        Some(history),
+    );
+    let requests = files(browser);
+    let [FileRequest::Read { ask, .. }] = requests.as_slice() else {
+        panic!("the bookmarks are read first: {requests:?}");
+    };
+    let bytes = bookmark_file(&[("Bread", &["https://rye.example/"])]).into_bytes();
+    browser.storage(StorageEvent::FileRead { ask: *ask, bytes });
+    let (ask, path) = database_asked(browser);
+    assert_eq!(path, PathBuf::from(history));
+    assert!(browser.state().import.reading);
+    assert_eq!(browser.state().import.ready, None);
+    ask
+}
+
+#[test]
+fn the_history_of_a_browser_comes_with_its_bookmarks() {
+    let mut browser = Browser::new();
+    let ask = bookmarks_read(&mut browser);
+    let data = ImportedData {
+        history: vec![page("https://news.example/")],
+        ..ImportedData::default()
+    };
+    browser.storage(StorageEvent::BrowserRead { ask, data });
+    let import = &browser.state().import;
+    let ready = import.ready.as_ref().unwrap();
+    assert_eq!((ready.bookmarks.len(), ready.history.len()), (1, 1));
+    assert!(!import.reading);
+}
+
+#[test]
+fn bookmarks_are_offered_when_the_history_cannot_be_read() {
+    let mut browser = Browser::new();
+    let ask = bookmarks_read(&mut browser);
+    let reason = "busy".into();
+    browser.storage(StorageEvent::FileRefused { ask, reason });
+    let import = &browser.state().import;
+    assert_eq!(import.ready.as_ref().unwrap().bookmarks.len(), 1);
+    assert_eq!((import.reading, import.problem), (false, None));
+    let toast = browser.window().toasts.last().unwrap();
+    let expected = Message::Problem(Problem::HistoryLeftBehind);
+    assert_eq!(toast.message, expected);
+}
+
+#[test]
+fn a_cancelled_import_forgets_the_bookmarks_already_read() {
+    let mut browser = Browser::new();
+    let ask = bookmarks_read(&mut browser);
+    browser.send(ImportCommand::Cancel);
+    let data = ImportedData::default();
+    browser.storage(StorageEvent::BrowserRead { ask, data });
+    assert_eq!(browser.state().import.ready, None);
+    let place = "/home/ada/places.sqlite";
+    found(&mut browser, ImportFormat::FirefoxPlaces, place, None);
+    let (ask, _) = database_asked(&mut browser);
+    let data = ImportedData {
+        history: vec![page("https://news.example/")],
+        ..ImportedData::default()
+    };
+    let expected = Some(data.clone());
+    browser.storage(StorageEvent::BrowserRead { ask, data });
+    assert_eq!(browser.state().import.ready, expected);
+}
+
+#[test]
+fn a_database_that_cannot_be_read_is_explained() {
+    let mut browser = Browser::new();
+    let place = "/home/ada/places.sqlite";
+    found(&mut browser, ImportFormat::FirefoxPlaces, place, None);
+    let (ask, path) = database_asked(&mut browser);
+    assert_eq!(path, PathBuf::from(place));
+    let reason = "busy".into();
+    browser.storage(StorageEvent::FileRefused { ask, reason });
+    let import = &browser.state().import;
+    assert_eq!(import.problem, Some(ImportProblem::Unreadable));
+    assert_eq!((import.reading, &import.ready), (false, &None));
+}
+
+#[test]
+fn a_history_alone_is_brought_and_announced() {
+    let mut browser = Browser::new();
+    let place = "/home/ada/History";
+    found(&mut browser, ImportFormat::ChromiumHistory, place, None);
+    let (ask, _) = database_asked(&mut browser);
+    let tomorrow = ImportedVisit {
+        visited_at: START.plus(DAY),
+        ..page("https://later.example/")
+    };
+    let data = ImportedData {
+        history: vec![tomorrow, page("https://news.example/")],
+        ..ImportedData::default()
+    };
+    browser.storage(StorageEvent::BrowserRead { ask, data });
+    browser.take_effects();
+    browser.send(ImportCommand::Confirm);
+    let effects = browser.take_effects();
+    let brought = effects.iter().find_map(|effect| match effect {
+        Effect::History(HistoryRequest::Import { visits, .. }) => Some(visits),
+        _ => None,
+    });
+    // A clock that was wrong does not keep a page on top for years.
+    let dates: Vec<_> = brought.unwrap().iter().map(|it| it.visited_at).collect();
+    assert_eq!(dates, [START, START.plus(-DAY)]);
+    let toast = browser.window().toasts.last().unwrap();
+    assert_eq!(toast.message, Message::HistoryImported { pages: 2 });
 }
