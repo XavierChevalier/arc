@@ -3,10 +3,12 @@
 use crate::support::{Bench, Sheet};
 use solstice_app::WindowInput;
 use solstice_app::headless::Headless;
-use solstice_application::ports::engine::{EngineRequest, FrameLayer};
+use solstice_application::ports::engine::{EngineEvent, EngineRequest, FrameLayer};
 use solstice_domain::geometry::{Rect, Size};
 use solstice_domain::ids::TabId;
 use solstice_ui::Wake;
+use solstice_ui::scene::{Command, Fill};
+use solstice_views::Look;
 
 const PAGE: &str = "https://example.com/";
 const RED: [u8; 4] = [0, 0, 255, 255];
@@ -44,6 +46,29 @@ fn nothing_is_drawn_while_nothing_happens() {
     bench.run(60_000);
     assert_eq!(bench.frame().paints, paints);
     assert!(matches!(bench.browser.shell.next_turn(), Wake::At(_)));
+}
+
+/// The toolkit has a plain look of its own, for whoever does not choose one.
+#[test]
+fn a_tooltip_has_the_colours_of_its_window() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    bench.report(EngineEvent::TooltipChanged {
+        tab,
+        text: Some("A tram".into()),
+    });
+    let center = bench.place_of(tab).center();
+    bench.hover(center.x, center.y);
+    bench.run(2_000);
+    let palette = bench.browser.shell.state().palette(bench.window());
+    let panel = Look::new(palette).tokens.colors.panel;
+    // Nothing is painted above a tooltip.
+    let commands = bench.frame().scene.commands.iter();
+    let front = commands.filter_map(|command| match command {
+        Command::Quad(quad) => Some(&quad.fill),
+        _ => None,
+    });
+    assert_eq!(front.last(), Some(&Fill::Solid(panel)));
 }
 
 #[test]

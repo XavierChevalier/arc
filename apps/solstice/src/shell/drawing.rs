@@ -40,6 +40,8 @@ impl Shell {
             return;
         }
         view.ui.set_reduced_motion(state.reduced_motion());
+        view.ui
+            .set_tooltip_view(solstice_views::tooltip(state, window));
         let element = solstice_views::window(state, id, &self.gallery, now, offset);
         let viewport = Viewport::new(window.size.width, window.size.height, window.scale);
         let frame = view.ui.frame(element, viewport, time);

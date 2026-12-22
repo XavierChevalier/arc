@@ -12,7 +12,7 @@ use crate::words::Words;
 use crate::{Element, overlays, sidebar, stage};
 use solstice_application::State;
 use solstice_application::features::windows::WindowCommand;
-use solstice_application::state::WindowKind;
+use solstice_application::state::{Window, WindowKind};
 use solstice_domain::ids::WindowId;
 use solstice_domain::time::Timestamp;
 use solstice_ui::prelude::*;
@@ -52,6 +52,11 @@ pub fn window(
             WindowKind::Main | WindowKind::Private => sidebar::view(&view, strip),
         })
         .child(overlays::view(&view))
+}
+
+/// The bubble around an explanation. The toolkit says when and where it shows.
+pub fn tooltip(state: &State, window: &Window) -> impl Fn(&str) -> Element + use<> {
+    solstice_ui::controls::tooltip(&Look::new(state.palette(window)).tokens)
 }
 
 /// The ground of the window, which moves the window like a title bar would. It lies behind the

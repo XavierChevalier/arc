@@ -35,7 +35,7 @@ pub(super) fn unfolding<M>(surface: Element<M>) -> Element<M> {
 }
 
 /// A look for [`Ui::set_tooltip_view`](crate::Ui::set_tooltip_view).
-pub fn tooltip<M>(tokens: &Tokens) -> impl Fn(&str) -> Element<M> + 'static {
+pub fn tooltip<M>(tokens: &Tokens) -> impl Fn(&str) -> Element<M> + 'static + use<M> {
     let tokens = *tokens;
     move |words| {
         let colors = tokens.colors;
