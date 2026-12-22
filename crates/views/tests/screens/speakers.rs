@@ -3,7 +3,7 @@
 use crate::stage::situations::{ask, on_stage, open, reading};
 use crate::support::{Screen, screen};
 use solstice_application::features::prompts::PageQuestion;
-use solstice_application::ports::engine::{DialogKind, RequestId};
+use solstice_application::ports::engine::{DialogKind, EngineEvent, RequestId};
 use solstice_testkit::browser::Browser;
 use solstice_ui::prelude::Role;
 use solstice_ui::scene::Command;
@@ -66,4 +66,16 @@ fn a_question_names_the_end_of_a_long_host() {
     let name = screen(browser).find(role(Role::AlertDialog)).name;
     assert!(name.contains(".elsewhere.example says"), "{name}");
     assert!(!name.contains("bank"), "{name}");
+}
+
+#[test]
+fn a_page_that_covers_the_window_is_named_over_it() {
+    let mut browser = Browser::new();
+    let tab = open(&mut browser, "https://games.example/", "Game");
+    let fullscreen = true;
+    browser.report(EngineEvent::FullscreenChanged { tab, fullscreen });
+    let screen = screen(browser);
+    let named = "games.example covers the whole screen. Press Esc to go back.";
+    assert!(screen.exists(named));
+    assert!(!screen.exists(button("Edit address")), "nothing else does");
 }

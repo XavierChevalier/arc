@@ -184,7 +184,7 @@ fn written_address(view: &View<'_>, url: &str) -> Element {
     let named = lettering::muted(tokens, named.to_owned()).highlight([host], strong);
     let named = named.truncate_start().shrink(0.0).max_width(percent(100.0));
     let rest = lettering::muted(tokens, rest.to_owned()).truncate();
-    row().child(named).child(rest.fill_space())
+    row().clip().child(named).child(rest.fill_space())
 }
 
 /// Pages of the browser have nothing to tell.
