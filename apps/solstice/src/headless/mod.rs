@@ -107,6 +107,8 @@ pub struct HeadlessHost {
     pub is_full: bool,
     /// Pretends that the graphics device is gone, once.
     pub loses_device: bool,
+    /// Turned off, frames are prepared but no pixel is computed: to measure one without the other.
+    pub draws_pixels: bool,
     screen: Option<Screen>,
     focused: Option<WindowId>,
     frames: BTreeSet<WindowId>,
@@ -133,6 +135,7 @@ impl HeadlessHost {
             has_quit: false,
             is_full: false,
             loses_device: false,
+            draws_pixels: true,
             screen: screen.map(|offscreen| Screen {
                 offscreen,
                 scaler: cosmic_text::SwashCache::new(),
@@ -280,7 +283,9 @@ impl Host for HeadlessHost {
         }
         window.paints += 1;
         window.scene.clone_from(scene);
-        if let Some(Screen { offscreen, scaler }) = &mut self.screen {
+        if self.draws_pixels
+            && let Some(Screen { offscreen, scaler }) = &mut self.screen
+        {
             let side = |length: f32| (length * window.scale).round() as u32;
             let size = [side(window.size.width), side(window.size.height)];
             let image = fonts.with_font_system(|fonts| {

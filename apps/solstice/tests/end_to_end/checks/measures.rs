@@ -47,21 +47,33 @@ fn many_tabs(data: &mut Data) {
     data.saved.session.welcomed = true;
 }
 
+/// The usual time of a frame while the sidebar scrolls, and the longest, in milliseconds.
+fn time_of_frames(session: &mut Session) -> [f64; 2] {
+    let mut times = Vec::new();
+    for frame in 0..FRAMES {
+        let y = if frame < FRAMES / 2 { -30.0 } else { 30.0 };
+        let paints = session.frame().paints;
+        let start = Instant::now();
+        session.input(Input::Wheel(WheelDelta::Pixels { x: 0.0, y }));
+        session.step();
+        times.push(start.elapsed().as_secs_f64() * 1_000.0);
+        assert!(session.frame().paints > paints, "nothing moved");
+    }
+    times.sort_unstable_by(f64::total_cmp);
+    [times[FRAMES / 2], times[FRAMES - 1]]
+}
+
 pub(crate) fn a_hundred_tabs_scroll_without_effort(directory: &Path) {
     let server = serve(directory, Site::new());
     let mut session = Session::start_with(directory, server, many_tabs);
     session.hover(sidebar());
-    let mut times = Vec::new();
-    for frame in 0..FRAMES {
-        let direction = if frame < FRAMES / 2 { -30.0 } else { 30.0 };
-        let start = Instant::now();
-        session.input(Input::Wheel(WheelDelta::Pixels { x: 0.0, y: direction }));
-        session.step();
-        times.push(start.elapsed());
-    }
-    times.sort_unstable();
-    let [middle, worst] = [times[FRAMES / 2], times[FRAMES - 1]].map(|time| time.as_micros());
-    println!("{NOTE}{TABS} tabs, a frame while scrolling: {middle} µs, at worst {worst} µs");
+    let [usual, worst] = time_of_frames(&mut session);
+    session.browser.host.draws_pixels = false;
+    let [prepared, _] = time_of_frames(&mut session);
+    println!(
+        "{NOTE}{TABS} tabs scroll at {usual:.1} ms per frame, {worst:.1} at worst; \
+        {prepared:.1} without the pixels, which no graphics card draws here"
+    );
     session.quit();
 }
 

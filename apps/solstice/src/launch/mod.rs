@@ -159,7 +159,10 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         .map_or(Ok(()), |reason| Err(LaunchError::Stopped(reason)))
 }
 
-fn event_loop() -> Result<EventLoop<Signal>, EventLoopError> {
+fn event_loop() -> Result<EventLoop<Signal>, LaunchError> {
+    // Chromium needs an application of its own kind, created before winit makes a plain one.
+    #[cfg(target_os = "macos")]
+    solstice_engine::prepare_application()?;
     let mut builder = EventLoop::with_user_event();
     #[cfg(target_os = "macos")]
     {
@@ -167,7 +170,7 @@ fn event_loop() -> Result<EventLoop<Signal>, EventLoopError> {
         // Ours takes its place.
         builder.with_default_menu(false);
     }
-    builder.build()
+    Ok(builder.build()?)
 }
 
 /// The lock on the data, or `None` when a running browser took over.
