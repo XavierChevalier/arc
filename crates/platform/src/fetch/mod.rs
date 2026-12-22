@@ -3,6 +3,7 @@
 mod client;
 mod network;
 mod target;
+mod way;
 
 use crate::reporter::Reporter;
 use client::Client;
@@ -12,6 +13,7 @@ use solstice_application::ports::system::{
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
+pub(crate) use way::Ways;
 
 /// Enough for a few slow servers not to hold back the others.
 const MAX_WORKERS: usize = 8;
@@ -54,9 +56,13 @@ struct Job {
 
 impl WebFetcher {
     pub fn new(reporter: Reporter) -> Self {
+        #[cfg(target_os = "linux")]
+        let ways = crate::linux::DesktopProxies::default();
+        #[cfg(not(target_os = "linux"))]
+        let ways = way::NoWays;
         Self {
             shared: Arc::new(Shared {
-                client: Client::new(),
+                client: Client::new(Box::new(ways)),
                 reporter,
                 state: Mutex::default(),
                 changed: Condvar::new(),
