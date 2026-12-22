@@ -58,6 +58,58 @@ fn a_page_at_its_size_is_copied_to_the_byte() {
 }
 
 #[test]
+fn beyond_its_end_a_picture_goes_on_with_its_last_pixels() {
+    let mut studio = Studio::new();
+    let page = RgbaImage::from_fn(32, 32, |x, _| match x {
+        31 => image::Rgba([255, 0, 0, 255]),
+        _ => image::Rgba([0, 255, 0, 255]),
+    });
+    let pixels = Pixels::from_image(page.as_raw(), 32, 32);
+    let pictures = studio.offscreen.renderer().pictures();
+    pictures.update(PAGE, &pixels, &[]).unwrap();
+    let mut picture = show(PAGE, Rect::new(0.0, 0.0, 48.0, 40.0));
+    picture.source = Rect::new(0.0, 0.0, 1.5, 1.25);
+    let image = studio.draw(&scene(vec![Command::Picture(picture)]), [48, 40], 1.0);
+    for (x, color) in [
+        (10, [0, 255]),
+        (30, [0, 255]),
+        (31, [255, 0]),
+        (47, [255, 0]),
+    ] {
+        for y in [0, 31, 39] {
+            assert_eq!(image.get_pixel(x, y).0[..2], color, "{x}, {y}");
+        }
+    }
+}
+
+/// A window that is covered, or slow to get its turn, still receives what its page paints.
+#[test]
+fn a_page_painted_again_and_again_without_being_drawn_does_not_fill_the_memory() {
+    const MIB: isize = 1 << 20;
+    let mut studio = Studio::new();
+    let gpu = studio.offscreen.gpu().clone();
+    let page = vec![255; 512 * 512 * 4];
+    let pixels = Pixels::from_page(&page, 512, 512);
+    let staging = || {
+        gpu.device()
+            .get_internal_counters()
+            .hal
+            .buffer_memory
+            .read()
+    };
+    let before = staging();
+    for _ in 0..200 {
+        let pictures = studio.offscreen.renderer().pictures();
+        pictures.update(PAGE, &pixels, &[]).unwrap();
+        gpu.device()
+            .poll(wgpu::PollType::wait_indefinitely())
+            .unwrap();
+    }
+    let held = (staging() - before) / MIB;
+    assert!(held <= 8, "{held} MiB for a page of one");
+}
+
+#[test]
 fn only_the_damaged_part_of_a_page_changes() {
     let mut studio = Studio::new();
     let before = vec![255; 32 * 32 * 4];

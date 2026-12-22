@@ -117,6 +117,37 @@ fn tiles_that_shrink_change_size_smoothly() {
     assert!((screen.bounds(key(("tile", 0))).width - 200.0).abs() < 0.01);
 }
 
+#[test]
+fn a_page_leaves_no_band_empty_in_a_frame_that_shrinks() {
+    let page = |id: u64| {
+        column()
+            .key(("frame", id))
+            .height(40.0)
+            .fill_space()
+            .glide(motion::SIDEBAR)
+            .child(page_surface(id).key(("page", id)).full())
+    };
+    let mut screen = Harness::<_, ()>::new(1_u64, move |count: &u64| {
+        row().children((0..*count).map(page))
+    });
+    screen.set(|count| *count = 2);
+    for _ in 0..12 {
+        let frame = screen.bounds(key(("frame", 0)));
+        let page = screen.bounds(key(("page", 0)));
+        assert!((frame.width - page.width).abs() < 1.0, "{frame:?} {page:?}");
+        screen.advance(16.0);
+    }
+    screen.settle();
+    assert!((screen.bounds(key(("page", 0))).width - 400.0).abs() < 0.01);
+
+    screen.set(|count| *count = 1);
+    let page = screen.bounds(key(("page", 0)));
+    assert!(
+        (page.width - 800.0).abs() < 0.01,
+        "it grows at once: {page:?}"
+    );
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
 

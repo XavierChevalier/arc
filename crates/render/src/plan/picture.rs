@@ -39,8 +39,8 @@ impl Mapping {
             limits: [
                 (first[0] + 0.5) / width,
                 (first[1] + 0.5) / height,
-                (first[0] + shown[0] - 0.5) / width,
-                (first[1] + shown[1] - 0.5) / height,
+                ((first[0] + shown[0]).min(width) - 0.5) / width,
+                ((first[1] + shown[1]).min(height) - 0.5) / height,
             ],
             detail: step[0].max(step[1]).log2().max(0.0),
         }
@@ -51,14 +51,22 @@ impl Planner<'_> {
     pub(super) fn picture(&mut self, picture: &Picture) {
         let rect = self.transform.rect(&picture.rect);
         let opacity = picture.opacity.clamp(0.0, 1.0) * self.opacity;
-        let source = picture.source.intersect(&Rect::UNIT);
-        let sides = [rect.width, rect.height, source.width, source.height];
+        let source = picture.source;
+        let seen = source.intersect(&Rect::UNIT);
+        let sides = [rect.width, rect.height, seen.width, seen.height];
         if opacity <= 0.0 || sides.iter().any(|side| *side <= 0.0) {
             return;
         }
         let Some(texture) = self.assets.picture(picture.texture) else {
             return;
         };
+        // Nothing can be told of what would be on the left of a texture, nor above it.
+        let source = Rect::new(
+            seen.x,
+            seen.y,
+            source.right() - seen.x,
+            source.bottom() - seen.y,
+        );
         let mapping = Mapping::new(texture, &source, &rect);
         // The shader averages four taps, enough for a reduction by two.
         if mapping.detail > 1.0 && !self.plan.reduced.contains(&picture.texture) {

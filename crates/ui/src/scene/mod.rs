@@ -58,7 +58,7 @@ pub struct Icon {
 pub struct Picture {
     pub texture: TextureId,
     pub rect: Rect,
-    /// Part of the texture to show, in 0..=1 coordinates.
+    /// Part of the texture to show, in 0..=1 coordinates. Beyond 1, its last pixels go on.
     pub source: Rect,
     pub corners: Corners,
     pub opacity: f32,

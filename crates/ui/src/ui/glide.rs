@@ -89,7 +89,8 @@ impl<M: Clone + 'static> Ui<M> {
                 self.memory.insert(id, Gliding(track));
             }
         }
-        for node in &mut self.tree.nodes {
+        let mut spread = Vec::new();
+        for (index, node) in self.tree.nodes.iter_mut().enumerate() {
             if node
                 .motion
                 .as_ref()
@@ -113,6 +114,38 @@ impl<M: Clone + 'static> Ui<M> {
             } else {
                 [x, y, width, height]
             };
+            spread.push((index, [width.max(0.0), height.max(0.0)]));
+        }
+        for (index, extra) in spread {
+            self.spread_pages(index, extra);
+        }
+    }
+
+    /// While a frame shrinks around a page, which already has its final size, the page goes on to
+    /// the edges of the frame rather than leave a band empty.
+    fn spread_pages(&mut self, frame: Index, extra: [f32; 2]) {
+        let around = self.tree.nodes[frame].measure.layout.size;
+        for index in self.tree.nodes[frame].children.clone() {
+            let node = &mut self.tree.nodes[index];
+            if !matches!(node.content, Content::Surface(_)) {
+                continue;
+            }
+            let size = node.measure.layout.size;
+            let fills = |side: f32, around: f32| (side - around).abs() < 1.0;
+            node.displacement = [
+                0.0,
+                0.0,
+                if fills(size.width, around.width) {
+                    extra[0]
+                } else {
+                    0.0
+                },
+                if fills(size.height, around.height) {
+                    extra[1]
+                } else {
+                    0.0
+                },
+            ];
         }
     }
 }
