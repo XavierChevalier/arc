@@ -53,6 +53,7 @@ fn every_question() -> Vec<Question> {
             file_name: "setup.exe".into(),
         },
         Question::ResetPasswords,
+        Question::SetPasswordsAside,
         Question::QuitDuringDownloads { count: 1 },
         Question::QuitDuringDownloads { count: 3 },
     ]

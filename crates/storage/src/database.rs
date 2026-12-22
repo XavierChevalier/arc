@@ -1,6 +1,6 @@
 //! Opening `SQLite` files the same way everywhere.
 
-use crate::private_files::{describe, ensure_file, set_aside};
+use crate::private_files::{self, describe, ensure_file};
 use rusqlite::{Connection, ErrorCode, TransactionBehavior};
 use solstice_application::ports::storage::StorageError;
 use std::path::Path;
@@ -25,12 +25,17 @@ pub(crate) fn open_or_replace(
     match open(path, migrations) {
         Err(StorageError::Damaged(_)) => {
             set_aside(path, "damaged");
-            // Journals of the damaged file must not be applied to the new one.
-            set_aside(&with_journal(path, "-wal"), "damaged");
-            set_aside(&with_journal(path, "-shm"), "damaged");
             open(path, migrations)
         }
         result => result,
+    }
+}
+
+/// Renames a closed database that cannot be used, with its journals: they must not be applied to the
+/// one that takes its place.
+pub(crate) fn set_aside(path: &Path, reason: &str) {
+    for suffix in ["", "-wal", "-shm"] {
+        private_files::set_aside(&with_journal(path, suffix), reason);
     }
 }
 

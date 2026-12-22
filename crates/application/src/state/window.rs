@@ -105,6 +105,8 @@ pub enum Question {
         origin: String,
     },
     ResetPasswords,
+    /// Their file cannot be opened: it leaves the place to a new one, and is not erased.
+    SetPasswordsAside,
     /// Some files are still coming.
     QuitDuringDownloads {
         count: usize,

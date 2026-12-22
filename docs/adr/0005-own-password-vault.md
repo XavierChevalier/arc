@@ -14,6 +14,8 @@ password was saved for.
 
 **Consequences.**
 - Without a keychain and without a passphrase, nothing is saved: there is no weaker mode.
+- A file that cannot be opened is never replaced without asking: the user tries again, or starts
+  afresh and keeps the old file under another name, with its key still in the keychain.
 - Sites and usernames are readable by whoever reads the files of the user.
 - Losing the key loses the passwords. The user is told so and may start again.
 - No synchronisation, no passkeys. We answer for the use of the cryptographic libraries.

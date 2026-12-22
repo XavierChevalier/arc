@@ -1,12 +1,12 @@
 //! From a login just sent to a password kept, or left alone.
 
 use super::forms::regular_profile;
-use super::{Vault, is_locked};
+use super::{Vault, show_vault};
 use crate::asks::{AskId, Purpose};
 use crate::core::Context;
 use crate::effect::{Effect, VaultRequest};
 use crate::features::prompts::{self, PageQuestion};
-use crate::features::toasts::Message;
+use crate::features::toasts::{Message, Problem};
 use crate::ports::engine::Secret;
 use crate::ports::storage::{NewCredential, VaultState};
 use solstice_domain::credentials::{SaveOffer, SubmittedLogin, offer_after_login};
@@ -24,14 +24,16 @@ pub(super) struct Login {
 /// A password the user agreed to keep.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Saving {
-    /// The vault is locked: kept until it opens.
+    /// The vault is shut: kept until it opens.
     Waiting(NewCredential),
     /// The vault will say whether it worked.
     Sent,
 }
 
 impl Vault {
-    pub(super) fn forget_sent(&mut self) {
+    /// The vault did not do what it was asked.
+    pub(super) fn forget_requests(&mut self) {
+        self.compared.clear();
         if self.saving == Some(Saving::Sent) {
             self.saving = None;
         }
@@ -159,12 +161,13 @@ pub(crate) fn save(
         password,
         at: ctx.now,
     };
-    if ctx.state.vault.state == VaultState::Locked {
-        ctx.state.vault.saving = Some(Saving::Waiting(credential));
-        is_locked(ctx);
-    } else {
-        store(ctx, credential);
-    }
+    let problem = match &ctx.state.vault.state {
+        VaultState::Locked => Problem::VaultLocked,
+        VaultState::Unreadable(error) => Problem::VaultOnDisk(error.clone()),
+        _ => return store(ctx, credential),
+    };
+    ctx.state.vault.saving = Some(Saving::Waiting(credential));
+    show_vault(ctx, problem);
 }
 
 fn store(ctx: &mut Context<'_>, credential: NewCredential) {

@@ -186,7 +186,7 @@ pub trait FaviconCache: Send {
     fn remove_expired_favicons(&mut self, now: Timestamp) -> Result<(), StorageError>;
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VaultState {
     Ready,
     /// Protected by a passphrase that was not given yet.
@@ -196,6 +196,8 @@ pub enum VaultState {
     NoKeychain,
     /// Passwords exist but the key that opens them is gone. Only a reset helps.
     KeyLost,
+    /// The file cannot be read: nobody knows what it holds, nor what protects it.
+    Unreadable(StorageError),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]

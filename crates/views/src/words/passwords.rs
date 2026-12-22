@@ -117,6 +117,21 @@ words! {
         "It was in the keyring of your system, which was probably reset. Without it, nobody can read them any more. If you have no copy of that keyring, erase them and start afresh."
         | "Elle était dans le trousseau de votre système, qui a sans doute été réinitialisé. Sans elle, plus personne ne peut les lire. Si vous n’avez pas de copie de ce trousseau, effacez-les et repartez de zéro.";
     vault_start_afresh => "Erase and start afresh…" | "Effacer et repartir de zéro…";
+    vault_unreadable => "Your passwords cannot be opened" | "Vos mots de passe ne peuvent pas être ouverts";
+    vault_damaged(file: &str) =>
+        "“{file}” is damaged. If you have a copy of this file, put it back in its place, then try again. Otherwise, start afresh: the damaged one stays on your disk."
+        | "«\u{a0}{file}\u{a0}» est abîmé. Si vous avez une copie de ce fichier, remettez-la à sa place, puis réessayez. Sinon, repartez de zéro\u{a0}: le fichier abîmé restera sur votre disque.";
+    vault_too_recent(file: &str) =>
+        "“{file}” comes from a newer version of Solstice, which can still open it. This one can only start afresh: the file stays on your disk."
+        | "«\u{a0}{file}\u{a0}» vient d’une version plus récente de Solstice, qui saura encore l’ouvrir. Celle-ci ne peut que repartir de zéro\u{a0}: le fichier restera sur votre disque.";
+    vault_access_denied(file: &str) =>
+        "Your system does not let Solstice open “{file}”. Check who may read and change this file, then try again."
+        | "Votre système ne laisse pas Solstice ouvrir «\u{a0}{file}\u{a0}». Vérifiez qui a le droit de lire et de modifier ce fichier, puis réessayez.";
+    vault_disk_full =>
+        "The disk is full. Make some room, then try again."
+        | "Le disque est plein. Libérez de la place, puis réessayez.";
+    vault_disk_failed(reason: &str) => "The system gave this reason: {reason}" | "Le système donne cette raison\u{a0}: {reason}";
+    vault_leave_file => "Start afresh…" | "Repartir de zéro…";
 
     // Making one.
     vault_made => "A strong password" | "Un mot de passe solide";

@@ -18,11 +18,12 @@ use solstice_ui::controls::{ButtonLook, button, icon_button, with_icon};
 use solstice_ui::prelude::*;
 
 pub(super) fn view(view: &View<'_>) -> Element {
-    let groups = match view.state.vault.state {
+    let groups = match &view.state.vault.state {
         VaultState::Ready => ready(view),
         VaultState::Locked => vec![trouble::locked(view)],
         VaultState::NoKeychain => vec![trouble::no_keychain(view)],
         VaultState::KeyLost => vec![trouble::key_lost(view)],
+        VaultState::Unreadable(error) => vec![trouble::unreadable(view, error)],
     };
     page(view, SettingsSection::Passwords, tools(view), groups)
 }
