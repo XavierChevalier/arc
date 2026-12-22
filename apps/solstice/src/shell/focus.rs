@@ -21,10 +21,11 @@ impl Shell {
             return;
         };
         let is_free = window.overlay.is_none() && window.page_menu.is_none();
-        let subject = window.preview.as_ref().map(|preview| preview.tab);
-        let subject = subject
+        let preview = window.preview.as_ref().map(|preview| preview.tab);
+        let wanted = preview
             .or_else(|| state.active_tab(window))
-            .filter(|tab| is_free && view.shows(*tab));
+            .filter(|_| is_free);
+        let subject = wanted.filter(|tab| view.shows(*tab));
         let has_focus = view.ui.has_focus();
         let in_page = view.ui.focused_surface().map(TabId);
         if has_focus {
@@ -41,6 +42,11 @@ impl Shell {
             // Once: if the interface refuses, insisting would draw forever.
             view.offered = Some(tab);
             let response = view.ui.focus((SURFACE_KEY, tab.0));
+            self.follow(host, id, response);
+        } else if wanted.is_some() && subject.is_none() && in_page.is_some() && in_page != wanted {
+            // What closed gave the keyboard back to the page beside the one that is still to come.
+            // Told as it is, it would pass for a choice of the user.
+            let response = view.ui.clear_focus();
             self.follow(host, id, response);
         }
     }

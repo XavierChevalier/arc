@@ -66,6 +66,29 @@ fn the_keyboard_follows_the_tab_on_screen() {
 }
 
 #[test]
+fn a_page_opened_beside_another_from_the_command_bar_has_the_keyboard() {
+    let mut bench = Bench::new();
+    let before = bench.open(PAGE);
+    bench.settle();
+    let window = bench.window_id();
+    let browser = &mut bench.browser;
+    let split = Command::Action(ids::SPLIT_RIGHT);
+    browser.shell.command(&mut browser.host, window, split);
+    bench.settle();
+    type_text(&mut bench, "https://example.org/");
+    bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Enter)));
+    bench.settle();
+    let state = bench.browser.shell.state();
+    let panes = state.active_panes(bench.window());
+    let [left, right] = panes[..] else {
+        panic!("two panes: {panes:?}");
+    };
+    assert_eq!(left, before);
+    assert_eq!(state.active_tab(bench.window()), Some(right));
+    assert!(has_keyboard(&bench, right) && !has_keyboard(&bench, left));
+}
+
+#[test]
 fn a_page_loses_the_keyboard_with_its_window_and_gets_it_back() {
     let mut bench = Bench::new();
     let tab = bench.open(PAGE);
