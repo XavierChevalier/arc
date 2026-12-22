@@ -18,7 +18,7 @@ use crate::features::settings::SettingsCommand;
 use crate::features::toasts::{self, Message, Offer, Problem};
 use crate::internal_page::SettingsSection;
 use crate::ports::engine::{EngineEvent, Secret};
-use crate::ports::storage::{VaultError, VaultState};
+use crate::ports::storage::{DocumentKey, VaultError, VaultState};
 use crate::reply::Reply;
 use crate::state::Question;
 use saving::{Login, Saving};
@@ -158,6 +158,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
         }
         C::AllowSaving(NeverSaveSite { profile, origin }) => {
             ctx.state.never_save.remove(profile, &origin);
+            ctx.effect(Effect::ForgetPrevious(DocumentKey::NeverSavePasswords));
         }
         C::Reset => ctx.confirm(Question::ResetPasswords, C::ResetAnyway),
         C::ResetAnyway => ctx.effect(Effect::Vault(VaultRequest::Reset)),

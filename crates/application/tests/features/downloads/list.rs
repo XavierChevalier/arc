@@ -123,3 +123,21 @@ fn a_user_in_front_of_the_browser_gets_no_notification() {
     progress(&mut browser, FILE, 1_000, TransferState::Completed);
     assert!(browser.take_system_requests().is_empty());
 }
+
+/// The disk keeps the previous copy of every document, in case the present one is damaged.
+#[test]
+fn a_file_taken_off_the_list_also_leaves_the_previous_copy() {
+    for erasure in [
+        DownloadCommand::Remove(FILE),
+        DownloadCommand::ClearFinished,
+    ] {
+        let mut browser = finished();
+        browser.take_effects();
+        browser.send(erasure);
+        assert!(browser.documents().downloads.is_empty());
+        assert_eq!(
+            browser.take_effects().last(),
+            Some(&Effect::ForgetPrevious(DocumentKey::Downloads))
+        );
+    }
+}

@@ -5,9 +5,10 @@ mod history;
 pub(crate) use history::forget_list;
 
 use crate::core::Context;
+use crate::effect::Effect;
 use crate::features::tabs;
 use crate::internal_page::{InternalPage, LibrarySection};
-use crate::ports::storage::HistoryCursor;
+use crate::ports::storage::{DocumentKey, HistoryCursor};
 use crate::reply::Reply;
 use crate::state::{Question, WindowKind};
 use solstice_domain::ids::{ProfileId, TabId};
@@ -83,6 +84,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: LibraryCommand) {
         LibraryCommand::RemoveArchived(tab) => {
             // Removing it twice is as good as once.
             let _ = ctx.workspace_mut().remove_from_archive(tab);
+            ctx.effect(Effect::ForgetPrevious(DocumentKey::Workspace));
         }
         LibraryCommand::ClearArchive => {
             if !ctx.workspace().archive().is_empty() {
@@ -90,7 +92,10 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: LibraryCommand) {
                 ctx.confirm(Question::ClearArchive, agreed);
             }
         }
-        LibraryCommand::ClearArchiveConfirmed => ctx.workspace_mut().clear_archive(),
+        LibraryCommand::ClearArchiveConfirmed => {
+            ctx.workspace_mut().clear_archive();
+            ctx.effect(Effect::ForgetPrevious(DocumentKey::Workspace));
+        }
     }
 }
 

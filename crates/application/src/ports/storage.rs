@@ -76,6 +76,10 @@ pub trait Documents {
     /// Queued like a save, and forgets the backup too.
     fn delete(&self, key: DocumentKey);
 
+    /// Queued like a save: what the last changes erased from a document must not remain in its
+    /// backup.
+    fn forget_previous(&self, key: DocumentKey);
+
     /// The documents that exist, in order. Lets boards and notes be listed.
     fn keys(&self) -> Result<Vec<DocumentKey>, StorageError>;
 

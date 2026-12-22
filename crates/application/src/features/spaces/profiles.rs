@@ -6,7 +6,7 @@ use crate::core::Context;
 use crate::effect::{Effect, HistoryRequest, VaultRequest};
 use crate::features::library;
 use crate::ports::engine::{EngineRequest, StorageKind};
-use crate::ports::storage::HistoryDeletion;
+use crate::ports::storage::{DocumentKey, HistoryDeletion};
 use crate::ports::vocabulary::Text;
 use crate::state::{Question, State};
 use solstice_domain::ids::ProfileId;
@@ -84,6 +84,13 @@ fn delete(ctx: &mut Context<'_>, profile: ProfileId) -> Result<(), WorkspaceErro
         what: HistoryDeletion::Everything,
     }));
     ctx.effect(Effect::Vault(VaultRequest::DeleteProfile(profile)));
+    for document in [
+        DocumentKey::Workspace,
+        DocumentKey::Permissions,
+        DocumentKey::NeverSavePasswords,
+    ] {
+        ctx.effect(Effect::ForgetPrevious(document));
+    }
     ctx.engine(EngineRequest::ClearData {
         profile,
         origin: None,

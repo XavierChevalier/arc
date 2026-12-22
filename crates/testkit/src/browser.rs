@@ -19,11 +19,14 @@ mod words;
 pub use engine::{FakeEngine, FakePage};
 pub use words::TestWords;
 
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use solstice_application::effect::{Document, SystemRequest, WindowRequest};
 use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::internal_page::InternalPage;
 use solstice_application::ports::engine::EngineEvent;
+use solstice_application::ports::storage::DocumentKey;
 use solstice_application::ports::system::{SystemEvent, SystemPreferences};
 use solstice_application::state::{Environment, State, Window};
 use solstice_application::{Boot, Command, Core, Documents, Effect, Event};
@@ -246,12 +249,16 @@ impl Browser {
     /// What the outside world answers comes after all the effects of an event, as for real.
     fn perform(&mut self, effects: Vec<Effect>) {
         let mut answers = Vec::new();
+        let mut has_forgotten = false;
         for effect in effects {
             match &effect {
                 Effect::Save(document) => {
+                    assert!(!has_forgotten, "this save keeps a copy of what was erased");
                     self.save((**document).clone());
                     continue;
                 }
+                Effect::ForgetPrevious(_) => has_forgotten = true,
+                Effect::DeleteDocument(key) => self.delete(*key),
                 Effect::Engine(request) => self.engine.obey(request.clone()),
                 Effect::Window(window, request) => answers.extend(answer(*window, request)),
                 _ => {}
@@ -267,24 +274,40 @@ impl Browser {
     fn save(&mut self, document: Document) {
         let saved = &mut self.documents;
         match document {
-            Document::Workspace(workspace) => saved.workspace = Some(workspace),
-            Document::Settings(settings) => saved.settings = settings,
-            Document::Tweaks(tweaks) => saved.tweaks = tweaks,
-            Document::RoutingRules(rules) => saved.rules = rules,
-            Document::Permissions(grants) => saved.grants = grants,
-            Document::NeverSavePasswords(sites) => saved.never_save = sites,
-            Document::Downloads(downloads) => saved.downloads = downloads,
-            Document::Session(session) => saved.session = session,
+            Document::Workspace(workspace) => saved.workspace = Some(on_disk(&workspace)),
+            Document::Settings(settings) => saved.settings = on_disk(&settings),
+            Document::Tweaks(tweaks) => saved.tweaks = on_disk(&tweaks),
+            Document::RoutingRules(rules) => saved.rules = on_disk(&rules),
+            Document::Permissions(grants) => saved.grants = on_disk(&grants),
+            Document::NeverSavePasswords(sites) => saved.never_save = on_disk(&sites),
+            Document::Downloads(downloads) => saved.downloads = on_disk(&downloads),
+            Document::Session(session) => saved.session = on_disk(&session),
             Document::Board(board) => {
                 saved.boards.retain(|other| other.id != board.id);
-                saved.boards.push(board);
+                saved.boards.push(on_disk(&board));
             }
             Document::Note(note) => {
                 saved.notes.retain(|other| other.id != note.id);
-                saved.notes.push(note);
+                saved.notes.push(on_disk(&note));
             }
         }
     }
+
+    fn delete(&mut self, key: DocumentKey) {
+        let saved = &mut self.documents;
+        match key {
+            DocumentKey::Board(id) => saved.boards.retain(|board| board.id != id),
+            DocumentKey::Note(id) => saved.notes.retain(|note| note.id != id),
+            _ => {}
+        }
+    }
+}
+
+/// The value as the next launch reads it. One that cannot be read back is lost: whatever a test
+/// does, that must not happen.
+fn on_disk<T: Serialize + DeserializeOwned>(value: &T) -> T {
+    let written = serde_json::to_string(value).expect("a document can be written");
+    serde_json::from_str(&written).expect("a document that was written can be read")
 }
 
 fn close_welcome_page(state: &mut State) {

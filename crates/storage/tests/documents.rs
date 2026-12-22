@@ -105,6 +105,83 @@ fn the_backup_survives_saves_made_after_a_recovery() {
 }
 
 #[test]
+fn a_recovery_is_announced_once_and_lasts() {
+    let directory = tempfile::tempdir().unwrap();
+    save_twice(&directory);
+    fs::write(file(&directory), b"garbage").unwrap();
+    assert_eq!(load(&directory).unwrap(), Some(recovered(1)));
+    // The user changed nothing since: nothing was saved again.
+    assert_eq!(load(&directory).unwrap(), Some(intact(1)));
+}
+
+#[test]
+fn a_note_brought_back_from_its_backup_is_still_listed_at_the_next_launch() {
+    let directory = tempfile::tempdir().unwrap();
+    let note = DocumentKey::Note(NoteId(1));
+    {
+        let documents = open(&directory);
+        documents.save(note, "one");
+        documents.flush();
+        documents.save(note, "two");
+    }
+    fs::write(directory.path().join("note-1.json"), b"garbage").unwrap();
+    for _ in 0..3 {
+        let documents = open(&directory);
+        assert_eq!(documents.keys().unwrap(), [note]);
+        let found = documents.load::<String>(note).unwrap();
+        assert_eq!(found.unwrap().value, "one");
+    }
+}
+
+#[test]
+fn a_document_that_only_has_a_backup_is_listed() {
+    let directory = tempfile::tempdir().unwrap();
+    fs::write(
+        directory.path().join("note-1.json.backup"),
+        br#"{"version":0,"value":"one"}"#,
+    )
+    .unwrap();
+    let documents = open(&directory);
+    assert_eq!(documents.keys().unwrap(), [DocumentKey::Note(NoteId(1))]);
+}
+
+#[test]
+fn what_was_set_aside_is_never_replaced_by_what_is_set_aside_later() {
+    let directory = tempfile::tempdir().unwrap();
+    for (content, reason) in [
+        ("first damage", "damaged"),
+        ("second damage", "damaged"),
+        (r#"{"version":8,"value":"mine"}"#, "newer"),
+        (r#"{"version":9,"value":"mine"}"#, "newer"),
+    ] {
+        fs::write(file(&directory), content).unwrap();
+        assert!(load(&directory).is_err(), "{reason}");
+    }
+    let kept: Vec<String> = names(directory.path())
+        .iter()
+        .map(|name| fs::read_to_string(directory.path().join(name)).unwrap())
+        .collect();
+    assert_eq!(kept.len(), 4, "{kept:?}");
+}
+
+#[test]
+fn a_document_set_aside_is_known_until_it_is_removed() {
+    let directory = tempfile::tempdir().unwrap();
+    let board = directory.path().join("board-4.json");
+    fs::write(&board, b"garbage").unwrap();
+    let documents = open(&directory);
+    assert!(!documents.has_boards_aside().unwrap());
+    assert!(
+        documents
+            .load::<String>(DocumentKey::Board(BoardId(4)))
+            .is_err()
+    );
+    assert!(documents.has_boards_aside().unwrap());
+    fs::remove_file(directory.path().join("board-4.json.damaged")).unwrap();
+    assert!(!documents.has_boards_aside().unwrap());
+}
+
+#[test]
 fn a_document_without_usable_version_is_an_error_and_is_kept_aside() {
     let directory = tempfile::tempdir().unwrap();
     fs::write(file(&directory), b"garbage").unwrap();
@@ -181,4 +258,83 @@ fn a_save_that_fails_is_reported_once() {
     assert_eq!(failures.len(), 1);
     assert_eq!(failures[0].key, KEY);
     assert!(documents.flush().is_empty());
+}
+
+#[test]
+fn a_save_that_failed_is_made_again_once_it_is_possible() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    let obstacle = file(&directory);
+    fs::create_dir(&obstacle).unwrap();
+    documents.save(KEY, Preferences { size: 1 });
+    assert_eq!(documents.flush().len(), 1);
+    documents.retry();
+    assert!(documents.flush().is_empty(), "the user already knows");
+    fs::remove_dir(&obstacle).unwrap();
+    documents.retry();
+    documents.flush();
+    assert_eq!(load(&directory).unwrap(), Some(intact(1)));
+}
+
+#[test]
+fn quitting_tries_once_more_what_failed() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    let obstacle = file(&directory);
+    fs::create_dir(&obstacle).unwrap();
+    documents.save(KEY, Preferences { size: 1 });
+    documents.flush();
+    fs::remove_dir(&obstacle).unwrap();
+    assert!(documents.flush().is_empty());
+    assert_eq!(load(&directory).unwrap(), Some(intact(1)));
+}
+
+#[test]
+fn an_old_value_that_failed_never_replaces_a_newer_one() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    let obstacle = file(&directory);
+    fs::create_dir(&obstacle).unwrap();
+    documents.save(KEY, Preferences { size: 1 });
+    documents.flush();
+    fs::remove_dir(&obstacle).unwrap();
+    documents.save(KEY, Preferences { size: 2 });
+    documents.retry();
+    documents.flush();
+    assert_eq!(documents.load(KEY).unwrap(), Some(intact(2)));
+}
+
+#[test]
+fn a_new_failure_after_a_success_is_reported_again() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    let obstacle = file(&directory);
+    for size in 0..2 {
+        fs::create_dir(&obstacle).unwrap();
+        documents.save(KEY, Preferences { size });
+        assert_eq!(documents.flush().len(), 1);
+        fs::remove_dir(&obstacle).unwrap();
+        documents.save(KEY, Preferences { size });
+        assert!(documents.flush().is_empty());
+        fs::remove_file(&obstacle).unwrap();
+    }
+}
+
+#[test]
+fn what_was_erased_from_a_document_can_be_erased_from_its_backup_too() {
+    let directory = tempfile::tempdir().unwrap();
+    let documents = open(&directory);
+    documents.save(KEY, "a visit to secret.example");
+    documents.flush();
+    documents.save(KEY, "nothing");
+    documents.forget_previous(KEY);
+    documents.flush();
+    for name in names(directory.path()) {
+        let content = fs::read_to_string(directory.path().join(&name)).unwrap();
+        assert!(!content.contains("secret"), "{name}");
+    }
+    // The document is still protected from damage.
+    fs::write(file(&directory), b"garbage").unwrap();
+    let again = documents.load::<String>(KEY).unwrap().unwrap();
+    assert_eq!(again.value, "nothing");
 }

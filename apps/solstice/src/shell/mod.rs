@@ -309,6 +309,7 @@ impl Shell {
         for failure in self.documents.failures() {
             self.dispatch(host, Event::Storage(StorageEvent::NotSaved(failure)));
         }
+        self.documents.retry();
         if self.gallery.try_again(host.now()) {
             self.view_again();
         }

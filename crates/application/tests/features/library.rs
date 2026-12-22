@@ -18,7 +18,7 @@ use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, LibrarySection};
 use solstice_application::ports::engine::EngineRequest;
 use solstice_application::ports::storage::{
-    HistoryCursor, HistoryDeletion, HistoryPage, HistoryQuery,
+    DocumentKey, HistoryCursor, HistoryDeletion, HistoryPage, HistoryQuery,
 };
 use solstice_application::state::{Overlay, Question};
 use solstice_application::{AskId, Command, Effect};

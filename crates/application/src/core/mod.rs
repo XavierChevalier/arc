@@ -99,7 +99,11 @@ impl Core {
         let mut all = self.mirror.catch_up(&mut self.state, now);
         all.append(&mut effects);
         all.extend(persist::changes(&mut self.state));
-        all.sort_by_key(|effect| matches!(effect, Effect::Quit));
+        all.sort_by_key(|effect| match effect {
+            Effect::Quit => 2,
+            Effect::ForgetPrevious(_) => 1,
+            _ => 0,
+        });
         all
     }
 }

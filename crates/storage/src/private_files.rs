@@ -52,10 +52,18 @@ pub(crate) fn keep_copy(path: &Path, copy: &Path) -> Result<(), StorageError> {
         // Some file systems have no hard links.
         .or_else(|_| fs::copy(path, &temporary).map(|_| ()))
         .and_then(|()| fs::rename(&temporary, copy));
+    // A copy that was cut short would only waste space.
+    remove_if_present(&temporary)?;
     match linked {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(describe(copy, &error)),
         _ => Ok(()),
     }
+}
+
+/// Makes `copy` a file of its own with what `path` holds, unlike [`keep_copy`]: later damage to
+/// one spares the other.
+pub(crate) fn duplicate(path: &Path, copy: &Path) -> Result<(), StorageError> {
+    read(path)?.map_or(Ok(()), |bytes| write_atomically(copy, &bytes))
 }
 
 /// `None` when the file does not exist.
@@ -74,9 +82,14 @@ pub(crate) fn remove_if_present(path: &Path) -> Result<(), StorageError> {
     }
 }
 
-/// Renames a file we cannot use, so that it is neither lost nor in the way.
+/// Renames a file we cannot use, so that it is neither lost nor in the way. Neither is what was
+/// set aside before: it may be the only good copy.
 pub(crate) fn set_aside(path: &Path, reason: &str) {
-    let aside = with_suffix(path, reason);
+    let numbered = (2..).map(|number| with_suffix(path, &format!("{reason}-{number}")));
+    let mut names = std::iter::once(with_suffix(path, reason)).chain(numbered);
+    let Some(aside) = names.find(|name| fs::symlink_metadata(name).is_err()) else {
+        return;
+    };
     match fs::rename(path, &aside) {
         Ok(()) => tracing::warn!(kept = %aside.display(), "a file was set aside"),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
