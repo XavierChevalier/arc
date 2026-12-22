@@ -5,6 +5,7 @@ mod line;
 mod sun;
 
 use super::kit::Kit;
+use super::spaces::as_edited;
 use super::strip::Strip;
 use crate::Element;
 use crate::view::View;
@@ -49,8 +50,10 @@ pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Elem
     };
     let colors = kit.tokens.colors;
     let suns = seen.clone();
-    let suns =
-        suns.filter_map(|index| Some(sun::view(view, kit, strip, index, spaces.get(index)?, slot)));
+    let suns = suns.filter_map(|index| {
+        let space = as_edited(view, spaces.get(index)?);
+        Some(sun::view(view, kit, strip, index, &space, slot))
+    });
     let suns = row()
         .key("spaces")
         .role(Role::TabList)

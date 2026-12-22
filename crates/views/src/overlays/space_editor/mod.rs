@@ -136,18 +136,14 @@ impl Editor<'_> {
             .select_all_on_focus()
             .on_change(self.changing(|draft, name| draft.name = name))
             .on_submit(|_| SpaceCommand::SaveDraft.into());
-        row()
-            .shrink(0.0)
-            .gap(10.0)
-            .child(icon::view(self))
-            .child(
-                text_input(&self.tokens, words.space_name(), name)
-                    .key("name")
-                    .fill_space()
-                    .height(36.0)
-                    .align(Align::Center)
-                    .autofocus(),
-            )
+        row().shrink(0.0).gap(10.0).child(icon::view(self)).child(
+            text_input(&self.tokens, words.space_name(), name)
+                .key("name")
+                .fill_space()
+                .height(36.0)
+                .align(Align::Center)
+                .autofocus(),
+        )
     }
 
     /// Whose cookies and passwords the tabs of the space use.

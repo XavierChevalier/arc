@@ -24,7 +24,10 @@ impl<M: Clone + 'static> Ui<M> {
         };
         let items = items_of(&self.tree, list);
         let current = items.iter().position(|id| {
-            let mut around = self.focused_id().into_iter().flat_map(|id| self.tree.path_of(id));
+            let mut around = self
+                .focused_id()
+                .into_iter()
+                .flat_map(|id| self.tree.path_of(id));
             around.any(|node| node.id == *id)
         });
         if arrows.axis == ArrowAxis::Vertical

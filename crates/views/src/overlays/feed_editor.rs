@@ -27,15 +27,19 @@ pub(crate) fn view(view: &View<'_>, editor: &FeedEditor) -> Element {
     let follow = button(tokens, ButtonLook::Primary, words.feed_follow())
         .disabled(editor.checking || url.trim().is_empty())
         .on_click(FolderCommand::SaveFeed { url }.into());
-    dialog(tokens, title(view, editor), FolderCommand::CancelFeed.into())
-        .width(WIDTH)
-        .body(lettering::muted(tokens, words.feed_editor_note()))
-        .body(address(tokens, words, editor))
-        .body(progress(tokens, words, editor))
-        .action(cancel)
-        .action(follow)
-        .element()
-        .key("feed-editor")
+    dialog(
+        tokens,
+        title(view, editor),
+        FolderCommand::CancelFeed.into(),
+    )
+    .width(WIDTH)
+    .body(lettering::muted(tokens, words.feed_editor_note()))
+    .body(address(tokens, words, editor))
+    .body(progress(tokens, words, editor))
+    .action(cancel)
+    .action(follow)
+    .element()
+    .key("feed-editor")
 }
 
 fn title(view: &View<'_>, editor: &FeedEditor) -> Written {
@@ -84,9 +88,7 @@ fn progress(tokens: &Tokens, words: Words, editor: &FeedEditor) -> Element {
     });
     let found = (!editor.found.is_empty()).then(|| {
         let feeds = editor.found.iter();
-        let feeds = feeds.map(|(title, url)| {
-            choice(tokens, title, url).disabled(editor.checking)
-        });
+        let feeds = feeds.map(|(title, url)| choice(tokens, title, url).disabled(editor.checking));
         column()
             .key("found")
             .shrink(0.0)
@@ -117,7 +119,9 @@ fn choice(tokens: &Tokens, title: &str, url: &str) -> Element {
     } else {
         address.clone()
     };
-    let follow = FolderCommand::SaveFeed { url: url.to_owned() };
+    let follow = FolderCommand::SaveFeed {
+        url: url.to_owned(),
+    };
     row()
         .key(url.to_owned())
         .role(Role::Button)

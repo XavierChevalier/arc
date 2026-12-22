@@ -1,8 +1,8 @@
 //! The wrapping rows of pebbles at the top of the sidebar.
 
 use super::metrics::{GAP, INSERTION_LINE, PEBBLE};
-use std::ops::RangeInclusive;
 use crate::geometry::{Point, Rect};
+use std::ops::RangeInclusive;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FavoritesGrid {

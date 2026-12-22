@@ -20,11 +20,7 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
     let lines = known.iter().enumerate();
     let lines = lines.map(|(rank, color)| line(editor, rank, *color, several));
     let add = companion(known).map(|color| {
-        let add = button(
-            &editor.tokens,
-            ButtonLook::Quiet,
-            words.space_add_color(),
-        );
+        let add = button(&editor.tokens, ButtonLook::Quiet, words.space_add_color());
         with_icon(&editor.tokens, add, "plus")
             .key("add")
             .align_self(Align::Start)

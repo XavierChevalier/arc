@@ -37,10 +37,7 @@ pub(super) fn view(ground: Ground, strip: Strip, color: Color, light: Color) -> 
         let sun = ground.start + (position - ground.first as f32 + 0.5) * ground.slot;
         for part in ground.parts() {
             let shifted = rect.x + part.start..rect.x + part.end;
-            let ends = [
-                part.start <= ground.span.start,
-                part.end >= ground.span.end,
-            ];
+            let ends = [part.start <= ground.span.start, part.end >= ground.span.end];
             rest(shifted.clone(), ends, y, color, scene);
             shine(shifted, rect.x + sun, y, light, scene);
         }

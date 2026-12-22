@@ -3,4 +3,5 @@
 pub(crate) mod furnished;
 mod navigation;
 mod rows;
-mod scenes;
+pub(crate) mod scenes;
+pub(crate) mod studio;

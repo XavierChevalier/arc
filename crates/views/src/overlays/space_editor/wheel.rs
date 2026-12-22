@@ -161,7 +161,10 @@ fn seeds(editor: &Editor<'_>) -> Element {
     // As light as the sky itself, so that what is seen is what is picked.
     let lightness = known.iter().map(|color| color.lightness()).sum::<f32>();
     let lightness = (lightness / known.len().max(1) as f32).clamp(0.45, 0.85);
-    let ribbon: Vec<_> = known.iter().map(|color| WheelPosition::of(*color)).collect();
+    let ribbon: Vec<_> = known
+        .iter()
+        .map(|color| WheelPosition::of(*color))
+        .collect();
     custom(move |rect, scene| {
         let [x, y] = rect.center();
         for seed in 0..SEEDS {

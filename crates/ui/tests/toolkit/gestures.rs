@@ -96,7 +96,10 @@ fn a_row_that_goes_away_leaves_the_keyboard_to_its_neighbour() {
     screen.press_key(Key::Delete);
     assert!(screen.is_focused(button("2")));
     screen.press_key(Key::Delete);
-    assert!(screen.is_focused(button("0")), "the last one leaves it to the one before");
+    assert!(
+        screen.is_focused(button("0")),
+        "the last one leaves it to the one before"
+    );
 }
 
 #[test]

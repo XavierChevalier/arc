@@ -1,13 +1,32 @@
 //! Emoji offered as icons, and the ones people type.
 
-/// Things one does, from work to rest.
+/// Things one does, from work to rest. All of them are pictures by nature: older symbols, like the
+/// pencil or the plane, may be drawn as letters by the fonts of the system.
 pub(super) const SUGGESTED: [&str; 24] = [
-    "\u{1f3e0}", "\u{1f4bc}", "\u{1f4da}", "\u{270f}\u{fe0f}", "\u{1f4bb}", "\u{1f52c}",
-    "\u{1f3a8}", "\u{1f3b5}", //
-    "\u{1f3ac}", "\u{1f3ae}", "\u{1f4f7}", "\u{1f6d2}", "\u{1f373}", "\u{2615}", "\u{1f331}",
+    "\u{1f3e0}",
+    "\u{1f4bc}",
+    "\u{1f4da}",
+    "\u{1f4dd}",
+    "\u{1f4bb}",
+    "\u{1f52c}",
+    "\u{1f3a8}",
+    "\u{1f3b5}", //
+    "\u{1f3ac}",
+    "\u{1f3ae}",
+    "\u{1f4f7}",
+    "\u{1f6d2}",
+    "\u{1f373}",
+    "\u{1f375}",
+    "\u{1f331}",
     "\u{1f43e}", //
-    "\u{1f6b2}", "\u{26bd}", "\u{1f3d4}\u{fe0f}", "\u{1f30a}", "\u{2708}\u{fe0f}", "\u{1f4b6}",
-    "\u{1f389}", "\u{1f319}",
+    "\u{1f6b2}",
+    "\u{1f3c0}",
+    "\u{1f9ed}",
+    "\u{1f30a}",
+    "\u{1f680}",
+    "\u{1f4b6}",
+    "\u{1f389}",
+    "\u{1f319}",
 ];
 
 /// The last emoji of a text, whole: a family, a flag or a waving hand is several characters.
@@ -80,7 +99,10 @@ mod tests {
     fn the_last_one_wins() {
         let flags = "\u{1f1eb}\u{1f1f7}\u{1f1e7}\u{1f1ea}";
         assert_eq!(last_emoji(flags).as_deref(), Some("\u{1f1e7}\u{1f1ea}"));
-        assert_eq!(last_emoji("\u{1f331}\u{1f319}").as_deref(), Some("\u{1f319}"));
+        assert_eq!(
+            last_emoji("\u{1f331}\u{1f319}").as_deref(),
+            Some("\u{1f319}")
+        );
     }
 
     #[test]

@@ -1,10 +1,10 @@
 //! The menus at the top of the screen on macOS.
 
+use crate::sidebar::furnished::Home;
 use solstice_application::features::actions;
 use solstice_application::ports::system::{Menu, MenuEntry, MenuRole};
-use solstice_domain::ids::{ProfileId, SpaceId};
-use solstice_domain::settings::LanguageChoice;
-use solstice_domain::shortcuts::{Shortcut, catalogue, ids};
+use solstice_domain::settings::LanguagePreference;
+use solstice_domain::shortcuts::{Keymap, Shortcut, catalogue, ids};
 use solstice_testkit::browser::Browser;
 use solstice_views::menu_bar;
 use std::collections::BTreeSet;
@@ -77,7 +77,7 @@ fn entries_show_the_shortcuts_chosen_by_the_user() {
     let platform = browser.state().environment.platform;
     let mine = Shortcut::parse_all("Ctrl+Alt+J", platform).unwrap()[0];
     browser.arrange(|state| {
-        state.keymap = solstice_domain::shortcuts::Keymap::new(
+        state.keymap = Keymap::new(
             platform,
             &[(ids::NEW_TAB.to_owned(), "Ctrl+Alt+J".to_owned())].into(),
         );
@@ -112,23 +112,16 @@ fn without_a_window_one_can_still_open_one_or_quit() {
 
 #[test]
 fn the_spaces_are_listed_by_name_with_a_tick_on_the_open_one() {
-    let mut browser = Browser::new();
-    browser.arrange(|state| {
-        let profile = state.workspace.profiles()[0].id;
-        add_space(state, SpaceId(900), "Garden", profile);
-    });
+    let mut home = Home::new();
+    home.add_space("Garden", "leaf", "after-rain");
+    let browser = home.browser();
     let first = entry(&browser, ids::GO_TO_SPACE[0]);
     let second = entry(&browser, ids::GO_TO_SPACE[1]);
     assert_eq!(first.checked, Some(true));
-    assert_eq!((second.label.as_str(), second.checked), ("Garden", Some(false)));
-}
-
-fn add_space(state: &mut solstice_application::State, id: SpaceId, name: &str, profile: ProfileId) {
-    let index = state.workspace.spaces().len();
-    state
-        .workspace
-        .create_space(id, name.to_owned(), profile, index)
-        .unwrap();
+    assert_eq!(
+        (second.label.as_str(), second.checked),
+        ("Garden", Some(false))
+    );
 }
 
 #[test]
@@ -160,7 +153,7 @@ fn the_application_comes_first_and_the_system_knows_its_menus() {
 #[test]
 fn menus_speak_the_language_of_the_interface() {
     let mut browser = Browser::new();
-    browser.arrange(|state| state.settings.language = LanguageChoice::French);
+    browser.arrange(|state| state.settings.language = LanguagePreference::French);
     let titles: Vec<_> = menu_bar(browser.state())
         .into_iter()
         .map(|menu| menu.title)
