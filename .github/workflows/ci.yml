@@ -74,7 +74,8 @@ jobs:
       # The checks of the engine and of the whole browser need a bundle and only run on Linux: this
       # is the one that starts Chromium on macOS.
       - name: The application starts
-        if: runner.os == 'macOS'
+        # Even without a disk image: machines with macOS are rare, and one run has to tell everything.
+        if: runner.os == 'macOS' && !cancelled()
         run: packaging/macos/try.sh dist/macos/Solstice.app tests-output/start
       # Those of failed comparisons, and of the first window on macOS, which nobody else looks at.
       - name: Keep pictures
