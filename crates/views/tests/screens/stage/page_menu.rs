@@ -100,7 +100,7 @@ fn an_empty_place_offers_what_concerns_the_page() {
         ("Print", page(PageCommand::Print)),
         ("Save as PDF", page(PageCommand::SavePdf)),
         ("View source", page(PageCommand::ViewSource)),
-        ("Inspect", page(PageCommand::ToggleDevTools)),
+        ("Inspect", page(PageCommand::Inspect(place.position))),
     ];
     for (item, command) in expected {
         assert_eq!(choose(&place, item), command, "{item}");

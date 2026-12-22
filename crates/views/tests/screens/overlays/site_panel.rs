@@ -186,6 +186,7 @@ fn an_answer_can_be_changed() {
     screen.settle();
     screen.click(role(Role::ListBoxOption).named("Refuse"));
     let refuse = SiteCommand::SetPermission {
+        profile: profile(screen.state()),
         origin: ORIGIN.into(),
         permission: PermissionKind::Camera,
         decision: Some(PermissionDecision::Deny),
@@ -211,11 +212,28 @@ fn a_site_whose_answer_is_forgotten_will_ask_again() {
 fn every_answer_can_be_forgotten_at_once() {
     let mut screen = opened(answered());
     screen.click(button("Forget these answers"));
-    let forget = SiteCommand::ResetPermissions(ORIGIN.into());
+    let forget = SiteCommand::ResetPermissions {
+        profile: profile(screen.state()),
+        origin: ORIGIN.into(),
+    };
     assert_eq!(screen.messages(), [Command::from(forget)]);
     screen.settle();
     assert!(!screen.exists(answer_to("Notifications")));
     assert!(!screen.exists(button("Forget these answers")));
+}
+
+#[test]
+fn it_leads_to_the_answers_given_to_every_site() {
+    for browser in [answered(), reading().0] {
+        let mut screen = opened(browser);
+        screen.click(button("Answers to every site").within(panel()));
+        assert_eq!(
+            screen.messages(),
+            [Command::from(SiteCommand::ReviewAnswers)]
+        );
+        screen.settle();
+        assert!(!screen.exists(panel()));
+    }
 }
 
 #[test]

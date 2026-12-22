@@ -14,6 +14,7 @@ mod links;
 mod order;
 mod parts;
 mod passwords;
+mod permissions;
 mod privacy;
 mod profiles;
 mod rule_form;

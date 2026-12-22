@@ -7,6 +7,7 @@ mod files;
 mod forgetting;
 mod hosting;
 mod input;
+mod inspecting;
 mod keyboards;
 mod lifetime;
 mod links;
@@ -56,6 +57,7 @@ pub(crate) fn all() -> Vec<Check> {
         questions::checks(),
         files::checks(),
         windows::checks(),
+        inspecting::checks(),
         links::checks(),
         documents::checks(),
         downloads::checks(),

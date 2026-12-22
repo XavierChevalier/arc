@@ -12,7 +12,8 @@ pub(crate) fn dismiss(ctx: &mut Context<'_>) {
     if window.page_menu.take().is_some() || window.overlay.take().is_some() {
         return;
     }
-    if preview::close(ctx) || close_find_bar(ctx) {
+    // The bar of a preview is in the preview; that of the tab below waits for its turn.
+    if close_find_bar(ctx) || preview::close(ctx) {
         return;
     }
     let Some(window) = ctx.window_mut() else {
@@ -39,6 +40,6 @@ pub(crate) fn dismiss(ctx: &mut Context<'_>) {
 }
 
 fn close_find_bar(ctx: &mut Context<'_>) -> bool {
-    let tab = ctx.window().and_then(|window| ctx.state.active_tab(window));
+    let tab = ctx.window().and_then(|window| ctx.state.seen_tab(window));
     tab.is_some_and(|tab| find::close(ctx, tab))
 }

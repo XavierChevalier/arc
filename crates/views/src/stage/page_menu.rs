@@ -98,13 +98,10 @@ impl<'a> Builder<'a> {
             self.group(self.navigation());
             self.group(self.page());
         }
-        let inspect = self.item(
-            self.view.words.page_menu_inspect(),
-            PageCommand::ToggleDevTools,
-        );
-        self.group(vec![
-            self.with_keys(inspect.icon("cursor"), ids::DEVELOPER_TOOLS),
-        ]);
+        // The keys of the developer tools are not told here: they also close them.
+        let inspect = PageCommand::Inspect(target.position);
+        let inspect = self.item(self.view.words.page_menu_inspect(), inspect);
+        self.group(vec![inspect.icon("cursor")]);
         self.items
     }
 

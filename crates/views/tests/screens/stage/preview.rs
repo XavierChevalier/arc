@@ -3,6 +3,7 @@
 use super::situations::{STORY, ask, on_window, preview, reading, split, two_panes};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
+use solstice_application::features::find::FindCommand;
 use solstice_application::features::preview::PreviewCommand;
 use solstice_application::features::prompts::PageQuestion;
 use solstice_application::ports::engine::RequestId;
@@ -65,6 +66,18 @@ fn its_buttons_close_keep_and_split() {
         PreviewCommand::Close,
     ];
     assert_eq!(screen.messages(), expected.map(Command::from));
+}
+
+#[test]
+fn the_words_looked_for_in_it_are_typed_in_it() {
+    let (mut screen, ..) = previewing();
+    screen.set(|browser| browser.send(FindCommand::Open));
+    screen.settle();
+    let preview = role(Role::Dialog).containing("Preview");
+    assert!(screen.exists(role(Role::Search).within(preview)));
+    screen.type_text("n");
+    let typed = Command::from(FindCommand::SetQuery("n".into()));
+    assert_eq!(screen.messages(), [typed]);
 }
 
 #[test]

@@ -40,6 +40,7 @@ pub(crate) fn target(request: &EngineRequest) -> Option<TabId> {
         | R::Download { tab, .. }
         | R::ViewSource { tab }
         | R::ToggleDevTools { tab }
+        | R::Inspect { tab, .. }
         | R::Capture { tab, .. }
         | R::TogglePlayback { tab }
         | R::ExitFullscreen { tab }
@@ -161,6 +162,7 @@ impl Page {
             }
             EngineRequest::ViewSource { .. } => self.view_source(),
             EngineRequest::ToggleDevTools { .. } => self.toggle_dev_tools(),
+            EngineRequest::Inspect { position, .. } => self.show_in_tools(position),
             EngineRequest::ExitFullscreen { .. } => host.exit_fullscreen(1),
             EngineRequest::Edit { command, .. } => {
                 if let Some(frame) = self.browser().and_then(|browser| browser.focused_frame()) {
@@ -203,7 +205,7 @@ impl Page {
         }
     }
 
-    fn open_for_user(&self, url: String, disposition: Disposition) {
+    pub(crate) fn open_for_user(&self, url: String, disposition: Disposition) {
         let user_gesture = true;
         self.report(move |opener| EngineEvent::OpenRequested {
             opener,

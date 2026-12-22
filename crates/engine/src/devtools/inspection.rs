@@ -4,14 +4,15 @@
 //! web files, however: we show it like any page, and carry its messages to the inspected page over
 //! a session apart from ours, so that neither disturbs the other.
 
-use super::protocol::{Command, evaluate};
+mod line;
+
+use super::pointing::Wanted;
+use super::protocol::Command;
 use super::worlds::{Document, Session};
 use crate::locks::lock;
 use crate::page::Page;
-use serde::Deserialize;
-use serde_json::{Value, json};
-use std::borrow::Cow;
-use std::collections::HashSet;
+use line::Line;
+use serde_json::json;
 use std::sync::{Arc, Weak};
 
 pub(crate) const FRONT_END: &str = "devtools://devtools/bundled/devtools_app.html";
@@ -20,9 +21,12 @@ pub(crate) const FRONT_END_ORIGIN: &str = "devtools://devtools";
 const READY: &str = "ready";
 
 /// What the inspected page knows about its developer tools.
+#[derive(Default)]
 pub(super) struct Inspection {
     tools: Weak<Page>,
     line: Line,
+    /// What they have yet to show. They may not be there yet.
+    pub(super) wanted: Option<Wanted>,
 }
 
 /// What the page of the developer tools knows.
@@ -32,116 +36,18 @@ pub(super) struct Tools {
     front_end: Option<Document>,
 }
 
-/// The sessions that belong to the developer tools.
-#[derive(Debug, Default)]
-struct Line {
-    /// Their session with the page itself. The front end does not know that it has a name.
-    main: Option<String>,
-    /// Those they opened with its frames and workers.
-    others: HashSet<String>,
-    /// Messages sent before the session was open.
-    early: Vec<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Envelope<'a> {
-    #[serde(borrow)]
-    session_id: Option<Cow<'a, str>>,
-    #[serde(borrow)]
-    method: Option<Cow<'a, str>>,
-}
-
-#[derive(Deserialize)]
-struct Target {
-    params: Attached,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Attached {
-    session_id: String,
-}
-
-impl Line {
-    /// A message of the front end, addressed to its session. It cannot speak for another one.
-    fn outgoing(&mut self, message: String) -> Option<Vec<u8>> {
-        let Some(main) = &self.main else {
-            self.early.push(message);
-            return None;
-        };
-        let Ok(Value::Object(mut fields)) = serde_json::from_str(&message) else {
-            return None;
-        };
-        match fields.get("sessionId") {
-            None => {
-                fields.insert("sessionId".to_owned(), json!(main));
-            }
-            Some(Value::String(session)) if self.others.contains(session) => {}
-            Some(_) => return None,
-        }
-        Some(Value::Object(fields).to_string().into_bytes())
-    }
-
-    /// A message from Chromium as the front end expects it, if it is for the front end.
-    fn incoming(&mut self, message: &[u8]) -> Option<String> {
-        let main = self.main.as_deref()?;
-        let envelope: Envelope<'_> = serde_json::from_slice(message).ok()?;
-        let session = envelope.session_id?;
-        if session != main && !self.others.contains(&*session) {
-            return None;
-        }
-        let about = |message| serde_json::from_slice::<Target>(message).ok();
-        match envelope.method.as_deref() {
-            Some("Target.attachedToTarget") => {
-                self.others
-                    .extend(about(message).map(|target| target.params.session_id));
-            }
-            Some("Target.detachedFromTarget") => {
-                if let Some(target) = about(message) {
-                    self.others.remove(&target.params.session_id);
-                }
-            }
-            _ => {}
-        }
-        if session == main {
-            anonymous(message, &session)
-        } else {
-            text(message)
-        }
-    }
-}
-
-fn text(message: &[u8]) -> Option<String> {
-    std::str::from_utf8(message).ok().map(str::to_owned)
-}
-
-/// The message without the name of its session, which Chromium writes last.
-fn anonymous(message: &[u8], session: &str) -> Option<String> {
-    let text = std::str::from_utf8(message).ok()?;
-    let ending = format!(",\"sessionId\":\"{session}\"}}");
-    if let Some(start) = text.trim_end().strip_suffix(&ending) {
-        return Some(format!("{start}}}"));
-    }
-    let mut fields: serde_json::Map<String, Value> = serde_json::from_str(text).ok()?;
-    fields.remove("sessionId");
-    Some(Value::Object(fields).to_string())
-}
-
 impl Page {
     /// Makes this page the developer tools of `subject`.
     pub(crate) fn inspect(self: &Arc<Self>, subject: &Arc<Self>) {
         lock(&self.tools.state).tools.subject = Arc::downgrade(subject);
-        let inspection = Inspection {
-            tools: Arc::downgrade(self),
-            line: Line::default(),
-        };
-        lock(&subject.tools.state).inspection = Some(inspection);
+        let mut state = lock(&subject.tools.state);
+        state.inspection.tools = Arc::downgrade(self);
+        state.inspection.line = Line::default();
     }
 
     /// The developer tools of this page, if they are open.
     pub(crate) fn inspector(&self) -> Option<Arc<Self>> {
-        lock(&self.tools.state).inspection.as_ref()?.tools.upgrade()
+        lock(&self.tools.state).inspection.tools.upgrade()
     }
 
     pub(crate) fn subject(&self) -> Option<Arc<Self>> {
@@ -152,7 +58,7 @@ impl Page {
     pub(crate) fn stop_inspecting(self: &Arc<Self>) {
         if let Some(subject) = self.subject() {
             subject.hang_up();
-            lock(&subject.tools.state).inspection = None;
+            lock(&subject.tools.state).inspection = Inspection::default();
         }
     }
 
@@ -194,10 +100,10 @@ impl Page {
 
     fn connected(&self, session: String) {
         let early = {
-            let mut state = lock(&self.tools.state);
-            let Some(inspection) = state.inspection.as_mut() else {
+            let inspection = &mut lock(&self.tools.state).inspection;
+            if inspection.tools.strong_count() == 0 {
                 return;
-            };
+            }
             inspection.line.main = Some(session);
             std::mem::take(&mut inspection.line.early)
         };
@@ -207,15 +113,8 @@ impl Page {
     }
 
     fn hang_up(self: &Arc<Self>) {
-        let main = {
-            let mut state = lock(&self.tools.state);
-            let line = state
-                .inspection
-                .as_mut()
-                .map(|inspection| &mut inspection.line);
-            line.and_then(|line| std::mem::take(line).main)
-        };
-        if let Some(session) = main {
+        let line = std::mem::take(&mut lock(&self.tools.state).inspection.line);
+        if let Some(session) = line.main {
             let detach = json!({ "sessionId": session });
             self.tell(
                 &Session::Page,
@@ -225,106 +124,50 @@ impl Page {
     }
 
     fn pass_on(&self, message: String) {
-        let message = {
-            let mut state = lock(&self.tools.state);
-            state
-                .inspection
-                .as_mut()
-                .and_then(|inspection| inspection.line.outgoing(message))
-        };
+        let message = lock(&self.tools.state).inspection.line.outgoing(message);
         if let Some(message) = message {
             self.transmit(&message);
+            self.show_wanted();
+        }
+    }
+
+    /// Has the developer tools show the element that was pointed at, if they are ready to.
+    pub(super) fn show_wanted(&self) {
+        let (tools, message) = {
+            let inspection = &mut lock(&self.tools.state).inspection;
+            let wanted = inspection.wanted.as_ref();
+            let Some(message) = wanted.and_then(|element| inspection.line.show(element)) else {
+                return;
+            };
+            inspection.wanted = None;
+            (inspection.tools.upgrade(), message)
+        };
+        if let Some(tools) = tools {
+            tools.tell_front_end(&message);
+        }
+    }
+
+    /// Hands a message of the protocol over to the front end this page shows.
+    fn tell_front_end(self: &Arc<Self>, message: &str) {
+        let front_end = lock(&self.tools.state).tools.front_end.clone();
+        if let Some(front_end) = front_end {
+            let call = format!("InspectorFrontendAPI.dispatchMessage({})", json!(message));
+            self.run(&front_end, &call);
         }
     }
 
     /// Hands a message over to the developer tools. Tells whether it was for them.
     pub(super) fn heard_for_tools(&self, message: &[u8]) -> bool {
         let (tools, message) = {
-            let mut state = lock(&self.tools.state);
-            let Some(inspection) = state.inspection.as_mut() else {
-                return false;
-            };
+            let inspection = &mut lock(&self.tools.state).inspection;
             let Some(message) = inspection.line.incoming(message) else {
                 return false;
             };
             (inspection.tools.upgrade(), message)
         };
         if let Some(tools) = tools {
-            let front_end = lock(&tools.tools.state).tools.front_end.clone();
-            if let Some(front_end) = front_end {
-                let call = format!("InspectorFrontendAPI.dispatchMessage({})", json!(message));
-                tools.tell(
-                    &Session::Page,
-                    &evaluate(&front_end.unique_id, &call, false),
-                );
-            }
+            tools.tell_front_end(&message);
         }
         true
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn line() -> Line {
-        Line {
-            main: Some("M".into()),
-            ..Line::default()
-        }
-    }
-
-    fn sent(line: &mut Line, message: &str) -> Option<Value> {
-        let message = line.outgoing(message.to_owned())?;
-        Some(serde_json::from_slice(&message).unwrap())
-    }
-
-    #[test]
-    fn the_front_end_speaks_over_its_own_session() {
-        let message = sent(&mut line(), r#"{"id":1,"method":"DOM.enable"}"#).unwrap();
-        assert_eq!(
-            message,
-            json!({ "id": 1, "method": "DOM.enable", "sessionId": "M" })
-        );
-    }
-
-    #[test]
-    fn the_front_end_cannot_use_a_session_it_did_not_open() {
-        let mut line = line();
-        let foreign = r#"{"id":1,"method":"DOM.enable","sessionId":"F"}"#;
-        assert_eq!(sent(&mut line, foreign), None);
-        let opened =
-            br#"{"method":"Target.attachedToTarget","params":{"sessionId":"F"},"sessionId":"M"}"#;
-        assert!(line.incoming(opened).is_some());
-        assert!(sent(&mut line, foreign).is_some());
-        let closed =
-            br#"{"method":"Target.detachedFromTarget","params":{"sessionId":"F"},"sessionId":"M"}"#;
-        assert!(line.incoming(closed).is_some());
-        assert_eq!(sent(&mut line, foreign), None);
-        assert_eq!(sent(&mut line, "nonsense"), None);
-    }
-
-    #[test]
-    fn the_front_end_only_hears_its_own_sessions() {
-        let mut line = line();
-        assert_eq!(line.incoming(br#"{"id":1,"result":{}}"#), None);
-        assert_eq!(
-            line.incoming(br#"{"id":1,"result":{},"sessionId":"ours"}"#),
-            None
-        );
-        let answer = br#"{"id":1,"result":{"a":"b"},"sessionId":"M"}"#;
-        assert_eq!(
-            line.incoming(answer).unwrap(),
-            r#"{"id":1,"result":{"a":"b"}}"#
-        );
-        let elsewhere = br#"{"sessionId":"M","id":2,"result":{}}"#;
-        assert_eq!(line.incoming(elsewhere).unwrap(), r#"{"id":2,"result":{}}"#);
-    }
-
-    #[test]
-    fn messages_wait_until_the_session_is_open() {
-        let mut line = Line::default();
-        assert_eq!(sent(&mut line, r#"{"id":1}"#), None);
-        assert_eq!(line.early, [r#"{"id":1}"#]);
     }
 }

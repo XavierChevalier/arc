@@ -1,7 +1,7 @@
 //! What sites may learn, and what to forget about the past.
 
-use super::clearing;
 use super::parts::{Group, Words, change, line, page, switch_row};
+use super::{clearing, permissions};
 use crate::Element;
 use crate::library::parts::{SiteIcon, body, detail};
 use crate::view::View;
@@ -20,6 +20,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
             let group = exceptions(view).element(view).key("exceptions");
             group.presence(Presence::fade().collapse(), motion::ROWS)
         }),
+        Some(permissions::group(view).key("permissions")),
         Some(clearing::group(view).element(view).key("clearing")),
     ];
     page(

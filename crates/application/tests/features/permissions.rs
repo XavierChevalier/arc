@@ -5,6 +5,8 @@
     reason = "a test that goes wrong should stop at once"
 )]
 
+mod everywhere;
+
 use crate::prompts::engine_requests;
 use proptest::prelude::*;
 use solstice_application::effect::SystemRequest;
@@ -16,7 +18,7 @@ use solstice_application::ports::engine::{EngineEvent, EngineRequest, RequestId}
 use solstice_application::ports::storage::DocumentKey;
 use solstice_application::state::Overlay;
 use solstice_application::{Command, Documents, Effect};
-use solstice_domain::ids::TabId;
+use solstice_domain::ids::{ProfileId, TabId};
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
 use solstice_domain::settings::Settings;
 use solstice_domain::time::{DAY, HOUR};
@@ -54,12 +56,20 @@ fn answers(browser: &mut Browser) -> Vec<bool> {
         .collect()
 }
 
-fn set(permission: PermissionKind, decision: Option<PermissionDecision>) -> SiteCommand {
-    SiteCommand::SetPermission {
+/// The profile of what is on screen.
+fn profile(browser: &Browser) -> ProfileId {
+    browser.state().active_profile(browser.window()).unwrap()
+}
+
+/// Decides for the site on screen, in its profile.
+fn set(browser: &mut Browser, permission: PermissionKind, decision: Option<PermissionDecision>) {
+    let profile = profile(browser);
+    browser.send(SiteCommand::SetPermission {
+        profile,
         origin: ORIGIN.into(),
         permission,
         decision,
-    }
+    });
 }
 
 #[test]
@@ -90,13 +100,21 @@ fn a_page_that_asks_for_notifications_as_soon_as_it_opens_is_refused_without_a_w
 #[test]
 fn the_panel_decides_for_the_next_questions() {
     let (mut browser, tab) = on_page(PAGE);
-    browser.send(set(PermissionKind::Camera, Some(PermissionDecision::Allow)));
+    set(
+        &mut browser,
+        PermissionKind::Camera,
+        Some(PermissionDecision::Allow),
+    );
     ask(&mut browser, tab, PermissionKind::Camera, false);
     assert_eq!(answers(&mut browser), [true]);
-    browser.send(set(PermissionKind::Camera, Some(PermissionDecision::Deny)));
+    set(
+        &mut browser,
+        PermissionKind::Camera,
+        Some(PermissionDecision::Deny),
+    );
     ask(&mut browser, tab, PermissionKind::Camera, false);
     assert_eq!(answers(&mut browser), [false]);
-    browser.send(set(PermissionKind::Camera, None));
+    set(&mut browser, PermissionKind::Camera, None);
     ask(&mut browser, tab, PermissionKind::Camera, false);
     assert!(browser.state().prompt_for(tab).is_some());
 }
@@ -105,7 +123,11 @@ fn the_panel_decides_for_the_next_questions() {
 fn deciding_in_the_panel_also_answers_the_question_on_screen() {
     let (mut browser, tab) = on_page(PAGE);
     ask(&mut browser, tab, PermissionKind::Camera, false);
-    browser.send(set(PermissionKind::Camera, Some(PermissionDecision::Deny)));
+    set(
+        &mut browser,
+        PermissionKind::Camera,
+        Some(PermissionDecision::Deny),
+    );
     assert_eq!(answers(&mut browser), [false]);
     assert!(browser.state().prompts.is_empty());
 }
@@ -113,13 +135,20 @@ fn deciding_in_the_panel_also_answers_the_question_on_screen() {
 #[test]
 fn a_site_can_be_forgotten() {
     let (mut browser, _) = on_page(PAGE);
-    browser.send(set(PermissionKind::Camera, Some(PermissionDecision::Allow)));
-    browser.send(set(
+    set(
+        &mut browser,
+        PermissionKind::Camera,
+        Some(PermissionDecision::Allow),
+    );
+    set(
+        &mut browser,
         PermissionKind::Geolocation,
         Some(PermissionDecision::Deny),
-    ));
+    );
     assert_eq!(Vec::from(browser.documents().grants.clone()).len(), 2);
-    browser.send(SiteCommand::ResetPermissions(ORIGIN.into()));
+    let profile = profile(&browser);
+    let origin = ORIGIN.into();
+    browser.send(SiteCommand::ResetPermissions { profile, origin });
     assert!(Vec::from(browser.documents().grants.clone()).is_empty());
 }
 
@@ -137,10 +166,11 @@ fn what_is_decided_in_a_private_window_is_never_written_down() {
     assert_eq!(answers(&mut browser), [true], "remembered in the window");
     browser.send(WindowCommand::Close);
     let tab = browser.open(PAGE);
-    browser.send(set(
+    set(
+        &mut browser,
         PermissionKind::Geolocation,
         Some(PermissionDecision::Deny),
-    ));
+    );
     let written = Vec::from(browser.documents().grants.clone());
     assert_eq!(written.len(), 1, "{written:?}");
     assert_eq!(written[0].permission, PermissionKind::Geolocation);
@@ -215,9 +245,9 @@ fn protection_lifted_in_a_private_window_is_written_nowhere_and_ends_with_it() {
 fn an_answer_that_is_taken_back_also_leaves_the_previous_copy() {
     let (mut browser, _) = on_page(PAGE);
     let camera = PermissionKind::Camera;
-    browser.send(set(camera, Some(PermissionDecision::Allow)));
+    set(&mut browser, camera, Some(PermissionDecision::Allow));
     browser.take_effects();
-    browser.send(set(camera, None));
+    set(&mut browser, camera, None);
     assert_eq!(
         browser.take_effects().last(),
         Some(&Effect::ForgetPrevious(DocumentKey::Permissions))

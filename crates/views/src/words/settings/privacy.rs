@@ -42,6 +42,16 @@ words! {
     settings_exception_site => "Name of the site" | "Nom du site";
     settings_block_again(site: &str) => "Block trackers on {site} again" | "Bloquer à nouveau les pisteurs sur {site}";
 
+    settings_permissions => "Permissions of sites" | "Autorisations des sites";
+    settings_permissions_hint =>
+        "What you answered when a site asked for something. A site shown inside another one is listed under its own name."
+        | "Ce que vous avez répondu aux demandes des sites. Un site affiché dans un autre figure sous son propre nom.";
+    settings_no_permission =>
+        "No site has been given an answer to remember."
+        | "Vous n’avez donné à aucun site une réponse à retenir.";
+    settings_permission_of(site: &str, permission: &str) => "{site}: {permission}" | "{site}\u{a0}: {permission}";
+    settings_forget_answers(site: &str) => "Forget the answers given to {site}" | "Oublier les réponses données à {site}";
+
     settings_clear => "Clear browsing data" | "Effacer les données de navigation";
     settings_clear_of(profile: &str) => "Of the profile {profile}." | "Celles du profil {profile}.";
     settings_clear_private =>

@@ -44,7 +44,7 @@ pub(super) struct State {
     installed: HashMap<(Session, Slot), Installed>,
     /// Sessions whose console holds on to objects of the page for us.
     noisy: HashSet<Session>,
-    pub(super) inspection: Option<Inspection>,
+    pub(super) inspection: Inspection,
     pub(super) tools: Tools,
 }
 
@@ -92,7 +92,7 @@ impl DevTools {
                 sessions: Vec::new(),
                 installed: HashMap::new(),
                 noisy: HashSet::new(),
-                inspection: None,
+                inspection: Inspection::default(),
                 tools: Tools::default(),
             }),
         }

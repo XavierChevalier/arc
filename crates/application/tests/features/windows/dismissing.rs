@@ -87,3 +87,17 @@ fn escape_first_ends_the_choice_of_an_element_to_hide() {
     let editor = browser.window().tweak_editor.as_ref().unwrap();
     assert!(!editor.picking);
 }
+
+#[test]
+fn the_search_in_a_preview_closes_before_the_preview() {
+    let mut browser = Browser::new();
+    browser.open("https://example.com/");
+    let url = "https://link.example/".into();
+    browser.send(PreviewCommand::Open { url });
+    let floating = browser.window().preview.unwrap().tab;
+    browser.send(FindCommand::Open);
+    browser.send(Command::Dismiss);
+    assert_eq!(open_things(&browser, floating), ["preview"]);
+    browser.send(Command::Dismiss);
+    assert_eq!(browser.window().preview, None);
+}

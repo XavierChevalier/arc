@@ -13,6 +13,7 @@ use solstice_application::features::boards::PointerPhase;
 use solstice_application::features::capture::{
     CaptureCommand, CapturePointer, CaptureStep, Picture,
 };
+use solstice_application::features::preview::PreviewCommand;
 use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::ports::engine::{CaptureArea, EngineEvent, EngineRequest};
 use solstice_domain::geometry::{Point, Rect};
@@ -81,6 +82,16 @@ fn taken() -> Browser {
 
 fn last_message(browser: &Browser) -> Option<&Message> {
     browser.window().toasts.last().map(|toast| &toast.message)
+}
+
+/// A link of the page floats over it.
+fn on_a_preview() -> (Browser, TabId) {
+    let (mut browser, _) = on_a_page();
+    let url = "https://link.example/".into();
+    browser.send(PreviewCommand::Open { url });
+    let floating = browser.window().preview.unwrap().tab;
+    browser.take_effects();
+    (browser, floating)
 }
 
 // --- Choosing an area -----------------------------------------------------------------------------
@@ -300,4 +311,36 @@ fn navigating_does_not_disturb_a_picture_already_taken() {
     let tab = browser.active_tab().unwrap();
     browser.load(tab, "https://example.com/next", "");
     assert!(matches!(step(&browser), Some(CaptureStep::Done(_))));
+}
+
+// --- Over a preview -------------------------------------------------------------------------------
+
+#[test]
+fn over_a_preview_the_area_is_drawn_on_the_preview() {
+    let (mut browser, _) = on_a_preview();
+    let page = browser.state().preview_rect(browser.window());
+    browser.send(CaptureCommand::Start);
+    drag(&mut browser, (0.0, page.y + 10.0), (page.x + 50.0, 5_000.0));
+    let expected = Rect::spanning(
+        Point::new(page.x, page.y + 10.0),
+        Point::new(page.x + 50.0, page.bottom()),
+    );
+    assert_eq!(area(&browser), Some(expected));
+}
+
+#[test]
+fn over_a_preview_the_picture_is_that_of_the_preview() {
+    let (mut browser, floating) = on_a_preview();
+    browser.send(CaptureCommand::TakeFullPage);
+    let asked = EngineRequest::Capture {
+        tab: floating,
+        area: CaptureArea::FullPage,
+    };
+    assert!(browser.take_effects().contains(&Effect::Engine(asked)));
+    let png = PNG.into();
+    browser.report(EngineEvent::Captured { tab: floating, png });
+    let Some(CaptureStep::Done(picture)) = step(&browser) else {
+        panic!("no picture");
+    };
+    assert_eq!(picture.source, "https://link.example/");
 }

@@ -1,6 +1,7 @@
 //! The sections, compared with reference pictures.
 
 use super::links::with_rules;
+use super::permissions::answered;
 use super::spaces::furnished;
 use super::*;
 use crate::library::{at_night, card, in_french};
@@ -115,6 +116,15 @@ fn privacy() {
         state.settings.tracker_exceptions = vec!["journal.example".into()];
     });
     assert_looks("privacy", browser);
+}
+
+/// Two sites, one of which was asked twice.
+#[test]
+fn the_answers_given_to_sites() {
+    let mut browser = answered();
+    // Without the exceptions there is room to see them.
+    browser.arrange(|state| state.settings.block_trackers = false);
+    assert_looks("permissions", browser);
 }
 
 #[test]

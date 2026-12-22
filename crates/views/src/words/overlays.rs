@@ -74,6 +74,7 @@ words! {
     site_allow => "Allow" | "Autoriser";
     site_deny => "Refuse" | "Refuser";
     site_reset_permissions => "Forget these answers" | "Oublier ces réponses";
+    site_every_answer => "Answers to every site" | "Réponses à tous les sites";
 
     site_copy_address => "Copy address" | "Copier l’adresse";
     site_tweak => "Tweak this site" | "Retoucher ce site";

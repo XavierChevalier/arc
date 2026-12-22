@@ -69,6 +69,9 @@ impl State {
     /// Where the captured page is, in the coordinates of the window.
     pub fn captured_page(&self, window: &Window) -> Option<Rect> {
         let tab = window.capture()?.tab;
+        if window.preview.is_some_and(|preview| preview.tab == tab) {
+            return Some(self.preview_rect(window));
+        }
         let index = self
             .active_panes(window)
             .iter()
@@ -108,7 +111,7 @@ fn start(ctx: &mut Context<'_>) {
 fn page_to_capture(ctx: &mut Context<'_>) -> Option<TabId> {
     let tab = ctx
         .window()
-        .and_then(|window| ctx.state.active_tab(window))
+        .and_then(|window| ctx.state.seen_tab(window))
         .filter(|tab| ctx.state.page(*tab).is_some());
     if tab.is_none() {
         ctx.say(Message::Problem(Problem::NothingToCapture));

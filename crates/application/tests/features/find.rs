@@ -7,6 +7,7 @@
 
 use solstice_application::Effect;
 use solstice_application::features::find::FindCommand;
+use solstice_application::features::preview::PreviewCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};
 use solstice_domain::ids::TabId;
 use solstice_domain::page::FindState;
@@ -129,4 +130,21 @@ fn there_is_nothing_to_find_in_a_page_that_failed() {
     browser.report(EngineEvent::Crashed { tab });
     browser.send(FindCommand::Open);
     assert_eq!(bar(&browser, tab), None);
+}
+
+#[test]
+fn over_a_preview_the_words_are_looked_for_in_the_preview() {
+    let mut browser = Browser::new();
+    let below = browser.open("https://example.com/");
+    let url = "https://link.example/".into();
+    browser.send(PreviewCommand::Open { url });
+    let floating = browser.window().preview.unwrap().tab;
+    browser.take_effects();
+    browser.send(FindCommand::Open);
+    search(&mut browser, "sun");
+    assert_eq!(bar(&browser, floating).unwrap().query, "sun");
+    assert_eq!(bar(&browser, below), None);
+    assert_eq!(browser.take_effects(), [find(floating, "sun", true, false)]);
+    browser.send(FindCommand::Close);
+    assert_eq!(bar(&browser, floating), None);
 }

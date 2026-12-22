@@ -2,8 +2,10 @@
 
 use super::PAGE;
 use solstice_application::Command;
+use solstice_application::event::{Event, WindowEvent};
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::prompts::PageQuestion;
+use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::{Message, Offer, Problem, ToastCommand};
 use solstice_application::features::windows::WindowCommand;
@@ -143,6 +145,37 @@ fn developer_tools_of_a_favourite_get_a_window() {
     follow(&mut browser, opener, &tools, Disposition::Split);
     assert_eq!(browser.window().kind, WindowKind::Mini);
     assert_eq!(url_of(&browser, browser.window().mini_tab.unwrap()), tools);
+}
+
+#[test]
+fn developer_tools_that_are_open_come_back_on_screen() {
+    let mut browser = Browser::new();
+    let opener = browser.open(PAGE);
+    let url = format!("devtools://inspect/{}", opener.0);
+    follow(&mut browser, opener, &url, Disposition::Split);
+    let split = browser.state().workspace.split_of(opener).unwrap();
+    let tools = split.panes[1];
+    browser.send(SplitCommand::Detach(tools));
+    browser.activate(opener);
+    follow(&mut browser, opener, &url, Disposition::Split);
+    assert_eq!(browser.active_tab(), Some(tools));
+    assert_eq!(browser.engine().open_pages(), [opener, tools]);
+}
+
+#[test]
+fn developer_tools_in_a_window_of_their_own_come_to_the_front() {
+    let mut browser = Browser::new();
+    let main = browser.window_id();
+    let opener = browser.open(PAGE);
+    browser.send(TabCommand::ToggleFavorite(opener));
+    let url = format!("devtools://inspect/{}", opener.0);
+    follow(&mut browser, opener, &url, Disposition::Split);
+    let tools = browser.window_id();
+    browser.handle(Event::Window(main, WindowEvent::Focused(true)));
+    assert_eq!(browser.window_id(), main);
+    follow(&mut browser, opener, &url, Disposition::Split);
+    assert_eq!(browser.window_id(), tools);
+    assert_eq!(browser.engine().open_pages().len(), 2);
 }
 
 #[test]
