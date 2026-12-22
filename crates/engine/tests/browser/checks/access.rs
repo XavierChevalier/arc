@@ -24,7 +24,7 @@ checks![
 
 /// Knows of a page what it was told. The consumer stops the program when what it hears makes no
 /// sense.
-struct Reader {
+pub(super) struct Reader {
     tab: TabId,
     tree: Option<Tree>,
     /// How many things were told the last time.
@@ -42,7 +42,7 @@ impl TreeChangeHandler for Indifferent {
 
 /// Something of the page, as it is heard.
 #[derive(Clone, Debug)]
-struct Heard {
+pub(super) struct Heard {
     role: Role,
     words: String,
     value: Option<String>,
@@ -52,14 +52,22 @@ struct Heard {
 }
 
 impl Reader {
-    fn listen(session: &mut Session, path: &str, html: &str) -> Result<Self, String> {
-        session.engine.describe_pages(true);
-        let tab = session.show(path, html)?;
-        Ok(Self {
+    /// Knows nothing of the page yet.
+    pub(super) const fn of(tab: TabId) -> Self {
+        Self {
             tab,
             tree: None,
             told: 0,
-        })
+        }
+    }
+
+    pub(super) fn listen(session: &mut Session, path: &str, html: &str) -> Result<Self, String> {
+        session.engine.describe_pages(true);
+        Ok(Self::of(session.show(path, html)?))
+    }
+
+    pub(super) const fn tab(&self) -> TabId {
+        self.tab
     }
 
     fn hear(&mut self, session: &mut Session) {
@@ -130,7 +138,12 @@ impl Reader {
         })
     }
 
-    fn find(&mut self, session: &mut Session, role: Role, words: &str) -> Result<Heard, String> {
+    pub(super) fn find(
+        &mut self,
+        session: &mut Session,
+        role: Role,
+        words: &str,
+    ) -> Result<Heard, String> {
         self.wait(session, role, words, |_| true)
     }
 
@@ -220,13 +233,8 @@ fn a_page_nobody_listens_to_says_nothing(session: &mut Session) -> Outcome {
     let said = session.engine.page_description(tab, Telling::Everything);
     ensure!(said.is_none(), "{said:?}");
     session.engine.describe_pages(true);
-    let mut reader = Reader {
-        tab,
-        tree: None,
-        told: 0,
-    };
     // The page was there before.
-    reader.find(session, Role::Button, "Alone")?;
+    Reader::of(tab).find(session, Role::Button, "Alone")?;
     session.engine.describe_pages(false);
     session.obeyed(tab)?;
     let said = session.engine.page_description(tab, Telling::Everything);

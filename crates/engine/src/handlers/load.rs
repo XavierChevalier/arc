@@ -115,6 +115,7 @@ impl Page {
         self.forget_permissions();
         self.apply_zoom();
         self.apply_focus();
+        self.keep_describing();
         self.report_address(address, false);
         if blocked > 0 {
             self.report(move |tab| EngineEvent::RequestBlocked {
