@@ -3,6 +3,9 @@ use super::spring::Body;
 use crate::time::Time;
 use std::array;
 
+/// A hand that has not moved for this long, in milliseconds, has no speed to give.
+const HAND_RESTS: f64 = 120.0;
+
 /// A few numbers on their way to a goal, together.
 ///
 /// Changing the goal on the way keeps the speed: nothing jumps and nothing stops dead.
@@ -13,8 +16,17 @@ pub(crate) struct Track<const N: usize> {
     goal: [f32; N],
     since: Time,
     motion: Motion,
+    hand: Option<Hand<N>>,
     /// Closer than this to the goal, nobody sees the difference.
     precision: f32,
+}
+
+/// How a hand moves the goal.
+#[derive(Clone, Copy, Debug)]
+struct Hand<const N: usize> {
+    goal: [f32; N],
+    at: Time,
+    velocity: [f64; N],
 }
 
 impl<const N: usize> Track<N> {
@@ -24,6 +36,7 @@ impl<const N: usize> Track<N> {
             goal: values,
             since: Time::ZERO,
             motion: Motion::Instant,
+            hand: None,
             precision,
         }
     }
@@ -41,14 +54,47 @@ impl<const N: usize> Track<N> {
     }
 
     pub(crate) fn aim(&mut self, goal: [f32; N], motion: Motion, now: Time) {
+        if motion == Motion::Held {
+            return self.follow_hand(goal, now);
+        }
         let bodies = self.bodies(now);
+        let thrown = self.hand.take().filter(|hand| hand.is_moving(now));
+        let thrown = thrown.map_or([0.0; N], |hand| hand.velocity);
         self.start = array::from_fn(|i| Body {
             distance: bodies[i].distance + f64::from(self.goal[i]) - f64::from(goal[i]),
-            velocity: bodies[i].velocity,
+            velocity: bodies[i].velocity + thrown[i],
         });
         self.goal = goal;
         self.motion = motion;
         self.since = now;
+    }
+
+    /// The distance to the goal stays what it is, and goes on shrinking as it did.
+    fn follow_hand(&mut self, goal: [f32; N], now: Time) {
+        let before = self.hand.unwrap_or(Hand {
+            goal: self.goal,
+            at: self.since,
+            velocity: [0.0; N],
+        });
+        self.goal = goal;
+        let millis = now.since(before.at);
+        // Two views drawn at the same moment tell nothing about the speed.
+        self.hand = Some(if millis < 1.0 {
+            before
+        } else {
+            let speed =
+                |i: usize| (f64::from(goal[i]) - f64::from(before.goal[i])) * 1000.0 / millis;
+            Hand {
+                goal,
+                at: now,
+                velocity: array::from_fn(speed),
+            }
+        });
+    }
+
+    /// Whether a hand moves the goal: what it does next matters.
+    pub(crate) fn is_held(&self, now: Time) -> bool {
+        self.hand.is_some_and(|hand| hand.is_moving(now))
     }
 
     /// Displaces the values without touching the goal nor the speed.
@@ -88,7 +134,7 @@ impl<const N: usize> Track<N> {
     fn is_close(&self, body: Body) -> bool {
         let reach = match self.motion {
             Motion::Spring(spring) => spring.reach(body),
-            Motion::Instant | Motion::Tween { .. } => body.distance.abs(),
+            Motion::Instant | Motion::Tween { .. } | Motion::Held => body.distance.abs(),
         };
         reach < f64::from(self.precision)
     }
@@ -96,10 +142,16 @@ impl<const N: usize> Track<N> {
     fn bodies(&self, now: Time) -> [Body; N] {
         let millis = now.since(self.since);
         self.start.map(|body| match self.motion {
-            Motion::Instant => Body::default(),
+            Motion::Instant | Motion::Held => Body::default(),
             Motion::Spring(spring) => spring.after(body, millis / 1000.0),
             Motion::Tween { millis: duration } => ease_out(body, millis, f64::from(duration)),
         })
+    }
+}
+
+impl<const N: usize> Hand<N> {
+    fn is_moving(&self, now: Time) -> bool {
+        now.since(self.at) < HAND_RESTS
     }
 }
 
@@ -207,6 +259,55 @@ mod tests {
             turning > track.values(now)[0],
             "it goes on before it turns back"
         );
+    }
+
+    #[test]
+    fn a_hand_is_followed_exactly() {
+        let mut track = Track::at_rest([0.0_f32], 0.01);
+        for step in 1..5_u8 {
+            let now = START + f64::from(step) * 16.0;
+            let goal = f32::from(step) * 10.0;
+            track.aim([goal], Motion::Held, now);
+            assert!((track.values(now)[0] - goal).abs() < f32::EPSILON);
+        }
+    }
+
+    #[test]
+    fn a_hand_that_takes_over_makes_no_jump_and_soon_holds_the_thing_itself() {
+        let mut track = from_to(0.0, 100.0, SIDEBAR);
+        let now = START + 100.0;
+        let before = track.values(now)[0];
+        track.aim([103.0], Motion::Held, now);
+        assert!((track.values(now)[0] - before).abs() < 4.0);
+        assert!(!track.is_settled(now));
+        track.aim([110.0], Motion::Held, now + 900.0);
+        assert!((track.values(now + 900.0)[0] - 110.0).abs() < 0.1);
+    }
+
+    /// Where a spring takes something that a hand moved at 1000 per second until 100, after this
+    /// long.
+    fn thrown_after(pause: f64) -> [f32; 2] {
+        let mut track = Track::at_rest([0.0_f32], 0.01);
+        for step in 1..=10_u8 {
+            let now = START + f64::from(step) * 10.0;
+            track.aim([f32::from(step) * 10.0], Motion::Held, now);
+        }
+        let released = START + 100.0 + pause;
+        track.aim([200.0], SIDEBAR, released);
+        [0.0, 10.0].map(|millis| track.values(released + millis)[0])
+    }
+
+    #[test]
+    fn what_a_hand_throws_goes_on_at_its_speed() {
+        let [before, after] = thrown_after(8.0);
+        assert!((before - 100.0).abs() < 0.01);
+        assert!((after - before - 10.0).abs() < 2.0, "{before} {after}");
+    }
+
+    #[test]
+    fn what_a_hand_puts_down_starts_from_rest() {
+        let [before, after] = thrown_after(400.0);
+        assert!(after - before < 3.0, "{before} {after}");
     }
 
     #[test]

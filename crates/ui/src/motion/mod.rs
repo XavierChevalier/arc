@@ -20,6 +20,9 @@ pub enum Motion {
     Tween {
         millis: f32,
     },
+    /// In the hand of the user: follows the goal exactly. What was left of an earlier movement
+    /// still melts away, and the movement that comes next goes on at the speed of the hand.
+    Held,
 }
 
 /// Hover, press and colours.
@@ -41,7 +44,7 @@ impl Motion {
     /// What is left of the motion for people who asked for less of it.
     pub(crate) fn reduced(self, is_opacity: bool) -> Self {
         match self {
-            Self::Instant => Self::Instant,
+            Self::Instant | Self::Held => Self::Instant,
             _ if is_opacity => FADE,
             _ => Self::Instant,
         }

@@ -167,6 +167,21 @@ impl Numbers {
         }
     }
 
+    /// The same value, with the angle of a gradient counted so that it is less than half a turn
+    /// away from another one.
+    pub(crate) fn by_the_shortest_turn(
+        mut self,
+        property: Property,
+        from: &[f32; NUMBERS],
+    ) -> Self {
+        let is_gradient = property == Property::Fill && self.shape.0 > 0;
+        if is_gradient {
+            let turns = ((from[0] - self.values[0]) / 360.0).round();
+            self.values[0] += turns * 360.0;
+        }
+        self
+    }
+
     fn plain<const N: usize>(numbers: [f32; N]) -> Self {
         Self::new(0, numbers)
     }

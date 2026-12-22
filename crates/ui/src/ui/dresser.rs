@@ -141,7 +141,8 @@ impl<M> Dresser<'_, M> {
             Numbers { values, ..*numbers }.write(*property, &mut node.style);
         }
         if !moving.0.is_empty() {
-            self.moving = true;
+            let now = self.pace.now;
+            self.moving |= moving.0.iter().any(|(.., track)| !track.is_settled(now));
             self.memory.insert(node.id, moving);
         }
     }
@@ -167,18 +168,25 @@ impl<M> Dresser<'_, M> {
                 Track::at_rest(from.values, precision(property))
             }
         };
+        let target = target.by_the_shortest_turn(property, &track.goal());
         if !track.is_aimed_at(target.values) {
             track.aim(target.values, motion, now);
         }
-        (!track.is_settled(now)).then_some((property, target, track))
+        let matters = !track.is_settled(now) || track.is_held(now);
+        matters.then_some((property, target, track))
     }
 
     fn appear(&mut self, node: &mut Node<M>, parent: Option<&Node<M>>, motion: &Choreography) {
         let Pace { now, .. } = self.pace;
         let known = self.memory.take::<Appearance>(node.id);
+        // The rows of a list that goes away go with it, unless they were asked to do more.
+        let follows = !motion.exit.is_some_and(|(to, _)| to.with_parent)
+            && parent.is_some_and(|parent| parent.flags.leaving);
+        let has_begun = known.as_ref().is_some_and(|known| known.leaving);
+        let leaving = node.flags.leaving && (has_begun || !follows);
         let mut appearance = match known {
             Some(appearance) => appearance,
-            None if node.flags.leaving => Appearance::at(Presence::HERE),
+            None if leaving => Appearance::at(Presence::HERE),
             None => match motion.enter {
                 Some((from, _)) if self.makes_an_entrance(node, parent, from) => Appearance {
                     // It has a goal to be given.
@@ -188,21 +196,21 @@ impl<M> Dresser<'_, M> {
                 _ => return,
             },
         };
-        if appearance.leaving != node.flags.leaving {
-            let (goal, motion) = if node.flags.leaving {
+        if appearance.leaving != leaving {
+            let (goal, motion) = if leaving {
                 motion.exit.unwrap_or((Presence::HERE, Motion::Instant))
             } else {
                 let way = motion.enter.or(motion.exit).map(|(_, motion)| motion);
                 (Presence::HERE, way.unwrap_or(Motion::Instant))
             };
             appearance.aim(goal, motion, self.pace);
-            appearance.leaving = node.flags.leaving;
+            appearance.leaving = leaving;
         }
         appearance.show(node, parent, now);
         if appearance.is_moving(now) {
             self.moving = true;
         }
-        if node.flags.leaving || appearance.is_moving(now) {
+        if leaving || appearance.is_moving(now) {
             self.memory.insert(node.id, appearance);
         }
     }
@@ -218,6 +226,14 @@ impl<M> Dresser<'_, M> {
 }
 
 impl Appearance {
+    /// That of an element with nothing left to show.
+    pub(super) fn over() -> Self {
+        Self {
+            leaving: true,
+            ..Self::at(Presence::fade())
+        }
+    }
+
     fn at(presence: Presence) -> Self {
         Self {
             leaving: false,

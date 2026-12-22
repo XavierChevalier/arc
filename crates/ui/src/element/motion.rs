@@ -1,6 +1,6 @@
 //! How an element moves when it changes, comes, goes or makes room.
 
-use super::Element;
+use super::{Element, ElementKey};
 use crate::motion::{FADE, Motion};
 use crate::style::{Properties, Property};
 
@@ -75,12 +75,25 @@ impl Presence {
     }
 }
 
+/// What an element that glides does when it has just come.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) enum Arrival {
+    /// It is there at once.
+    #[default]
+    Settled,
+    /// It opens as the others make room.
+    Unfolding,
+    /// It opens too, unless it has the place of another element to start from.
+    Succeeding(ElementKey),
+}
+
 /// Every movement of an element.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Choreography {
     /// The last one that holds a property wins.
     pub transitions: Vec<(Properties, Motion)>,
     pub glide: Option<Motion>,
+    pub arrival: Arrival,
     pub enter: Option<(Presence, Motion)>,
     pub exit: Option<(Presence, Motion)>,
 }
@@ -129,6 +142,20 @@ impl<M> Element<M> {
     /// Slides to its new place when siblings come, go or change order. Needs a key.
     pub fn glide(mut self, motion: impl Into<Motion>) -> Self {
         self.choreography().glide = Some(motion.into());
+        self
+    }
+
+    /// With [`Self::glide`]: when the element joins siblings that stay, it opens from the side away
+    /// from them while they make room. Alone, it is there at once.
+    pub fn unfold(mut self) -> Self {
+        self.choreography().arrival = Arrival::Unfolding;
+        self
+    }
+
+    /// Like [`Self::unfold`]. But when the element comes as the one with this key goes, wherever
+    /// that was, it takes its place at once and goes on from there: they look like one thing.
+    pub fn succeed(mut self, key: impl Into<ElementKey>) -> Self {
+        self.choreography().arrival = Arrival::Succeeding(key.into());
         self
     }
 

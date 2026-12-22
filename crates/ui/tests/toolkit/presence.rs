@@ -219,6 +219,31 @@ fn what_is_inside_moves_only_if_it_was_asked_to_come_with_its_parent() {
 }
 
 #[test]
+fn the_rows_of_a_list_that_goes_away_stay_in_it() {
+    let shelf = |shown: &bool| -> Element<Msg> {
+        let list = list(&[1, 2, 3]).key("list");
+        let list = list.exit(Presence::fade(), motion::PANELS);
+        column().align(Align::Start).children(shown.then_some(list))
+    };
+    let mut screen = Harness::new(true, shelf);
+    let reds = |screen: &Harness<bool, Msg>| -> Vec<Rect> {
+        let quads = crate::support::quads(screen.scene());
+        quads.iter().map(|quad| quad.rect).collect()
+    };
+    let before = reds(&screen);
+    assert!(before.len() >= 3);
+    screen.set(|shown| *shown = false);
+    screen.advance(60.0);
+    assert_eq!(reds(&screen), before, "they do not fold");
+    let layers = screen.scene().commands.iter();
+    let layers =
+        layers.filter(|command| matches!(command, Command::Push(layer) if layer.clip.is_none()));
+    assert_eq!(layers.count(), 1, "they do not fade twice");
+    screen.settle();
+    assert!(reds(&screen).is_empty());
+}
+
+#[test]
 fn the_pointer_is_told_that_the_element_is_gone() {
     let mut screen = Harness::new(true, |shown: &bool| {
         let row = row().key("row").height(30.0).on_hover("in", "out");
