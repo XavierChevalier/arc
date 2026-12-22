@@ -1,7 +1,7 @@
 //! How the chosen shapes look or, without any, the next one.
 
 use super::colours::{colours, light_colours, swatch, swatches};
-use super::{Canvas, divider, floating};
+use super::{Canvas, floating};
 use crate::Element;
 use crate::library::parts::{focus_ring, site_name};
 use crate::look::opaque;
@@ -103,24 +103,21 @@ pub(super) fn view(view: &View<'_>, canvas: Canvas<'_>) -> Option<Element> {
     if has_selection && session.writing.is_none() {
         groups.push(actions(view, canvas));
     }
-    let mut bar = floating(tokens)
+    let bar = floating(tokens)
         .key("style")
         .role(Role::Toolbar)
         .label(view.words.board_style())
-        // In a narrow pane, on several lines.
+        // In a narrow pane, on several lines: a gap separates groups better than hairlines, one of
+        // which would end a line.
         .wrap()
         .justify(Justify::Center)
-        .shrink(1.0);
-    for (rank, group) in groups.into_iter().enumerate() {
-        if rank > 0 {
-            bar = bar.child(divider(tokens));
-        }
-        bar = bar.child(group);
-    }
-    Some(
-        bar.presence(Presence::fade().slide(0.0, 10.0), motion::PANELS)
-            .glide(motion::PANELS),
-    )
+        .gap_x(12.0)
+        .padding_x(8.0)
+        .shrink(1.0)
+        .children(groups)
+        .presence(Presence::fade().slide(0.0, 10.0), motion::PANELS)
+        .glide(motion::PANELS);
+    Some(bar)
 }
 
 fn style(canvas: Canvas<'_>, style: Style) -> Command {

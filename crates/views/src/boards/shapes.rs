@@ -90,12 +90,14 @@ fn lines(shape: &Shape, words: &str, font_size: f32, viewport: Viewport) -> Elem
     }
     let width = shape.bounds.width;
     let lines = lettering::lines(words, font_size, width).into_iter();
-    block.label(words.to_owned()).children(lines.map(|line| {
+    let block = block.role(Role::Label).label(words.to_owned());
+    block.children(lines.map(|line| {
         text(line.to_owned())
             .font(size, size * LINE_HEIGHT)
             .color(opaque(shape.color))
             .single_line()
             .shrink(0.0)
+            .decorative()
     }))
 }
 

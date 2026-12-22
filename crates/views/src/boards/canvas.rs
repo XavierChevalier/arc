@@ -38,10 +38,44 @@ pub(super) fn view(view: &View<'_>, canvas: Canvas<'_>) -> Element {
         .autofocus()
         .cursor(cursor(session.tool, session.gesture.as_ref()))
         .child(dots(session.viewport, board.background))
+        .children(invitation(view, canvas))
         .children(shapes)
         .children(draft(canvas))
         .children(marks::view(view, canvas));
     keys::on_sheet(listen(sheet, canvas), canvas)
+}
+
+/// Where to start, on a blank sheet.
+fn invitation(view: &View<'_>, canvas: Canvas<'_>) -> Option<Element> {
+    let session = canvas.session;
+    let is_blank = session.board().shapes.is_empty();
+    let is_idle = session.gesture.is_none() && session.writing.is_none();
+    let ink = shapes::ink_on(session.board().background);
+    (is_blank && is_idle).then(|| {
+        column()
+            .key("invitation")
+            .absolute()
+            .inset(0.0)
+            .centered()
+            .padding(32.0)
+            .padding_bottom(96.0)
+            .gap(4.0)
+            .ignore_pointer()
+            .child(
+                text(view.words.blank_board())
+                    .font(17.0, 24.0)
+                    .weight(600)
+                    .color(ink.alpha(0.72))
+                    .text_align(TextAlign::Center),
+            )
+            .child(
+                text(view.words.blank_board_hint())
+                    .font(13.0, 18.0)
+                    .color(ink.alpha(0.72))
+                    .text_align(TextAlign::Center),
+            )
+            .presence(Presence::fade(), motion::FADE)
+    })
 }
 
 /// The rest of the gesture is up to the core: which tool, on what, and how far.

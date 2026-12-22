@@ -17,8 +17,8 @@ const AIR: f32 = 6.0;
 /// The text being typed: where it is on the board, and how it is written.
 struct Lines {
     at: Spot,
-    /// Where lines break. `None` while only the user breaks them.
-    width: Option<f32>,
+    /// Room for the longest line or, when a width was given to the text, where lines break.
+    width: f32,
     size: f32,
     color: Rgb,
 }
@@ -44,16 +44,12 @@ pub(super) fn view(view: &View<'_>, canvas: Canvas<'_>) -> Option<Element> {
         .key("text")
         .label(view.words.board_text())
         .autofocus()
+        .width(lines.width * zoom + 2.0 * AIR)
         .padding(AIR)
         .font(size, size * LINE_HEIGHT)
         .color(opaque(lines.color))
         .radius(7.0)
         .border(1.5, colors.accent);
-    let field = match lines.width {
-        // The caret needs a little room at the end of a full line.
-        Some(width) => field.width(width * zoom + 2.0 * AIR + 2.0),
-        None => field.min_width(size * 3.0),
-    };
     // When the text is done, the keyboard goes back to the canvas.
     let writing = row()
         .key("writing")
@@ -70,7 +66,7 @@ fn lines(canvas: Canvas<'_>, words: &str) -> Option<Lines> {
     match session.writing? {
         Writing::New { at } => Some(Lines {
             at,
-            width: None,
+            width: room(words, session.pen.font_size),
             size: session.pen.font_size,
             color: session.pen.color,
         }),
@@ -83,12 +79,18 @@ fn lines(canvas: Canvas<'_>, words: &str) -> Option<Lines> {
             // Lines the user did not break were broken by the width they gave.
             let broken = lettering::lines(words, font_size, width).len();
             let wraps = broken > words.split('\n').count();
+            let caret = 0.1 * font_size;
             Some(Lines {
                 at: Spot::new(shape.bounds.x, shape.bounds.y),
-                width: wraps.then_some(width),
+                width: if wraps { width + caret } else { room(words, font_size) },
                 size: font_size,
                 color: shape.color,
             })
         }
     }
+}
+
+/// For a text on lines of its own, and the next letter.
+fn room(words: &str, font_size: f32) -> f32 {
+    lettering::room(words, font_size, None).width + font_size * 1.5
 }

@@ -65,6 +65,9 @@ words! {
     no_shape => "Nothing on it yet" | "Rien dessus pour l’instant";
     one_shape => "1 shape" | "1 forme";
     many_shapes(count: usize) => "{count} shapes" | "{count} formes";
+    blank_board => "A blank sheet" | "Une feuille blanche";
+    blank_board_hint => "Pick a tool below, double-click to write, or drop pictures here."
+        | "Choisissez un outil en bas, double-cliquez pour écrire ou déposez des images ici.";
     about_board => "Paper and more" | "Papier et autres réglages";
     board_paper => "Paper" | "Papier";
     duplicate_board => "Duplicate the board" | "Dupliquer le tableau";

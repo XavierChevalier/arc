@@ -5,7 +5,7 @@ use super::keys::ZOOM_STEP;
 use super::{Canvas, MARGIN, divider, floating};
 use crate::Element;
 use crate::view::View;
-use solstice_application::features::boards::{BoardCommand, CanvasCommand};
+use solstice_application::features::boards::{BoardCommand, CanvasCommand, lettering};
 use solstice_domain::canvas::{Edit, Viewport};
 use solstice_domain::geometry::Point as Spot;
 use solstice_ui::controls::{
@@ -35,7 +35,10 @@ fn identity(view: &View<'_>, canvas: Canvas<'_>) -> Element {
     let (tokens, words) = (view.tokens(), view.words);
     let colors = tokens.colors;
     let board = canvas.board;
-    let name = text_field(canvas.session.board().name.clone())
+    let name = canvas.session.board().name.clone();
+    // Not a width of the design: that of the name, which a field does not take by itself.
+    let width = lettering::room(&canvas.name(view), 14.0, None).width + 24.0;
+    let name = text_field(name)
         .in_place()
         .placeholder(words.new_board())
         .on_submit(move |name| BoardCommand::Rename { board, name }.into())
@@ -46,8 +49,7 @@ fn identity(view: &View<'_>, canvas: Canvas<'_>) -> Element {
         .key("name")
         .label(words.board_name())
         .height(tokens.shapes.control_height)
-        .min_width(60.0)
-        .max_width(280.0)
+        .width(width.clamp(96.0, 280.0))
         .shrink(1.0)
         .padding_x(8.0)
         .radius(tokens.shapes.control_radius)
