@@ -3,7 +3,7 @@
 A web browser for macOS and Linux whose tabs live in a sidebar. Pages are drawn by Chromium; the
 rest is written in Rust and drawn on the GPU.
 
-It is young: version 0.1, not yet released, and mostly tried on Linux.
+It is young: version 0.1, not released, and so far only tried on Linux.
 
 ## What it does
 
