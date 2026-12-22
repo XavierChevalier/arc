@@ -4510,6 +4510,7 @@ dependencies = [
  "cosmic-text",
  "proptest",
  "taffy",
+ "unicode-script",
  "unicode-segmentation",
 ]
 
