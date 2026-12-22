@@ -78,6 +78,7 @@ pub(super) fn create(
     kind: WindowKind,
     placement: Option<WindowPlacement>,
     icon: Option<&[u8]>,
+    invitation: Option<&str>,
 ) -> Result<Arc<Window>, solstice_application::ports::system::SystemError> {
     let options = WindowOptions {
         title: "Solstice",
@@ -86,6 +87,7 @@ pub(super) fn create(
         min_size: SMALLEST,
         icon,
         dark: None,
+        invitation,
     };
     create_window(event_loop, &options).map(Arc::new)
 }

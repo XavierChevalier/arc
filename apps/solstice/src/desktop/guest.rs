@@ -8,6 +8,7 @@ use solstice_domain::ids::WindowId;
 use solstice_ui::Input;
 use std::collections::BTreeMap;
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+use winit::window::Window;
 
 type Windows = BTreeMap<WindowId, DesktopWindow>;
 
@@ -28,6 +29,13 @@ impl Guest {
         };
         Self {
             wayland: solstice_platform::WaylandGuest::new(display, wake),
+        }
+    }
+
+    /// `token` is what the user's click gave us, elsewhere.
+    pub(super) fn bring_forward(&self, window: &Window, token: Option<String>) {
+        if let (Some(guest), Some(token)) = (&self.wayland, token) {
+            guest.bring_forward(window, token);
         }
     }
 
@@ -58,6 +66,9 @@ impl Guest {
     pub(super) fn new(_: &ActiveEventLoop, _: &EventLoopProxy<Signal>) -> Self {
         Self::default()
     }
+
+    #[expect(clippy::unused_self, reason = "used on Linux")]
+    pub(super) fn bring_forward(&self, _: &Window, _: Option<String>) {}
 
     #[expect(clippy::unused_self, reason = "used on Linux")]
     pub(super) fn landed(&mut self, _: &Windows) -> Vec<(WindowId, WindowInput)> {

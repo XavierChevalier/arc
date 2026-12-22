@@ -14,7 +14,7 @@ use crate::shell::Shell;
 use guest::Guest;
 use host::Desktop;
 use solstice_domain::ids::WindowId;
-use solstice_platform::{AccessibilityRequest, WindowControls as _};
+use solstice_platform::{AccessibilityRequest, Invitation, WindowControls as _};
 use solstice_ui::{Input, Time, Wake};
 use std::fmt;
 use std::time::Instant;
@@ -60,11 +60,12 @@ impl Application {
         dialogs: Dialogs,
         signals: EventLoopProxy<Signal>,
         icon: Option<Vec<u8>>,
+        invitation: Invitation,
         start: Start,
     ) -> Self {
         let clock = SystemClock::new();
         Self {
-            desktop: Desktop::new(clock, system, dialogs, signals, icon),
+            desktop: Desktop::new(clock, system, dialogs, signals, icon, invitation),
             start: Some(start),
             shell: None,
             failure: None,

@@ -1,7 +1,8 @@
 //! A second launch gives its addresses to the browser already running, then leaves.
 //!
-//! The protocol is one message: addresses separated by line breaks, ended by closing the writing
-//! side. The answer is one byte, so that the sender knows somebody read it.
+//! The protocol is one message, ended by closing the writing side: a line with what lets the browser
+//! come to the front, empty when there is nothing, then one line per address. The answer is one
+//! byte, so that the sender knows somebody read it.
 
 use crate::addresses::received;
 use crate::reporter::Reporter;
@@ -24,15 +25,21 @@ const MAX_ADDRESSES: usize = 100;
 const PATIENCE: Duration = Duration::from_secs(2);
 const READ: u8 = 1;
 
-/// Asks the running instance to open `addresses`, or to come forward when there is none.
+/// Asks the running instance to open `addresses`, or to come forward when there is none. It may
+/// only do so with the `invitation` this launch received.
 ///
 /// Fails when nobody is listening. Knowing whether another instance *should* be listening is
 /// the business of the lock on its data.
-pub fn hand_over(directory: &Path, addresses: &[String]) -> io::Result<()> {
+pub fn hand_over(
+    directory: &Path,
+    addresses: &[String],
+    invitation: Option<&str>,
+) -> io::Result<()> {
     let mut stream = UnixStream::connect(directory.join(SOCKET))?;
     stream.set_read_timeout(Some(PATIENCE))?;
     stream.set_write_timeout(Some(PATIENCE))?;
-    stream.write_all(addresses.join("\n").as_bytes())?;
+    let message = format!("{}\n{}", invitation.unwrap_or(""), addresses.join("\n"));
+    stream.write_all(message.as_bytes())?;
     stream.shutdown(Shutdown::Write)?;
     stream.read_exact(&mut [0])
 }
@@ -89,13 +96,18 @@ fn listen(listener: &UnixListener, stopped: &AtomicBool, reporter: &Reporter) {
             return;
         }
         match stream.and_then(|stream| receive(&stream)) {
-            Ok(addresses) => reporter.report(SystemEvent::AddressesReceived(addresses)),
+            Ok((invitation, addresses)) => {
+                if let Some(token) = invitation {
+                    reporter.invite(token);
+                }
+                reporter.report(SystemEvent::AddressesReceived(addresses));
+            }
             Err(error) => tracing::warn!(%error, "ignored a message from another launch"),
         }
     }
 }
 
-fn receive(mut stream: &UnixStream) -> io::Result<Vec<String>> {
+fn receive(mut stream: &UnixStream) -> io::Result<(Option<String>, Vec<String>)> {
     stream.set_read_timeout(Some(PATIENCE))?;
     stream.set_write_timeout(Some(PATIENCE))?;
     let mut message = String::new();
@@ -104,8 +116,10 @@ fn receive(mut stream: &UnixStream) -> io::Result<Vec<String>> {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "too long"));
     }
     stream.write_all(&[READ])?;
-    let addresses = message.lines().filter_map(received);
-    Ok(addresses.take(MAX_ADDRESSES).collect())
+    let mut lines = message.lines();
+    let invitation = lines.next().filter(|token| !token.is_empty());
+    let addresses = lines.filter_map(received).take(MAX_ADDRESSES).collect();
+    Ok((invitation.map(str::to_owned), addresses))
 }
 
 /// Anybody who can write to the socket can open pages in the name of the user.
@@ -145,7 +159,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let (_listener, events) = listen(directory.path());
         let addresses = ["https://a.test/".into(), "https://b.test/é".into()];
-        hand_over(directory.path(), &addresses).unwrap();
+        hand_over(directory.path(), &addresses, None).unwrap();
         assert_eq!(
             received(&events),
             ["https://a.test/", "https://b.test/%C3%A9"]
@@ -156,8 +170,23 @@ mod tests {
     fn a_launch_without_address_still_shows_up() {
         let directory = tempfile::tempdir().unwrap();
         let (_listener, events) = listen(directory.path());
-        hand_over(directory.path(), &[]).unwrap();
+        hand_over(directory.path(), &[], None).unwrap();
         assert!(received(&events).is_empty());
+    }
+
+    #[test]
+    fn the_invitation_of_a_launch_is_there_when_its_addresses_are() {
+        let directory = tempfile::tempdir().unwrap();
+        let (reporter, events) = Reporter::new(|| {});
+        let invitation = reporter.invitation();
+        let _listener = InstanceListener::start(directory.path(), reporter).unwrap();
+        let addresses = ["https://a.test/".into()];
+        hand_over(directory.path(), &addresses, Some("click-1")).unwrap();
+        assert_eq!(received(&events), ["https://a.test/"]);
+        assert_eq!(invitation.take(), Some("click-1".into()));
+        hand_over(directory.path(), &addresses, None).unwrap();
+        assert_eq!(received(&events), ["https://a.test/"]);
+        assert_eq!(invitation.take(), None);
     }
 
     #[test]
@@ -165,7 +194,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let (_listener, events) = listen(directory.path());
         let addresses = ["javascript:alert(1)".into(), "https://a.test/".into()];
-        hand_over(directory.path(), &addresses).unwrap();
+        hand_over(directory.path(), &addresses, None).unwrap();
         assert_eq!(received(&events), ["https://a.test/"]);
     }
 
@@ -174,17 +203,17 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let (_listener, events) = listen(directory.path());
         let endless = vec!["https://a.test/".to_owned(); 10_000];
-        assert!(hand_over(directory.path(), &endless).is_err());
-        hand_over(directory.path(), &["https://b.test/".into()]).unwrap();
+        assert!(hand_over(directory.path(), &endless, None).is_err());
+        hand_over(directory.path(), &["https://b.test/".into()], None).unwrap();
         assert_eq!(received(&events), ["https://b.test/"]);
     }
 
     #[test]
     fn nobody_listening_is_an_error() {
         let directory = tempfile::tempdir().unwrap();
-        assert!(hand_over(directory.path(), &[]).is_err());
+        assert!(hand_over(directory.path(), &[], None).is_err());
         drop(listen(directory.path()));
-        assert!(hand_over(directory.path(), &[]).is_err());
+        assert!(hand_over(directory.path(), &[], None).is_err());
     }
 
     #[test]
@@ -192,7 +221,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         drop(UnixListener::bind(directory.path().join(SOCKET)).unwrap());
         let (_listener, events) = listen(directory.path());
-        hand_over(directory.path(), &[]).unwrap();
+        hand_over(directory.path(), &[], None).unwrap();
         assert!(received(&events).is_empty());
     }
 

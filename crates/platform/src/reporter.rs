@@ -1,5 +1,6 @@
 //! How adapters talk to the main loop from any thread.
 
+use crate::invitation::Invitation;
 use solstice_application::ports::system::SystemEvent;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -9,6 +10,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 pub struct Reporter {
     events: Sender<SystemEvent>,
     wake: Arc<dyn Fn() + Send + Sync>,
+    invitation: Invitation,
 }
 
 impl std::fmt::Debug for Reporter {
@@ -22,8 +24,21 @@ impl Reporter {
     /// look at the receiver.
     pub fn new(wake: impl Fn() + Send + Sync + 'static) -> (Self, Receiver<SystemEvent>) {
         let (events, receiver) = mpsc::channel();
-        let wake = Arc::new(wake);
-        (Self { events, wake }, receiver)
+        let reporter = Self {
+            events,
+            wake: Arc::new(wake),
+            invitation: Invitation::default(),
+        };
+        (reporter, receiver)
+    }
+
+    /// What lets a window come to the front for the last event. It is there before the event.
+    pub fn invitation(&self) -> Invitation {
+        self.invitation.clone()
+    }
+
+    pub fn invite(&self, token: String) {
+        self.invitation.leave(token);
     }
 
     pub(crate) fn report(&self, event: SystemEvent) {

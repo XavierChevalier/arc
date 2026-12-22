@@ -1,4 +1,5 @@
-//! What winit leaves out of Wayland, on its own connection: files dropped on a window.
+//! What winit leaves out of Wayland, on its own connection: files dropped on a window, and windows
+//! that come to the front when they are asked to.
 //!
 //! winit reads what the desktop says and puts what is for us aside, in a queue of our own. Nothing
 //! else wakes up for it, so the queue has to be looked at each time the loop turns.
@@ -28,6 +29,7 @@ use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
 };
+use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
 use winit::event_loop::OwnedDisplayHandle;
 use winit::raw_window_handle::{
     HasDisplayHandle as _, HasWindowHandle as _, RawDisplayHandle, RawWindowHandle,
@@ -105,6 +107,7 @@ impl WaylandGuest {
         }
         let (landed, landings) = channel();
         let guest = Guest {
+            activation: globals.bind(&handle, 1..=1, ()).ok(),
             drag: None,
             offered: Vec::new(),
             copied: None,
@@ -119,6 +122,23 @@ impl WaylandGuest {
             landings,
             _display: None,
         })
+    }
+
+    /// Brings a window to the front. The desktop decides, from who gave the token and when.
+    pub fn bring_forward(&self, window: &Window, token: String) {
+        if let Some(surface) = surface_of(window) {
+            self.activate(surface, token);
+        }
+    }
+
+    fn activate(&self, surface: ObjectId, token: String) {
+        let Some(activation) = &self.guest.activation else {
+            return;
+        };
+        if let Ok(surface) = WlSurface::from_id(&self.guest.connection, surface) {
+            activation.activate(token, &surface);
+            self.guest.flush();
+        }
     }
 
     /// The files that landed since the last call. To call each time the loop turns: what other
@@ -169,6 +189,7 @@ struct Drag {
 
 struct Guest {
     connection: Connection,
+    activation: Option<XdgActivationV1>,
     drag: Option<Drag>,
     /// The forms of what was announced last.
     offered: Vec<String>,
@@ -320,3 +341,4 @@ impl Dispatch<WlRegistry, GlobalListContents> for Guest {
 
 delegate_noop!(Guest: ignore WlSeat);
 delegate_noop!(Guest: WlDataDeviceManager);
+delegate_noop!(Guest: XdgActivationV1);

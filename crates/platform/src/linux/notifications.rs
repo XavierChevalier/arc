@@ -26,6 +26,8 @@ const LONGEST_BODY: usize = 1000;
 enum News {
     Show(AskId, Notification),
     Withdraw(AskId),
+    /// What lets a window answer the click that follows.
+    Invited(u32, String),
     Clicked(u32),
     Closed(u32),
 }
@@ -98,6 +100,13 @@ fn work(
         let done = match news {
             News::Show(ask, notification) => screen.show(ask, &notification),
             News::Withdraw(ask) => screen.withdraw(ask),
+            News::Invited(number, token) => {
+                // Those of other applications come here too.
+                if screen.shown.contains_key(&number) {
+                    reporter.invite(token);
+                }
+                Ok(())
+            }
             News::Clicked(number) => {
                 if let Some(ask) = screen.shown.get(&number) {
                     reporter.report(SystemEvent::NotificationClicked(*ask));
@@ -122,6 +131,9 @@ fn listen(signals: SignalIterator<'_>, clicks: &Sender<News>) {
         let header = signal.header();
         let body = signal.body();
         let news = match header.member().map(MemberName::as_str) {
+            Some("ActivationToken") => body
+                .deserialize::<(u32, String)>()
+                .map(|(number, token)| News::Invited(number, token)),
             Some("ActionInvoked") => body
                 .deserialize::<(u32, String)>()
                 .map(|(number, _action)| News::Clicked(number)),
@@ -238,6 +250,16 @@ mod tests {
             } else {
                 replaces
             };
+            let token = format!("click on {number}");
+            Self::activation_token(&emitter, 99, "of others")
+                .await
+                .unwrap();
+            Self::activation_token(&emitter, number, &token)
+                .await
+                .unwrap();
+            Self::activation_token(&emitter, 98, "of others")
+                .await
+                .unwrap();
             Self::action_invoked(&emitter, number, CLICK).await.unwrap();
             number
         }
@@ -245,6 +267,13 @@ mod tests {
         fn close_notification(&self, number: u32) {
             self.log.send(format!("close {number}")).unwrap();
         }
+
+        #[zbus(signal)]
+        async fn activation_token(
+            emitter: &SignalEmitter<'_>,
+            number: u32,
+            token: &str,
+        ) -> zbus::Result<()>;
 
         #[zbus(signal)]
         async fn action_invoked(
@@ -276,6 +305,7 @@ mod tests {
         service.object_server().at(PATH, desktop).unwrap();
         service.request_name(SERVICE).unwrap();
         let (reporter, events) = Reporter::new(|| {});
+        let invitation = reporter.invitation();
         let mut notifier = SystemNotifier::on(private.bus.clone(), reporter);
 
         notifier.notify(AskId(7), notification("Mail", "<b>one</b> & two"));
@@ -284,6 +314,7 @@ mod tests {
             "show Mail/&lt;b&gt;one&lt;/b&gt; &amp; two in the place of 0"
         );
         assert_eq!(next(&events), SystemEvent::NotificationClicked(AskId(7)));
+        assert_eq!(invitation.take(), Some("click on 1".into()));
 
         notifier.notify(AskId(8), notification("Chat", ""));
         notifier.notify(AskId(7), notification("Mail", "three"));

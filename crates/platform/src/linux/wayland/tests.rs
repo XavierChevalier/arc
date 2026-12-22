@@ -6,6 +6,7 @@ use std::io::Write as _;
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use wayland_client::protocol::wl_compositor::WlCompositor;
+use wayland_protocols::xdg::activation::v1::server::xdg_activation_v1 as activation;
 use wayland_server::backend::{ClientData, ClientId, DisconnectReason};
 use wayland_server::protocol::wl_data_device_manager::DndAction;
 use wayland_server::protocol::{
@@ -138,6 +139,11 @@ desktop! {
             desktop.device = Some(init.init(id, ()));
         }
     },
+    activation::XdgActivationV1 => |desktop, _, request, _, _| {
+        if let activation::Request::Activate { token, .. } = request {
+            desktop.say(format!("activate {token}"));
+        }
+    },
 }
 
 /// Starts the desktop, which lasts as long as the application is connected.
@@ -150,6 +156,7 @@ fn desktop(form: &'static str, list: &'static [u8]) -> (Connection, Receiver<Str
         handle.create_global::<Desktop, wl_compositor::WlCompositor, ()>(4, ());
         handle.create_global::<Desktop, wl_seat::WlSeat, ()>(5, ());
         handle.create_global::<Desktop, wl_data_device_manager::WlDataDeviceManager, ()>(3, ());
+        handle.create_global::<Desktop, activation::XdgActivationV1, ()>(1, ());
         let has_left = Arc::new(AtomicBool::new(false));
         let presence = Presence(Arc::clone(&has_left));
         handle.insert_client(theirs, Arc::new(presence)).unwrap();
@@ -244,4 +251,13 @@ fn what_is_not_a_file_is_refused_while_it_is_over_the_window() {
     turn(&connection, &mut guest);
     assert!(turn(&connection, &mut guest).is_empty());
     assert_eq!(said(&log, "destroy"), ["accept None", "destroy"]);
+}
+
+#[test]
+fn a_window_comes_to_the_front_with_the_token_it_was_given() {
+    let (connection, log) = desktop("text/plain", b"");
+    let guest = WaylandGuest::on(connection.clone(), Arc::new(|| {})).unwrap();
+    let (window, _queue) = open_window(&connection);
+    guest.activate(window.id(), "click-1".into());
+    assert_eq!(said(&log, "activate click-1").len(), 1);
 }

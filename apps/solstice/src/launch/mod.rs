@@ -17,6 +17,7 @@ use solstice_engine::{CefEngine, Display, EngineOptions, Sandbox, StartError, Wa
 use solstice_platform::{
     InstanceListener, PreferencesWatcher, Reporter, SystemClipboard, SystemDesktop, SystemDialogs,
     SystemNotifier, TerminationWatcher, UserFolders, WebFetcher, hand_over,
+    invitation_of_the_launch,
 };
 use solstice_storage::{Directories, InstanceLock, SystemKeychain, Vault};
 use solstice_ui::Fonts;
@@ -99,7 +100,9 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         None => Directories::for_user().ok_or(LaunchError::NoHome)?,
     };
     directories.create()?;
-    let Some(_lock) = lock_or_hand_over(&directories, &arguments.addresses)? else {
+    let invited = invitation_of_the_launch();
+    let lock = lock_or_hand_over(&directories, &arguments.addresses, invited.as_deref())?;
+    let Some(_lock) = lock else {
         return Ok(());
     };
     let event_loop = event_loop()?;
@@ -109,6 +112,10 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         let wake = Arc::clone(&wake);
         Reporter::new(move || wake())
     };
+    if let Some(token) = invited {
+        reporter.invite(token);
+    }
+    let invitation = reporter.invitation();
     let _listener = InstanceListener::start(directories.runtime(), reporter.clone())
         .inspect_err(|error| tracing::warn!(%error, "later launches will not find this one"));
     #[cfg(target_os = "macos")]
@@ -152,7 +159,8 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         };
         Shell::start(outfit, Box::new(engine), host)
     };
-    let mut application = Application::new(system, dialogs, signals, icon(), Box::new(start));
+    let start = Box::new(start);
+    let mut application = Application::new(system, dialogs, signals, icon(), invitation, start);
     event_loop.run_app(&mut application)?;
     application
         .failure()
@@ -177,12 +185,13 @@ fn event_loop() -> Result<EventLoop<Signal>, LaunchError> {
 fn lock_or_hand_over(
     directories: &Directories,
     addresses: &[String],
+    invitation: Option<&str>,
 ) -> Result<Option<InstanceLock>, LaunchError> {
     for _ in 0..ATTEMPTS {
         if let Some(lock) = InstanceLock::acquire(directories.data())? {
             return Ok(Some(lock));
         }
-        match hand_over(directories.runtime(), addresses) {
+        match hand_over(directories.runtime(), addresses, invitation) {
             Ok(()) => return Ok(None),
             Err(error) => tracing::info!(%error, "the running browser does not answer yet"),
         }

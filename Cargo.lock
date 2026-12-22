@@ -4454,6 +4454,7 @@ dependencies = [
  "ureq",
  "url",
  "wayland-client",
+ "wayland-protocols",
  "wayland-server",
  "winit",
  "wl-clipboard-rs",
@@ -5309,6 +5310,7 @@ dependencies = [
  "wayland-backend",
  "wayland-client",
  "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]
