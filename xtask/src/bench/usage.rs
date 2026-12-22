@@ -87,7 +87,10 @@ fn stat(text: &str) -> Option<(u32, Duration)> {
     let (_, fields) = text.rsplit_once(')')?;
     let fields: Vec<&str> = fields.split_whitespace().collect();
     let ticks = |index: usize| fields.get(index)?.parse::<u32>().ok();
-    Some((fields.get(1)?.parse().ok()?, TICK * (ticks(11)? + ticks(12)?)))
+    Some((
+        fields.get(1)?.parse().ok()?,
+        TICK * (ticks(11)? + ticks(12)?),
+    ))
 }
 
 /// The proportional size in `/proc/<id>/smaps_rollup`, in bytes.
@@ -136,7 +139,12 @@ mod tests {
     #[test]
     fn a_browser_answers_for_all_the_processes_it_started() {
         // A page is started by a helper, whose line may come after its own.
-        let processes = [process(30, 20), process(20, 10), process(10, 1), process(40, 1)];
+        let processes = [
+            process(30, 20),
+            process(20, 10),
+            process(10, 1),
+            process(40, 1),
+        ];
         let usage = sum(&processes, 10);
         assert_eq!((usage.memory, usage.work), (300, Duration::from_secs(3)));
     }

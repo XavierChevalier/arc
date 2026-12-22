@@ -5983,6 +5983,7 @@ dependencies = [
  "quick-xml",
  "resvg",
  "serde_json",
+ "solstice-testkit",
  "tar",
  "tempfile",
  "thiserror 2.0.21",

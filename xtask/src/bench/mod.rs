@@ -75,16 +75,12 @@ pub(crate) fn bench(arguments: &[String]) -> Result<String> {
     }
     let pages = Pages::serve().map_err(Failure::at(Path::new("the pages")))?;
     let names: Vec<String> = browsers.iter().map(|it| it.name.clone()).collect();
-    let lines = [
-        first_page(&browsers, &pages)?,
-        journeys(&browsers, &pages)?,
-        vec![at_rest(&browsers, &pages, FEW)?.0],
-        {
-            let (memory, work) = at_rest(&browsers, &pages, MANY)?;
-            vec![memory, work]
-        },
-    ]
-    .concat();
+    let mut lines = first_page(&browsers, &pages)?;
+    lines.extend(journeys(&browsers, &pages)?);
+    let (memory, _) = at_rest(&browsers, &pages, FEW)?;
+    lines.push(memory);
+    let (memory, work) = at_rest(&browsers, &pages, MANY)?;
+    lines.extend([memory, work]);
     println!("\n{}", table(&names, &lines));
     for tabs in SIDEBARS {
         let mut cargo = Command::new(env!("CARGO"));
