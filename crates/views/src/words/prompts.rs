@@ -87,6 +87,7 @@ words! {
     ask_sign_in_proxy(site: &str) => "The proxy {site} asks who you are" | "Le proxy {site} demande qui vous êtes";
     ask_site_says(site: &str) => "{site} says" | "{site} indique";
     ask_sign_in_exposed => "This connection is not private: your password could be read on the way." | "Cette connexion n’est pas privée\u{a0}: votre mot de passe pourrait être lu en chemin.";
+    ask_sign_in_embedded(page: &str) => "{page} shows something that comes from there. If you did not expect this question, do not answer it." | "{page} affiche un contenu qui vient de là. Si vous n’attendiez pas cette question, n’y répondez pas.";
     ask_user_name => "User name" | "Nom d’utilisateur";
     ask_password => "Password" | "Mot de passe";
     ask_sign_in_action => "Sign in" | "Se connecter";

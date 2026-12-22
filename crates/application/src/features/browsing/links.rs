@@ -10,7 +10,7 @@ use crate::ports::engine::EngineRequest;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::Disposition;
 use solstice_domain::web_address::{
-    Frame, NavigationVerdict, display_host, host_of, navigation_verdict,
+    Frame, NavigationVerdict, display_host, host_of, navigation_verdict, origin_of,
 };
 
 /// A link or a script wants something opened. What nobody clicked on is refused.
@@ -40,7 +40,10 @@ pub(super) fn open_requested(
 /// there; without a page, they gave the address themselves.
 pub(crate) fn offer_application(ctx: &mut Context<'_>, over: Option<TabId>, url: &str) {
     match over {
-        Some(tab) => prompts::offer_application(ctx, tab, url, true),
+        Some(tab) => {
+            let origin = ctx.state.address(tab).and_then(origin_of);
+            prompts::offer_application(ctx, tab, url, origin, true);
+        }
         None => ctx.system(SystemRequest::OpenAddress(url.to_owned())),
     }
 }

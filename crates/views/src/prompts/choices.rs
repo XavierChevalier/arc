@@ -3,7 +3,7 @@
 use super::page_text;
 use super::sheet::{Sheet, quoted};
 use crate::Element;
-use crate::stage::lettering;
+use crate::stage::{lettering, names};
 use crate::view::View;
 use solstice_application::features::prompts::{Answer, Prompt};
 use solstice_ui::controls::ButtonLook;
@@ -66,7 +66,7 @@ fn account(view: &View<'_>, site: &str, username: &str) -> Element {
     let names = column()
         .fill_space()
         .child(username.truncate())
-        .child(lettering::muted(tokens, site.to_owned()).truncate());
+        .child(lettering::muted(tokens, site.to_owned()).truncate_start());
     quoted(
         view,
         row()
@@ -76,24 +76,29 @@ fn account(view: &View<'_>, site: &str, username: &str) -> Element {
     )
 }
 
+/// Without an origin nobody is named, and nobody can be allowed for good.
 pub(super) fn open_application(
     view: &View<'_>,
     prompt: &Prompt,
-    site: &str,
+    origin: Option<&str>,
     address: &str,
 ) -> Element {
     let words = view.words;
+    let site = origin.and_then(names::host_in);
+    let site = site.unwrap_or_else(|| words.ask_unknown_site().into_owned());
     let tokens = view.tokens();
     let sheet = Sheet::new(view, prompt, "external", words.ask_open_application());
     let later = sheet.button(ButtonLook::Plain, words.ask_refuse_once(), Answer::Refuse);
     let open = sheet.button(ButtonLook::Plain, words.ask_open_action(), Answer::Accept);
-    let hint = lettering::muted(tokens, words.ask_open_application_hint(site));
+    let hint = lettering::muted(tokens, words.ask_open_application_hint(&site));
     let address = lettering::code(tokens, page_text::plain_line(address, NAME));
     let address = address.color(tokens.colors.text).max_lines(2);
+    let sheet = sheet.body(hint).body(quoted(view, address));
+    let sheet = match origin {
+        Some(_) => sheet.aside(words.ask_open_always(), Answer::AcceptAlways),
+        None => sheet,
+    };
     sheet
-        .body(hint)
-        .body(quoted(view, address))
-        .aside(words.ask_open_always(), Answer::AcceptAlways)
         .action(open)
         .action(later.autofocus())
         .floating()

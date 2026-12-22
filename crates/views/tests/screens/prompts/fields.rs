@@ -1,16 +1,21 @@
 //! Questions with something to type.
 
 use super::{REQUEST, asked, behind, given, on_enter, on_escape, title};
-use crate::stage::situations::{ask, open, reading};
-use crate::support::{Screen, screen};
+use crate::support::Screen;
 use solstice_application::features::prompts::{Answer, PageQuestion};
 use solstice_application::ports::engine::{DialogKind, Secret};
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{button, role};
 
 pub(super) fn sign_in(realm: &str, proxy: bool) -> PageQuestion {
+    sign_in_to("https://router.example.com/", false, realm, proxy)
+}
+
+fn sign_in_to(url: &str, embedded: bool, realm: &str, proxy: bool) -> PageQuestion {
     PageQuestion::Authentication {
         request: REQUEST,
+        url: url.into(),
+        embedded,
         host: "router.example.com".into(),
         realm: realm.into(),
         proxy,
@@ -88,10 +93,25 @@ fn an_exposed_connection_is_told_before_a_password_is_typed() {
         ("https://shop.example/", false),
         ("http://192.168.1.1/", false),
     ] {
-        let (mut browser, _) = reading();
-        let tab = open(&mut browser, url, "Page");
-        ask(&mut browser, tab, sign_in("", false));
-        assert_eq!(warned(&screen(browser)), exposed, "{url}");
+        // The page is still the one before, which has nothing to do with it.
+        let (screen, _) = asked(sign_in_to(url, false, "", false));
+        assert_eq!(warned(&screen), exposed, "{url}");
+    }
+}
+
+#[test]
+fn a_page_that_makes_another_server_ask_for_a_password_is_named() {
+    let suspicious = |screen: &Screen| {
+        let warning = "example.com shows something that comes from there";
+        screen.exists(role(Role::Label).containing(warning))
+    };
+    for (url, embedded, expected) in [
+        ("https://cdn.elsewhere.example/pixel", true, true),
+        ("https://example.com/private/chart", true, false),
+        ("https://elsewhere.example/", false, false),
+    ] {
+        let (screen, _) = asked(sign_in_to(url, embedded, "", false));
+        assert_eq!(suspicious(&screen), expected, "{url} {embedded}");
     }
 }
 

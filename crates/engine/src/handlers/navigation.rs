@@ -1,7 +1,7 @@
 use super::network::Network;
 use crate::devtools::FRONT_END;
 use crate::locks::lock;
-use crate::mapping::address::{Verdict, judge};
+use crate::mapping::address::{Verdict, judge, site_origin};
 use crate::mapping::certificate::{error_name, fingerprint, unix_seconds};
 use crate::page::{Debut, Page, Role};
 use crate::questions::Question;
@@ -30,17 +30,18 @@ wrap_request_handler! {
             frame: Option<&mut Frame>,
             request: Option<&mut Request>,
             _user_gesture: c_int,
-            _is_redirect: c_int,
+            is_redirect: c_int,
         ) -> c_int {
             let (Some(frame), Some(request)) = (frame, request) else { return 0 };
             let main = frame.is_main() == 1;
-            int(!self.page.may_navigate(main, &owned(&request.url())))
+            let step = Step { main, redirected: is_redirect == 1 };
+            int(!self.page.may_navigate(step, &owned(&request.url())))
         }
 
         fn on_open_urlfrom_tab(
             &self,
             _browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            frame: Option<&mut Frame>,
             target_url: Option<&CefString>,
             target_disposition: WindowOpenDisposition,
             user_gesture: c_int,
@@ -49,8 +50,10 @@ wrap_request_handler! {
                 return 0;
             }
             // Links opened this way have no link to their opener, so nothing has to be kept.
+            let opener = frame.and_then(|frame| site_origin(&owned(&frame.url())));
+            let address = string(target_url);
             let popup =
-                self.page.open_elsewhere(&string(target_url), target_disposition, user_gesture == 1);
+                self.page.open_elsewhere(&address, opener, target_disposition, user_gesture == 1);
             drop(popup);
             1
         }
@@ -59,19 +62,22 @@ wrap_request_handler! {
             &self,
             _browser: Option<&mut Browser>,
             _frame: Option<&mut Frame>,
-            _request: Option<&mut Request>,
-            _is_navigation: c_int,
+            request: Option<&mut Request>,
+            is_navigation: c_int,
             _is_download: c_int,
-            _request_initiator: Option<&CefString>,
+            request_initiator: Option<&CefString>,
             _disable_default_handling: Option<&mut c_int>,
         ) -> Option<ResourceRequestHandler> {
+            if let (1, Some(request)) = (is_navigation, request) {
+                self.page.leaves(&owned(&request.url()), &string(request_initiator));
+            }
             Some(Network::new(self.page.shared.clone(), Some(self.page.clone())))
         }
 
         fn auth_credentials(
             &self,
             _browser: Option<&mut Browser>,
-            _origin_url: Option<&CefString>,
+            origin_url: Option<&CefString>,
             is_proxy: c_int,
             host: Option<&CefString>,
             port: c_int,
@@ -84,9 +90,13 @@ wrap_request_handler! {
             let request = self.page.shared.questions.ask(self.page.key, question);
             let host = format!("{}:{port}", string(host));
             let realm = string(realm);
+            let url = string(origin_url);
+            let embedded = !lock(&self.page.requests).is_document(&url);
             self.page.report(move |tab| EngineEvent::AuthenticationAsked {
                 request,
                 tab,
+                url,
+                embedded,
                 host,
                 realm,
                 proxy: is_proxy == 1,
@@ -132,8 +142,18 @@ wrap_request_handler! {
     }
 }
 
+/// How a navigation starts.
+#[derive(Clone, Copy)]
+struct Step {
+    /// It replaces the page rather than one of its frames.
+    main: bool,
+    /// A server answered with another address.
+    redirected: bool,
+}
+
 impl Page {
-    fn may_navigate(self: &Arc<Self>, main: bool, address: &str) -> bool {
+    fn may_navigate(self: &Arc<Self>, step: Step, address: &str) -> bool {
+        let main = step.main;
         match self.role {
             Role::Content => {}
             // The front end has a hold on another page: nothing may take its place.
@@ -157,10 +177,22 @@ impl Page {
                 true
             }
             Verdict::Refused => false,
-            Verdict::External => {
-                self.leave_to_system(address);
+            // The server that sends elsewhere is the one that asks. Nothing else tells about it.
+            Verdict::External if step.redirected => {
+                let server = main.then(|| lock(&self.requests).latest().to_owned());
+                self.leave_to_system(address, server.as_deref().and_then(site_origin));
                 false
             }
+            // It goes no further than `leaves`, which knows who started it: here, a link of a
+            // frame that targets the whole page looks like one of the page.
+            Verdict::External => true,
+        }
+    }
+
+    /// The document of `initiator` leads to `address`.
+    fn leaves(&self, address: &str, initiator: &str) {
+        if self.role == Role::Content && judge("", address) == Verdict::External {
+            self.leave_to_system(address, site_origin(initiator));
         }
     }
 }

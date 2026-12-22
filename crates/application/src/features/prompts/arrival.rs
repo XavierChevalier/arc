@@ -11,7 +11,7 @@ use crate::ports::system::{FileDialog, FileDialogKind, FileFilter};
 use crate::ports::vocabulary::Text;
 use solstice_domain::ids::TabId;
 use solstice_domain::permissions::{PermissionKind, PermissionOutcome};
-use solstice_domain::web_address::{Frame, NavigationVerdict, navigation_verdict, origin_of};
+use solstice_domain::web_address::{Frame, NavigationVerdict, navigation_verdict};
 
 pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
     match fact {
@@ -21,12 +21,16 @@ pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
         EngineEvent::AuthenticationAsked {
             request,
             tab,
+            url,
+            embedded,
             host,
             realm,
             proxy,
         } => {
             let question = PageQuestion::Authentication {
                 request: *request,
+                url: url.clone(),
+                embedded: *embedded,
                 host: host.clone(),
                 realm: realm.clone(),
                 proxy: *proxy,
@@ -117,21 +121,28 @@ fn permission(ctx: &mut Context<'_>, fact: &EngineEvent) {
         EngineEvent::ExternalProtocol {
             tab,
             url,
+            origin,
             user_gesture,
-        } => offer_application(ctx, *tab, url, *user_gesture),
+        } => offer_application(ctx, *tab, url, origin.clone(), *user_gesture),
         _ => {}
     }
 }
 
-/// A page leads to another application. What nobody clicked on is refused.
-pub(crate) fn offer_application(ctx: &mut Context<'_>, tab: TabId, url: &str, user_gesture: bool) {
+/// A page leads to another application, or something in it that belongs to `origin`. What nobody
+/// clicked on is refused.
+pub(crate) fn offer_application(
+    ctx: &mut Context<'_>,
+    tab: TabId,
+    url: &str,
+    origin: Option<String>,
+    user_gesture: bool,
+) {
     let Some(from) = ctx.state.address(tab) else {
         return;
     };
     if navigation_verdict(url, Some(from), Frame::Main) != NavigationVerdict::External {
         return;
     }
-    let origin = origin_of(from);
     let outcome = match &origin {
         Some(origin) => {
             let asked = permissions::Asked {
@@ -141,7 +152,7 @@ pub(crate) fn offer_application(ctx: &mut Context<'_>, tab: TabId, url: &str, us
             };
             permissions::outcome(ctx.state, asked, &[PermissionKind::OpenExternalApp])
         }
-        // A new tab: the address comes from the user, not from a site.
+        // A new tab, whose address comes from the user, or a document that belongs to no site.
         None if user_gesture => PermissionOutcome::Ask,
         None => PermissionOutcome::Denied,
     };
@@ -150,7 +161,7 @@ pub(crate) fn offer_application(ctx: &mut Context<'_>, tab: TabId, url: &str, us
         PermissionOutcome::Allowed => ctx.system(SystemRequest::OpenAddress(url)),
         PermissionOutcome::Ask => {
             // A second click on the same link asks nothing new.
-            let question = PageQuestion::OpenApplication { url };
+            let question = PageQuestion::OpenApplication { url, origin };
             withdraw(ctx, tab, |pending| *pending == question);
             ask(ctx, tab, question);
         }

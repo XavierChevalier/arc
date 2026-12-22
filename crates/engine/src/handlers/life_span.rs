@@ -1,12 +1,12 @@
 use super::PageClient;
 use crate::engine::browser::{settings, window};
 use crate::locks::lock;
-use crate::mapping::address::{Verdict, judge};
+use crate::mapping::address::{Verdict, judge, site_origin};
 use crate::mapping::disposition::{Opening, opening};
 use crate::page::{Life, Page, Role};
-use crate::strings::string;
+use crate::strings::{owned, string};
 use cef::{
-    Browser, BrowserSettings, CefString, Client, DictionaryValue, Frame, ImplBrowserHost,
+    Browser, BrowserSettings, CefString, Client, DictionaryValue, Frame, ImplBrowserHost, ImplFrame,
     ImplLifeSpanHandler, LifeSpanHandler, PopupFeatures, WindowInfo, WindowOpenDisposition,
     WrapLifeSpanHandler, rc::Rc, wrap_life_span_handler,
 };
@@ -26,7 +26,7 @@ wrap_life_span_handler! {
         fn on_before_popup(
             &self,
             _browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            frame: Option<&mut Frame>,
             _popup_id: c_int,
             target_url: Option<&CefString>,
             _target_frame_name: Option<&CefString>,
@@ -41,8 +41,9 @@ wrap_life_span_handler! {
         ) -> c_int {
             let address = string(target_url);
             let address = if address.is_empty() { "about:blank".to_owned() } else { address };
+            let opener = frame.and_then(|frame| site_origin(&owned(&frame.url())));
             let allowed =
-                self.page.open_elsewhere(&address, target_disposition, user_gesture == 1);
+                self.page.open_elsewhere(&address, opener, target_disposition, user_gesture == 1);
             if let (Some(popup), Some(info), Some(new_client), Some(new_settings)) =
                 (allowed, window_info, client, browser_settings)
             {
@@ -90,11 +91,12 @@ wrap_life_span_handler! {
 }
 
 impl Page {
-    /// The page wants something opened outside of itself. Returns the page to link it to, if the
-    /// opener needs to keep a hand on it.
+    /// The page, or its frame of the site `opener`, wants something opened outside of itself.
+    /// Returns the page to link it to, if the opener needs to keep a hand on it.
     pub(super) fn open_elsewhere(
         self: &Arc<Self>,
         address: &str,
+        opener: Option<String>,
         wanted: WindowOpenDisposition,
         user_gesture: bool,
     ) -> Option<Arc<Self>> {
@@ -102,7 +104,7 @@ impl Page {
         match judge(&from, address) {
             Verdict::Refused => return None,
             Verdict::External => {
-                self.leave_to_system(address);
+                self.leave_to_system(address, opener);
                 return None;
             }
             Verdict::Allowed => {}
@@ -149,13 +151,15 @@ impl Page {
         self.mute_reports();
     }
 
-    /// Another application understands this address; the user is asked first.
-    pub(super) fn leave_to_system(&self, address: &str) {
+    /// Another application understands this address; the user is asked first. `origin` is the site
+    /// that leads there, if it is known.
+    pub(super) fn leave_to_system(&self, address: &str, origin: Option<String>) {
         let url = address.to_owned();
         let user_gesture = lock(&self.visit).was_touched_lately(Instant::now());
         self.report(move |tab| EngineEvent::ExternalProtocol {
             tab,
             url,
+            origin,
             user_gesture,
         });
     }

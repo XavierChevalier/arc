@@ -41,7 +41,19 @@ pub(crate) fn site_of(view: &View<'_>, tab: TabId) -> Option<String> {
 
 /// The host of an address or of an origin, for a sentence.
 pub(crate) fn host_in(address: &str) -> Option<String> {
-    Some(display_host(&host_of(address)?))
+    Some(shortened(&display_host(&host_of(address)?)))
+}
+
+/// Letters of a host in a sentence, which must not run out of the few lines it has.
+const LETTERS: usize = 80;
+
+/// A name of a site is read from its end: whoever owns `evil.example` can put
+/// `accounts.bank.example.` and two hundred letters before it.
+pub(crate) fn shortened(host: &str) -> String {
+    match host.char_indices().nth_back(LETTERS) {
+        Some((start, first)) => format!("…{}", &host[start + first.len_utf8()..]),
+        None => host.to_owned(),
+    }
 }
 
 /// The icon of the site a tab shows.

@@ -3,12 +3,12 @@
 use super::page_text;
 use super::sheet::{Sheet, answer, quoted};
 use crate::Element;
-use crate::stage::lettering;
+use crate::stage::{lettering, names};
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::prompts::{Answer, Prompt};
 use solstice_application::ports::engine::Secret;
-use solstice_domain::web_address::{host_of, is_local_host};
+use solstice_domain::web_address::{host_of, is_local_host, origin_of};
 use solstice_ui::TextField;
 use solstice_ui::controls::{ButtonLook, button, text_input};
 use solstice_ui::prelude::*;
@@ -20,9 +20,13 @@ const REALM: usize = 160;
 
 /// Who asks: a site, or the proxy in between.
 pub(super) struct Server<'a> {
+    /// What it protects.
+    pub url: &'a str,
     pub host: &'a str,
     pub realm: &'a str,
     pub is_proxy: bool,
+    /// The page includes something of this server, and may be from somewhere else.
+    pub is_embedded: bool,
 }
 
 pub(super) fn view(view: &View<'_>, prompt: &Prompt, server: &Server<'_>) -> Element {
@@ -40,7 +44,13 @@ pub(super) fn view(view: &View<'_>, prompt: &Prompt, server: &Server<'_>) -> Ele
         let realm = lettering::body(tokens, realm).max_lines(2);
         sheet = sheet.body(quoted(view, column().gap(2.0).children([who, realm])));
     }
-    if !server.is_proxy && is_exposed(view, prompt) {
+    let page = view.state.address(prompt.tab).unwrap_or_default();
+    let is_stranger = server.is_embedded && origin_of(page) != origin_of(server.url);
+    if !server.is_proxy && is_stranger {
+        let page = names::host_in(page).unwrap_or_else(|| words.ask_unknown_site().into_owned());
+        sheet = sheet.body(warning(view, words.ask_sign_in_embedded(&page)));
+    }
+    if !server.is_proxy && is_exposed(server.url) {
         sheet = sheet.body(warning(view, words.ask_sign_in_exposed()));
     }
     let user = text_field("").kept(USER);
@@ -75,9 +85,9 @@ fn field(
     column().gap(4.0).shrink(0.0).child(label).child(input)
 }
 
-/// Whether the answer would travel in clear over a network.
-fn is_exposed(view: &View<'_>, prompt: &Prompt) -> bool {
-    let address = view.state.address(prompt.tab).unwrap_or_default();
+/// Whether the answer would travel in clear over a network. The page on screen says nothing about
+/// it: another one may be on its way.
+fn is_exposed(address: &str) -> bool {
     let host = host_of(address).unwrap_or_default();
     address.starts_with("http://") && !is_local_host(&host)
 }

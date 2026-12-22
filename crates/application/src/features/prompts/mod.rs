@@ -34,6 +34,9 @@ pub enum PageQuestion {
     },
     Authentication {
         request: RequestId,
+        /// What the server protects: the page, or something it embeds.
+        url: String,
+        embedded: bool,
         host: String,
         realm: String,
         proxy: bool,
@@ -66,6 +69,9 @@ pub enum PageQuestion {
     },
     OpenApplication {
         url: String,
+        /// The site that leads there, which is not always the one of the tab. Without one, no
+        /// answer can be remembered.
+        origin: Option<String>,
     },
     DangerousDownload {
         download: DownloadId,

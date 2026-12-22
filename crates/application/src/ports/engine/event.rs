@@ -142,6 +142,10 @@ pub enum EngineEvent {
     AuthenticationAsked {
         request: RequestId,
         tab: TabId,
+        /// What the server protects.
+        url: String,
+        /// It is something inside the page, such as a frame, rather than the page itself.
+        embedded: bool,
         host: String,
         realm: String,
         proxy: bool,
@@ -221,6 +225,9 @@ pub enum EngineEvent {
     ExternalProtocol {
         tab: TabId,
         url: String,
+        /// The site whose document leads there. It may be a frame of the page, or the page that
+        /// opened this one. `None` when it belongs to no site, or when nobody knows.
+        origin: Option<String>,
         /// The user just clicked, typed or chose an address; the page may have changed since.
         user_gesture: bool,
     },

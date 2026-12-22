@@ -185,7 +185,9 @@ fn an_address_for_another_application_is_offered_over_the_current_tab() {
     open_as(&mut browser, "mailto:ada@example.com", Disposition::NewTab);
     let url = "mailto:ada@example.com".into();
     let prompt = browser.state().prompt_for(tab).unwrap();
-    assert_eq!(prompt.question, PageQuestion::OpenApplication { url });
+    let origin = Some("https://example.com".into());
+    let question = PageQuestion::OpenApplication { url, origin };
+    assert_eq!(prompt.question, question);
     assert_eq!(today(&browser), items([tab]));
 }
 

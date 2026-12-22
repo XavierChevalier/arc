@@ -4,9 +4,17 @@ use super::*;
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
 
 fn asks_to_open(tab: TabId, url: &str, user_gesture: bool) -> EngineEvent {
+    asks_from(Some(SHOP), tab, url, user_gesture)
+}
+
+/// The site of the page under test.
+const SHOP: &str = "https://shop.example";
+
+fn asks_from(origin: Option<&str>, tab: TabId, url: &str, user_gesture: bool) -> EngineEvent {
     EngineEvent::ExternalProtocol {
         tab,
         url: url.into(),
+        origin: origin.map(str::to_owned),
         user_gesture,
     }
 }
@@ -153,7 +161,10 @@ fn another_application_opens_with_the_agreement_of_the_user() {
     browser.report(asks_to_open(tab, "mailto:ada@shop.example", true));
     assert!(browser.take_system_requests().is_empty());
     let url = "mailto:ada@shop.example".to_owned();
-    let question = PageQuestion::OpenApplication { url: url.clone() };
+    let question = PageQuestion::OpenApplication {
+        url: url.clone(),
+        origin: Some(SHOP.into()),
+    };
     assert_eq!(pending(&browser, tab).question, question);
     answer(&mut browser, tab, Answer::Accept);
     let requests = browser.take_system_requests();
@@ -174,8 +185,32 @@ fn a_site_may_always_open_other_applications() {
         [SystemRequest::OpenAddress("meet:two".into())]
     );
     let other = browser.open("https://news.example/");
-    browser.report(asks_to_open(other, "meet:three", true));
+    let news = Some("https://news.example");
+    browser.report(asks_from(news, other, "meet:three", true));
     assert!(browser.state().prompt_for(other).is_some());
+}
+
+/// An advertisement in a frame of the shop, or a page that sends the tab of the shop elsewhere.
+#[test]
+fn a_stranger_cannot_use_what_was_allowed_to_the_page_it_is_in() {
+    let (mut browser, tab) = on_page();
+    browser.report(asks_to_open(tab, "meet:one", true));
+    answer(&mut browser, tab, Answer::AcceptAlways);
+    browser.take_effects();
+    for stranger in [Some("https://ads.example"), None] {
+        browser.report(asks_from(stranger, tab, "meet:two", true));
+        assert_eq!(browser.take_system_requests(), [], "{stranger:?}");
+        let question = PageQuestion::OpenApplication {
+            url: "meet:two".into(),
+            origin: stranger.map(str::to_owned),
+        };
+        assert_eq!(pending(&browser, tab).question, question);
+        answer(&mut browser, tab, Answer::RefuseAlways);
+    }
+    browser.report(asks_to_open(tab, "meet:three", true));
+    let open = SystemRequest::OpenAddress("meet:three".into());
+    let opened = browser.take_system_requests();
+    assert_eq!(opened, [open], "the shop did nothing wrong");
 }
 
 #[test]

@@ -90,6 +90,7 @@ fn save_password(username: &str, update: bool) -> PageQuestion {
 fn open_application() -> PageQuestion {
     PageQuestion::OpenApplication {
         url: "mailto:ada@example.com".into(),
+        origin: Some("https://example.com".into()),
     }
 }
 
@@ -245,6 +246,20 @@ fn another_application_opens_once_or_always() {
     for (name, answer) in expected {
         assert_eq!(behind(open_application(), name), answer, "{name}");
     }
+}
+
+#[test]
+fn another_application_is_wanted_by_whoever_leads_there() {
+    let wanted_by = |origin: Option<&str>| PageQuestion::OpenApplication {
+        url: "meet:one".into(),
+        origin: origin.map(str::to_owned),
+    };
+    let (screen, _) = asked(wanted_by(Some("https://ads.example")));
+    assert!(screen.exists(role(Role::Label).containing("ads.example wants")));
+    let (screen, _) = asked(wanted_by(None));
+    assert!(screen.exists(role(Role::Label).containing("This page wants")));
+    let always = button("Always for this site");
+    assert!(!screen.exists(always), "nobody would be allowed");
 }
 
 #[test]

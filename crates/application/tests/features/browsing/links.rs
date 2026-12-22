@@ -163,9 +163,11 @@ fn another_application_opens_only_with_the_agreement_of_the_user() {
     let tab = browser.open(PAGE);
     browser.take_effects();
     let url = String::from("zoommtg://join?id=1");
+    let origin = Some("https://example.com".to_owned());
     let asked = EngineEvent::ExternalProtocol {
         tab,
         url: url.clone(),
+        origin: origin.clone(),
         user_gesture: true,
     };
     browser.report(asked.clone());
@@ -174,7 +176,8 @@ fn another_application_opens_only_with_the_agreement_of_the_user() {
     assert_eq!(browser.take_system_requests(), []);
     let prompts = &browser.state().prompts;
     assert_eq!(prompts.len(), 1);
-    assert_eq!(prompts[0].question, PageQuestion::OpenApplication { url });
+    let question = PageQuestion::OpenApplication { url, origin };
+    assert_eq!(prompts[0].question, question);
 }
 
 #[test]
