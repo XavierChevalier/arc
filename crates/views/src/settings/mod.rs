@@ -3,18 +3,22 @@
 //! Each section gathers its settings with [`parts`]. Switches and choices send the whole settings
 //! back with one thing changed; what needs several fields is a form, kept by the core.
 
+
 mod about;
 mod appearance;
-
+mod clearing;
 mod downloads;
-
+mod engine_form;
 mod general;
 pub(crate) mod import;
 mod links;
+mod order;
 mod parts;
 mod passwords;
 mod privacy;
-
+mod profiles;
+mod rule_form;
+mod rules;
 mod search;
 mod sections;
 mod shortcuts;

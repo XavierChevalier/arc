@@ -51,6 +51,8 @@ pub struct Environment {
     /// Where files go when the user chose nothing.
     pub downloads: PathBuf,
     pub version: String,
+    /// That of Chromium, as people know it: `151.0.7922.109`.
+    pub engine_version: String,
 }
 
 #[derive(Debug)]

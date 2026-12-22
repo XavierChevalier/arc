@@ -63,8 +63,10 @@ fn light(view: &View<'_>) -> Element {
         .label(words.settings_light())
         .arrow_keys(ArrowKeys::GRID.choosing())
         .wrap()
-        .gap(10.0)
-        .padding(10.0)
+        .justify(Justify::Center)
+        .gap(8.0)
+        .padding_x(6.0)
+        .padding_y(10.0)
         .children(choices)
 }
 

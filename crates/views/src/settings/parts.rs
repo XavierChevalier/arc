@@ -95,6 +95,10 @@ impl Group {
         self
     }
 
+    pub(super) const fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
     pub(super) fn element(self, view: &View<'_>) -> Element {
         let tokens = view.tokens();
         let line = tokens.colors.separator;
@@ -103,6 +107,9 @@ impl Group {
             row.when(rank > 0, |row| row.child(hairline(line)))
         });
         let surface = parts::group(view).padding(EDGE).children(rows);
+        if self.heading.is_none() {
+            return surface;
+        }
         let words = column()
             .fill_space()
             .gap(3.0)
@@ -206,10 +213,19 @@ pub(super) struct Field {
 }
 
 impl Field {
+    /// The one to fill first: it takes the keyboard when the form opens.
+    pub(super) fn first(self, view: &View<'_>) -> Element {
+        self.build(view, Element::autofocus)
+    }
+
     pub(super) fn element(self, view: &View<'_>) -> Element {
+        self.build(view, |input| input)
+    }
+
+    fn build(self, view: &View<'_>, prepare: impl FnOnce(Element) -> Element) -> Element {
         let tokens = &view.look.on_panel();
         let label = detail(tokens, self.label.clone()).weight(500);
-        let input = text_input(tokens, self.label, self.input);
+        let input = prepare(text_input(tokens, self.label, self.input));
         let has_problem = self.problem.is_some();
         let hint = self.hint.filter(|_| !has_problem);
         column()

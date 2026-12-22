@@ -5,12 +5,12 @@ use crate::look::Look;
 use solstice_domain::settings::SidebarSide;
 use solstice_ui::prelude::*;
 
-pub(super) const WIDTH: f32 = 158.0;
-pub(super) const HEIGHT: f32 = 100.0;
+pub(super) const WIDTH: f32 = 188.0;
+pub(super) const HEIGHT: f32 = 118.0;
 const RADIUS: f32 = 10.0;
 
 const MARGIN: f32 = 8.0;
-const SIDEBAR: f32 = 32.0;
+const SIDEBAR: f32 = 40.0;
 /// Between the sidebar and the page.
 const GAP: f32 = 7.0;
 
@@ -80,13 +80,13 @@ fn sidebar(look: &Look, arrangement: Arrangement) -> Element {
     let colors = look.tokens.colors;
     let quiet = colors.text.alpha(0.3);
     let chosen = row()
-        .size(SIDEBAR, 9.0)
+        .size(SIDEBAR, 10.0)
         .radius(3.0)
-        .gap(3.0)
+        .gap(4.0)
         .fill(colors.selected)
-        .child(row().size(1.5, 5.0).radius(0.75).fill(colors.accent))
-        .child(line(17.0, colors.text.alpha(0.7)));
-    let sun = row().square(6.0).radius(3.0).fill(colors.accent);
+        .child(row().size(1.5, 6.0).radius(0.75).fill(colors.accent))
+        .child(line(22.0, colors.text.alpha(0.7)));
+    let sun = row().square(7.0).radius(3.5).fill(colors.accent);
     let horizon = row()
         .size(SIDEBAR, 1.0)
         .margin_top(1.5)
@@ -100,9 +100,9 @@ fn sidebar(look: &Look, arrangement: Arrangement) -> Element {
         .gap(5.0)
         .transition_of([Property::Inset], motion::PANELS)
         .child(chosen)
-        .child(line(22.0, quiet).margin_left(4.5))
-        .child(line(16.0, quiet).margin_left(4.5))
-        .child(line(20.0, quiet).margin_left(4.5))
+        .child(line(28.0, quiet).margin_left(5.5))
+        .child(line(19.0, quiet).margin_left(5.5))
+        .child(line(24.0, quiet).margin_left(5.5))
         .child(spacer())
         .child(column().align(Align::Center).child(sun).child(horizon))
 }
@@ -111,20 +111,20 @@ fn page(look: &Look, arrangement: Arrangement) -> Element {
     let colors = look.tokens.colors;
     let width = WIDTH - 2.0 * MARGIN - SIDEBAR - GAP;
     let toolbar = arrangement.toolbar.then(|| {
-        line(width - 20.0, colors.text.alpha(0.16))
+        line(width - 24.0, colors.text.alpha(0.16))
             .key("toolbar")
             .margin_bottom(3.0)
             .presence(Presence::fade().collapse(), motion::PANELS)
     });
-    let words = [48.0, 74.0, 66.0, 70.0, 40.0].map(|width| line(width, colors.text.alpha(0.13)));
+    let words = [58.0, 92.0, 80.0, 88.0, 50.0].map(|width| line(width, colors.text.alpha(0.13)));
     column()
         .absolute()
         .top(MARGIN)
         .left(arrangement.page_left())
         .size(width, HEIGHT - 2.0 * MARGIN)
         .radius(6.0)
-        .padding(10.0)
-        .gap(7.0)
+        .padding(12.0)
+        .gap(8.0)
         .align(Align::Start)
         .fill(colors.panel)
         .shadow(Shadow {
@@ -135,6 +135,6 @@ fn page(look: &Look, arrangement: Arrangement) -> Element {
         })
         .transition_of([Property::Inset], motion::PANELS)
         .children(toolbar)
-        .child(line(30.0, colors.text.alpha(0.55)).margin_bottom(2.0))
+        .child(line(38.0, colors.text.alpha(0.55)).margin_bottom(2.0))
         .children(words)
 }
