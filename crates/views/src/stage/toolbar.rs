@@ -179,7 +179,9 @@ fn written_address(view: &View<'_>, url: &str) -> Element {
     lettering::muted(tokens, address).highlight(host, strong)
 }
 
+/// Pages of the browser have nothing to tell.
 fn about_site(view: &View<'_>, tab: TabId) -> Option<Element> {
+    view.state.page(tab)?;
     let security = connection::security_of(view, tab)?;
     let (icon, color) = connection::emblem(view, security);
     let open = matches!(view.window.overlay, Some(Overlay::SitePanel));

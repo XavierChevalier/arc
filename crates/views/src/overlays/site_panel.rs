@@ -58,8 +58,11 @@ pub(crate) fn view(view: &View<'_>) -> Option<Element> {
         .focus_trap()
         .on_escape(close.clone())
         .child(header(view, tab, name))
-        .child(safety(view, security))
-        .children(protection(view, &site))
+        .child(
+            column()
+                .child(safety(view, security))
+                .children(protection(view, &site)),
+        )
         .children(permissions::view(view, &site))
         .child(separator(view.tokens()))
         .child(actions(view, &site));

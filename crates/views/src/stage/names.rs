@@ -2,6 +2,7 @@
 
 use crate::Element;
 use crate::images::ImageKey;
+use crate::sidebar::face::initial_tile;
 use crate::view::View;
 use solstice_application::internal_page::InternalPage;
 use solstice_domain::ids::TabId;
@@ -53,19 +54,29 @@ pub(crate) fn favicon(view: &View<'_>, tab: TabId, side: f32) -> Element {
     let known = live.or_else(stored).map(ImageKey::Favicon);
     let image = known.and_then(|key| view.images.picture(&key));
     let element = match image {
-        Some(image) => picture(image.texture).radius(side / 5.0).clip(),
-        None => icon(pictogram(view, tab)).color(view.tokens().colors.text_muted),
+        Some(image) => picture(image.texture).radius(side * 0.22).clip(),
+        None => stand_in(view, tab, side),
     };
     element.square(side).shrink(0.0).decorative()
 }
 
-fn pictogram(view: &View<'_>, tab: TabId) -> &'static str {
-    match view.state.internal_page(tab) {
+/// The picture of a page of the browser, or of a site that has none.
+fn stand_in(view: &View<'_>, tab: TabId, side: f32) -> Element {
+    let name = match view.state.internal_page(tab) {
         Some(InternalPage::Welcome) => "sun",
         Some(InternalPage::Settings(_)) => "settings",
         Some(InternalPage::Library(_)) => "library",
         Some(InternalPage::Board(_)) => "board",
         Some(InternalPage::Note(_)) => "note",
-        None => "globe",
-    }
+        None => {
+            let address = view.state.address(tab).unwrap_or_default();
+            let tile = initial_tile(view.tokens(), address, side);
+            return tile.unwrap_or_else(|| muted_icon(view, "globe"));
+        }
+    };
+    muted_icon(view, name)
+}
+
+fn muted_icon(view: &View<'_>, name: &'static str) -> Element {
+    icon(name).color(view.tokens().colors.text_muted)
 }

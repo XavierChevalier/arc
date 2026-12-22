@@ -7,7 +7,7 @@ mod address;
 mod downloads;
 mod drag;
 mod edge;
-mod face;
+pub(crate) mod face;
 mod favorites;
 mod glyphs;
 mod heading;

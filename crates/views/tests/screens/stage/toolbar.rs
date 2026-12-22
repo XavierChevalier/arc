@@ -7,10 +7,12 @@ use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::permissions::SiteCommand;
 use solstice_application::features::preview::PreviewCommand;
+use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::state::WindowKind;
 use solstice_domain::ids::{IdSequence, TabId};
 use solstice_domain::omnibox::CommandBarMode;
+use solstice_application::internal_page::SettingsSection;
 use solstice_domain::shortcuts::Platform;
 use solstice_domain::workspace::NewSpace;
 use solstice_testkit::browser::Browser;
@@ -96,6 +98,15 @@ fn without_a_tab_the_toolbar_offers_to_search() {
     screen.click(button("Search or enter an address").within(&bar));
     let open = CommandBarCommand::Open(CommandBarMode::NewTab);
     assert_eq!(last(&screen), Some(&open.into()));
+}
+
+#[test]
+fn a_page_of_the_browser_has_no_site_to_tell_about() {
+    let (mut browser, _) = with_toolbar();
+    browser.send(SettingsCommand::Open(SettingsSection::General));
+    let screen = screen(browser);
+    assert!(screen.exists(on_stage(button("Edit address"))));
+    assert!(!screen.exists(on_stage(button("About this site"))));
 }
 
 #[test]

@@ -17,7 +17,7 @@ words! {
     page_choose_space => "Choose another space" | "Choisir un autre espace";
 
     // Panes.
-    pane_named(title: &str) => "Pane: {title}" | "Volet : {title}";
+    pane_named(title: &str) => "Pane: {title}" | "Volet\u{a0}: {title}";
     pane_controls => "Pane controls" | "Commandes du volet";
     pane_divider => "Width of the panes" | "Largeur des volets";
     pane_divider_stacked => "Height of the panes" | "Hauteur des volets";
@@ -33,7 +33,7 @@ words! {
     // Nothing to show.
     clear_sky => "Clear sky" | "Ciel dégagé";
     clear_sky_hint => "Nothing is open in this space." | "Rien n’est ouvert dans cet espace.";
-    clear_sky_mini => "Where to?" | "Où allons-nous ?";
+    clear_sky_mini => "Where to?" | "Où allons-nous\u{a0}?";
 
     // The page is not here.
     tab_unreadable_hint => "Solstice only opens pages and files. This tab was saved or received with something else." | "Solstice n’ouvre que des pages et des fichiers. Cet onglet a été enregistré ou reçu avec autre chose.";
@@ -53,7 +53,7 @@ words! {
     trouble_unknown_host(host: &str) => "{host} cannot be found" | "{host} est introuvable";
     trouble_unknown_host_hint => "Check the spelling of the address. If it is right, the site may have moved or closed." | "Vérifiez l’orthographe de l’adresse. Si elle est juste, le site a peut-être déménagé ou fermé.";
     trouble_refused(host: &str) => "{host} does not answer" | "{host} ne répond pas";
-    trouble_refused_hint => "The computer is there, but nothing on it accepts visits. The site may be under repair: try again later." | "L’ordinateur est bien là, mais rien n’y accepte de visite. Le site est peut-être en travaux : réessayez plus tard.";
+    trouble_refused_hint => "The computer is there, but nothing on it accepts visits. The site may be under repair: try again later." | "L’ordinateur est bien là, mais rien n’y accepte de visite. Le site est peut-être en travaux\u{a0}: réessayez plus tard.";
     trouble_slow(host: &str) => "{host} takes too long to answer" | "{host} met trop de temps à répondre";
     trouble_slow_hint => "The site may be crowded, or your connection weak. Try again in a moment." | "Le site est peut-être très fréquenté, ou votre connexion faible. Réessayez dans un instant.";
     trouble_cut(host: &str) => "The connection to {host} was cut" | "La connexion à {host} a été coupée";
@@ -82,7 +82,7 @@ words! {
     find_close => "Close search" | "Fermer la recherche";
 
     // Preview.
-    preview_named(title: &str) => "Preview: {title}" | "Aperçu : {title}";
+    preview_named(title: &str) => "Preview: {title}" | "Aperçu\u{a0}: {title}";
     preview_controls => "Preview controls" | "Commandes de l’aperçu";
     preview_close => "Close preview" | "Fermer l’aperçu";
     preview_keep => "Keep as a tab" | "Garder dans un onglet";
@@ -102,7 +102,7 @@ words! {
     page_menu_image_tab => "Open picture in a new tab" | "Ouvrir l’image dans un nouvel onglet";
     page_menu_image_save => "Save picture" | "Enregistrer l’image";
     page_menu_image_copy => "Copy address of picture" | "Copier l’adresse de l’image";
-    page_menu_search(words: &str) => "Search for “{words}”" | "Rechercher « {words} »";
+    page_menu_search(words: &str) => "Search for “{words}”" | "Rechercher «\u{a0}{words}\u{a0}»";
     page_menu_undo => "Undo" | "Annuler";
     page_menu_redo => "Redo" | "Rétablir";
     page_menu_cut => "Cut" | "Couper";

@@ -91,15 +91,15 @@ words! {
     toast_download_finished(file: &str) => "{file} is here" | "{file} est arrivé";
     toast_download_failed(file: &str) => "{file} could not be downloaded" | "{file} n’a pas pu être téléchargé";
     toast_picture_copied => "Picture copied" | "Image copiée";
-    toast_picture_saved(file: &str) => "Picture saved: {file}" | "Image enregistrée : {file}";
+    toast_picture_saved(file: &str) => "Picture saved: {file}" | "Image enregistrée\u{a0}: {file}";
     toast_picture_added(board: &str) => "Picture added to {board}" | "Image ajoutée à {board}";
-    toast_pdf_saved(file: &str) => "PDF saved: {file}" | "PDF enregistré : {file}";
+    toast_pdf_saved(file: &str) => "PDF saved: {file}" | "PDF enregistré\u{a0}: {file}";
     toast_tweak_copied => "Tweak copied, ready to share" | "Retouche copiée, prête à partager";
     toast_tweak_added => "Tweak added" | "Retouche ajoutée";
     toast_tweaks_added(count: usize) => "{count} tweaks added" | "{count} retouches ajoutées";
     toast_bookmark_imported => "1 bookmark brought in" | "1 signet importé";
     toast_bookmarks_imported(count: usize) => "{count} bookmarks brought in" | "{count} signets importés";
-    toast_bookmarks_exported(file: &str) => "Bookmarks saved: {file}" | "Signets enregistrés : {file}";
+    toast_bookmarks_exported(file: &str) => "Bookmarks saved: {file}" | "Signets enregistrés\u{a0}: {file}";
     toast_popup_blocked(host: &str) => "{host} tried to open a window by itself" | "{host} a voulu ouvrir une fenêtre sans vous demander";
     toast_data_cleared => "Browsing data cleared" | "Données de navigation effacées";
     toast_default_browser => "Links now open in Solstice" | "Les liens s’ouvrent désormais dans Solstice";
@@ -121,14 +121,14 @@ words! {
     problem_profile_in_use => "A space still uses this profile. Give it another one first." | "Un espace utilise encore ce profil. Donnez-lui-en un autre d’abord.";
     problem_blank_name => "A name is needed." | "Il faut un nom.";
     problem_address_refused => "This address cannot be opened." | "Cette adresse ne peut pas être ouverte.";
-    problem_clipboard_empty => "Nothing to paste: copy something first." | "Rien à coller : copiez d’abord quelque chose.";
+    problem_clipboard_empty => "Nothing to paste: copy something first." | "Rien à coller\u{a0}: copiez d’abord quelque chose.";
     problem_not_a_tweak => "What you copied is not a tweak." | "Ce que vous avez copié n’est pas une retouche.";
     problem_image_unreadable => "This picture cannot be read. Try a PNG or a JPEG." | "Cette image est illisible. Essayez un PNG ou un JPEG.";
     problem_capture_failed => "The capture did not work. Try again once the page is loaded." | "La capture a échoué. Réessayez une fois la page chargée.";
     problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
     problem_no_feed => "No feed was found at this address." | "Aucun flux n’a été trouvé à cette adresse.";
     problem_vault_locked => "Your passwords are locked. Unlock them, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez-les, puis réessayez.";
-    problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées : {reason}";
+    problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées\u{a0}: {reason}";
     problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
-    problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé : {reason}";
+    problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé\u{a0}: {reason}";
 }
