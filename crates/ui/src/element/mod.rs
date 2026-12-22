@@ -116,6 +116,7 @@ pub fn text<M>(text: impl Into<Cow<'static, str>>) -> Element<M> {
         text: text.into(),
         highlights: Vec::new(),
         bold: Vec::new(),
+        confidential: false,
     }))
 }
 
@@ -232,6 +233,14 @@ impl<M> Element<M> {
                 }
                 content.highlights.push((range, highlight));
             }
+        }
+        self
+    }
+
+    /// Keeps the words of a text out of its `Debug` form, and so out of any log.
+    pub fn confidential(mut self) -> Self {
+        if let Content::Text(content) = &mut self.content {
+            content.confidential = true;
         }
         self
     }

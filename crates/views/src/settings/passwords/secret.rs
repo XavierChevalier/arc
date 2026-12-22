@@ -20,6 +20,7 @@ pub(super) fn characters(tokens: &Tokens, password: &Secret) -> Element {
     let digits = places(password, char::is_numeric);
     let signs = places(password, |c| !c.is_alphanumeric());
     text(password.to_owned())
+        .confidential()
         .mono()
         .font(15.0, 24.0)
         .weight(500)

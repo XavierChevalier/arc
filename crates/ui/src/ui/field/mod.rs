@@ -281,6 +281,7 @@ fn field_text<M>(field: &Field<M>, state: &FieldState, focused: bool, caret: boo
             text,
             highlights,
             bold: Vec::new(),
+            confidential: field.masked,
         },
         selection: if focused { selection } else { 0..0 },
         underline: display.composed,

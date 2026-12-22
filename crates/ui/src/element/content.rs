@@ -21,6 +21,8 @@ pub(crate) struct TextContent {
     pub highlights: Vec<(Range<usize>, Highlight)>,
     /// The highlights that change the weight: the only ones that count for the layout.
     pub bold: Vec<(Range<usize>, u16)>,
+    /// On screen because the user asked for it, and nowhere else.
+    pub confidential: bool,
 }
 
 type PaintFn = Box<dyn Fn(Rect, &mut Scene)>;
@@ -97,6 +99,7 @@ impl Content {
 impl fmt::Debug for Content {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Text(content) if content.confidential => f.write_str("text (confidential)"),
             Self::Text(content) => write!(f, "text {:?}", content.text),
             Self::Icon(name) => write!(f, "icon {name}"),
             Self::Surface(id) => write!(f, "surface {id}"),
