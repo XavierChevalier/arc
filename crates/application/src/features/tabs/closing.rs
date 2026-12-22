@@ -14,7 +14,7 @@ use crate::state::State;
 use solstice_domain::ids::{ItemId, TabId};
 use solstice_domain::page::Page;
 use solstice_domain::time::Timestamp;
-use solstice_domain::workspace::{ArchiveReason, Closed, Workspace, WorkspaceError};
+use solstice_domain::workspace::{ArchiveReason, Closed, Departed, Workspace, WorkspaceError};
 
 /// What becomes of a tab once its page is gone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,7 +157,7 @@ fn finish(ctx: &mut Context<'_>, tab: TabId, farewell: Farewell) {
 
 /// Closes rows as one gesture, without asking their pages.
 fn close_together(ctx: &mut Context<'_>, items: &[ItemId]) {
-    let now = ctx.now;
+    let (now, before) = (ctx.now, ctx.workspace().clone());
     let workspace = ctx.workspace_mut();
     let (mut archived, mut kept) = (Vec::new(), Vec::new());
     for item in items {
@@ -168,10 +168,10 @@ fn close_together(ctx: &mut Context<'_>, items: &[ItemId]) {
             Err(_) => {}
         }
     }
-    let archived = drop_worthless(workspace, archived);
+    let archived = drop_worthless(workspace, archived).len();
     ctx.state.pages.retain(|tab, _| !kept.contains(tab));
     forget_in_windows(ctx.state, &kept);
-    offer_undo(ctx, archived);
+    offer_undo(ctx, archived, &before);
 }
 
 pub(super) fn close_selection(ctx: &mut Context<'_>) {
@@ -201,21 +201,23 @@ pub(super) fn close_many(
     ctx: &mut Context<'_>,
     archive: impl FnOnce(&mut Workspace, Timestamp) -> Result<Vec<TabId>, WorkspaceError>,
 ) {
-    let now = ctx.now;
+    let (now, before) = (ctx.now, ctx.workspace().clone());
     let workspace = ctx.workspace_mut();
     match archive(workspace, now) {
         Ok(tabs) => {
-            let tabs = drop_worthless(workspace, tabs);
-            offer_undo(ctx, tabs);
+            let archived = drop_worthless(workspace, tabs).len();
+            offer_undo(ctx, archived, &before);
         }
         Err(error) => ctx.explain(&error),
     }
 }
 
-fn offer_undo(ctx: &mut Context<'_>, tabs: Vec<TabId>) {
-    if tabs.len() > 1 {
-        let message = Message::TabsArchived(tabs.len());
-        let undo = super::TabCommand::UndoClose(tabs).into();
+/// The archive only knows tabs: how they were arranged is in the workspace of before.
+fn offer_undo(ctx: &mut Context<'_>, archived: usize, before: &Workspace) {
+    if archived > 1 {
+        let message = Message::TabsArchived(archived);
+        let rows = ctx.workspace().departed_since(before);
+        let undo = super::TabCommand::UndoClose(rows).into();
         toasts::show(ctx, message, Some((Offer::Undo, undo)));
     }
 }
@@ -243,16 +245,13 @@ pub(super) fn drop_worthless(workspace: &mut Workspace, tabs: Vec<TabId>) -> Vec
     worthy
 }
 
-pub(super) fn undo(ctx: &mut Context<'_>, tabs: &[TabId]) {
+pub(super) fn undo(ctx: &mut Context<'_>, rows: &[Departed]) {
     let Some(space) = ctx.window().map(|window| window.space) else {
         return;
     };
     let now = ctx.now;
-    // Each one goes to the top: the last one goes first.
-    for tab in tabs.iter().rev() {
-        // One that left the archive since is lost.
-        let _ = ctx.workspace_mut().restore(*tab, space, now);
-    }
+    // The space on screen exists: nothing can be refused.
+    let _ = ctx.workspace_mut().bring_back(rows, space, now);
 }
 
 pub(super) fn reopen(ctx: &mut Context<'_>) {

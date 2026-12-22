@@ -77,11 +77,17 @@ impl Workspace {
             return Err(WorkspaceError::SplitFull);
         }
         self.detach(tab.into());
-        let split = self.split_mut(id)?;
-        split.ratios = ratios::with_inserted(&split.ratios, index);
-        insert_at(&mut split.panes, index, tab);
-        self.settle_homes(tab.into());
+        self.insert_pane(id, tab, index);
         Ok(())
+    }
+
+    /// Puts a tab that is in no list in a split that has room for it.
+    pub(super) fn insert_pane(&mut self, id: SplitId, tab: TabId, index: usize) {
+        if let Ok(split) = self.split_mut(id) {
+            split.ratios = ratios::with_inserted(&split.ratios, index);
+            insert_at(&mut split.panes, index, tab);
+        }
+        self.settle_homes(tab.into());
     }
 
     /// Takes a tab out of its split and puts it right after. Of a split of two, only the tabs

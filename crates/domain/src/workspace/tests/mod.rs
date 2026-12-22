@@ -2,6 +2,7 @@
 
 mod archive;
 mod audit;
+mod departed;
 mod folders;
 mod items;
 mod live_folders;

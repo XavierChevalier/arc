@@ -23,7 +23,7 @@ use crate::core::Context;
 use crate::state::State;
 use solstice_domain::ids::{ItemId, SpaceId, TabId};
 use solstice_domain::page::Disposition;
-use solstice_domain::workspace::{Destination, Workspace};
+use solstice_domain::workspace::{Departed, Destination, Workspace};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TabCommand {
@@ -42,8 +42,8 @@ pub enum TabCommand {
     CloseBelow(ItemId),
     /// Archives the tabs of the day of the current space, except the one on screen.
     ClearToday,
-    /// Brings back tabs that were closed together, in the same order.
-    UndoClose(Vec<TabId>),
+    /// Brings back rows that were closed together, in their place and in their shape.
+    UndoClose(Vec<Departed>),
     /// Puts the tabs of the same site next to each other in the day of the current space.
     SortBySite,
     ReopenClosed,
@@ -96,7 +96,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: TabCommand) {
             closing::close_many(ctx, |workspace, now| workspace.close_below(item, now));
         }
         TabCommand::ClearToday => closing::clear_today(ctx),
-        TabCommand::UndoClose(tabs) => closing::undo(ctx, &tabs),
+        TabCommand::UndoClose(rows) => closing::undo(ctx, &rows),
         TabCommand::SortBySite => arranging::sort_by_site(ctx),
         TabCommand::ReopenClosed => closing::reopen(ctx),
         TabCommand::Duplicate(item) => arranging::duplicate(ctx, item),

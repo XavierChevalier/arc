@@ -17,10 +17,11 @@ use solstice_application::features::spaces::{ProfileCommand, SpaceCommand};
 use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::switcher::SwitcherCommand;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::toasts::{Offer, Toast, ToastCommand};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::state::Overlay;
 use solstice_domain::geometry::{Point, Rect};
-use solstice_domain::ids::{PromptId, TabId};
+use solstice_domain::ids::{PromptId, TabId, ToastId};
 use solstice_domain::page::Disposition;
 use solstice_domain::shortcuts::catalogue;
 use solstice_domain::web_address::host_of;
@@ -226,10 +227,12 @@ fn destination(world: &World, pick: Pick) -> Destination {
     }
 }
 
-/// The newest entries of the archive.
-fn undo(world: &World) -> TabCommand {
-    let archive = world.workspace().archive().iter();
-    TabCommand::UndoClose(archive.take(3).map(|entry| entry.tab.id).collect())
+/// The button of the last message that offers to undo something.
+fn undo(world: &World) -> ToastCommand {
+    let toasts = world.window().map(|window| window.toasts.as_slice());
+    let mut toasts = toasts.unwrap_or_default().iter().rev();
+    let is_undo = |toast: &&Toast| matches!(toast.offer, Some((Offer::Undo, _)));
+    ToastCommand::Act(toasts.find(is_undo).map_or(ToastId(0), |toast| toast.id))
 }
 
 fn archived(world: &World, pick: Pick) -> TabId {

@@ -16,6 +16,7 @@ use solstice_application::features::sidebar::SidebarCommand;
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::switcher::SwitcherCommand;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::toasts::ToastCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::EngineEvent;
 
@@ -120,9 +121,8 @@ const LABOURS: &[(&str, Act)] = &[
         browser.send(TabCommand::ClearToday);
     }),
     ("that is undone", |browser, _| {
-        let archive = browser.state().workspace.archive().iter();
-        let tabs = archive.map(|entry| entry.tab.id).collect();
-        browser.send(TabCommand::UndoClose(tabs));
+        let message = browser.window().toasts.last().unwrap().id;
+        browser.send(ToastCommand::Act(message));
     }),
     ("everything expires", |browser, _| browser.advance(30 * DAY)),
 ];

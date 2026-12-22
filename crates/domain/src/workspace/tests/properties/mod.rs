@@ -16,7 +16,65 @@ fn after(steps: &[Step]) -> World {
     world
 }
 
+/// Puts away one item or several around it, whatever they are.
+fn put_away(world: &mut World, item: ItemId, how: u8) -> Vec<Departed> {
+    let before = world.ws.clone();
+    let (now, reason) = (world.now, ArchiveReason::Closed);
+    // Refused around an item that is not of the day: then nothing leaves.
+    let _ = match how {
+        0 => world.ws.archive_item(item, reason, now),
+        1 => world.ws.close_others(item, now),
+        2 => world.ws.close_below(item, now),
+        _ => world.ws.clear_today(before.spaces()[0].id, Some(item), now),
+    };
+    world.ws.departed_since(&before)
+}
+
+/// Coming back counts as being used.
+fn used_now(world: &World) -> Workspace {
+    let mut workspace = world.ws.clone();
+    for tab in world.all_tabs() {
+        workspace.touch(tab, world.now).unwrap();
+    }
+    workspace
+}
+
 proptest! {
+    #[test]
+    fn rows_brought_back_at_once_are_as_they_were(
+        steps in steps(),
+        picked in index(),
+        how in 0..4_u8,
+    ) {
+        let mut world = after(&steps);
+        let before = used_now(&world);
+        let row = world.ws.row_of(world.pick_item(picked));
+        let departed = put_away(&mut world, row, how);
+        let space = world.ws.spaces()[0].id;
+        world.ws.bring_back(&departed, space, world.now).unwrap();
+        prop_assert_eq!(used_now(&world), before);
+    }
+
+    #[test]
+    fn rows_brought_back_later_break_no_rule(
+        steps_before in steps(),
+        picked in index(),
+        how in 0..4_u8,
+        steps_since in steps(),
+    ) {
+        let mut world = after(&steps_before);
+        let item = world.pick_item(picked);
+        let departed = put_away(&mut world, item, how);
+        for step in &steps_since {
+            let _ = world.apply(step);
+        }
+        let space = world.ws.spaces()[0].id;
+        for _ in 0..2 {
+            world.ws.bring_back(&departed, space, world.now).unwrap();
+            prop_assert_eq!(world.ws.violations(), []);
+        }
+    }
+
     #[test]
     fn no_sequence_of_operations_breaks_a_rule(steps in steps()) {
         let mut world = World::furnished();

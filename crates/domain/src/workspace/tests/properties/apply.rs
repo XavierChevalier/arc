@@ -50,7 +50,7 @@ impl World {
         self.ws.splits().map(|split| split.id).collect()
     }
 
-    fn pick_item(&self, index: Index) -> ItemId {
+    pub(super) fn pick_item(&self, index: Index) -> ItemId {
         let mut all = items(&self.all_tabs());
         all.extend(items(&self.all_folders()));
         all.extend(items(&self.all_splits()));

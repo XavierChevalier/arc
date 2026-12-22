@@ -10,6 +10,7 @@
 
 mod archive;
 mod bulk;
+mod departed;
 mod error;
 mod folders;
 mod homes;
@@ -32,6 +33,7 @@ mod splits;
 mod tests;
 
 pub use archive::Closed;
+pub use departed::Departed;
 pub use error::WorkspaceError;
 pub use folders::FolderContent;
 pub use invariants::Violation;

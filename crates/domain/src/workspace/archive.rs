@@ -95,12 +95,19 @@ impl Workspace {
             fallback
         };
         self.require_space(space)?;
+        self.unarchive(tab, now)?;
+        self.attach(tab.into(), Destination::Today { space, index: 0 });
+        Ok(space)
+    }
+
+    /// Takes a tab out of the archive, in no list yet.
+    pub(super) fn unarchive(&mut self, tab: TabId, now: Timestamp) -> Result<(), WorkspaceError> {
+        let index = self.archive_index(tab)?;
         let mut restored = self.archive.remove(index).tab;
         // Otherwise a tab that expired would expire again at once.
         restored.last_active_at = restored.last_active_at.max(now);
         self.tabs.insert(tab, restored);
-        self.attach(tab.into(), Destination::Today { space, index: 0 });
-        Ok(space)
+        Ok(())
     }
 
     /// Restores the last tab the user got rid of. Tabs that expired by themselves do not count.

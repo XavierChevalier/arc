@@ -10,6 +10,7 @@ mod aging;
 mod arranging;
 mod closing;
 mod naming;
+mod undoing;
 
 use solstice_application::Effect;
 use solstice_application::effect::SystemRequest;

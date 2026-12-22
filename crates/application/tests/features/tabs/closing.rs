@@ -185,7 +185,7 @@ fn closing_several_tabs_does_not_wait_for_their_pages() {
 }
 
 #[test]
-fn tabs_closed_together_come_back_in_order_with_undo() {
+fn tabs_closed_together_come_back_where_they_were_with_undo() {
     let mut browser = Browser::new();
     let [_, _, third] = open_three(&mut browser);
     let before = today(&browser);
@@ -195,9 +195,7 @@ fn tabs_closed_together_come_back_in_order_with_undo() {
     assert_eq!(toast.message, Message::TabsArchived(2));
     assert_eq!(toast.offer.as_ref().unwrap().0, Offer::Undo);
     browser.send(ToastCommand::Act(toast.id));
-    let mut after = today(&browser);
-    after.rotate_left(2);
-    assert_eq!(after, before);
+    assert_eq!(today(&browser), before);
     assert_eq!(archive(&browser), []);
 }
 
