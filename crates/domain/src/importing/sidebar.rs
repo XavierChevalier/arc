@@ -7,7 +7,7 @@ use super::node::{Budget, MAX_DEPTH, folder, link};
 use super::{ImportedData, ImportedNode, ImportedSpace};
 use crate::markup::one_line;
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Longest emoji sequence worth keeping: families and flags are several characters.
 const MAX_ICON_CHARS: usize = 12;
@@ -37,18 +37,18 @@ pub(super) fn parse(json: &str) -> Option<ImportedData> {
 
 /// The flat list of items, by identifier.
 struct Items<'a> {
-    by_id: HashMap<&'a str, &'a Value>,
+    by_id: BTreeMap<&'a str, &'a Value>,
     /// For lists that are not described themselves but that items claim as their parent.
-    by_parent: HashMap<&'a str, Vec<&'a str>>,
+    by_parent: BTreeMap<&'a str, Vec<&'a str>>,
     /// An item shows once, which also puts an end to circular references.
-    visited: HashSet<&'a str>,
+    visited: BTreeSet<&'a str>,
     budget: Budget,
 }
 
 impl<'a> Items<'a> {
     fn of(container: &'a Value) -> Self {
-        let mut by_id = HashMap::new();
-        let mut by_parent: HashMap<_, Vec<_>> = HashMap::new();
+        let mut by_id = BTreeMap::new();
+        let mut by_parent: BTreeMap<_, Vec<_>> = BTreeMap::new();
         for item in objects(container, "items") {
             let id = text(item, "id");
             by_id.insert(id, item);
@@ -60,7 +60,7 @@ impl<'a> Items<'a> {
         Self {
             by_id,
             by_parent,
-            visited: HashSet::new(),
+            visited: BTreeSet::new(),
             budget: Budget::new(),
         }
     }
