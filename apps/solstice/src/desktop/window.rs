@@ -1,6 +1,7 @@
 //! A window of the system, and what winit does not remember about it.
 
 use super::Signal;
+use crate::host::WindowInput;
 use solstice_application::ports::system::WindowPlacement;
 use solstice_application::state::WindowKind;
 use solstice_domain::geometry::Size;
@@ -21,6 +22,8 @@ use winit::window::Window;
 const SMALLEST: Size = Size::new(480.0, 320.0);
 /// A window rests when it has not moved for this long, in milliseconds.
 const REST: f64 = 400.0;
+/// Pictures per thousand seconds of a screen that does not tell.
+const USUAL_RATE: u32 = 60_000;
 
 const fn usual_size(kind: WindowKind) -> Size {
     match kind {
@@ -199,9 +202,25 @@ impl DesktopWindow {
         self.rests_at = Some(now + REST);
     }
 
-    /// Where the window is, once it stopped moving.
-    pub(super) fn take_placement(&mut self, now: Time) -> Option<WindowPlacement> {
-        self.rests_at.take_if(|at| *at <= now)?;
-        self.placements.observe(&self.window)
+    /// What there is to say about the window, once it stopped moving.
+    pub(super) fn take_news(&mut self, now: Time) -> Vec<WindowInput> {
+        if self.rests_at.take_if(|at| *at <= now).is_none() {
+            return Vec::new();
+        }
+        let placed = self.placements.observe(&self.window);
+        let placed = placed.map(WindowInput::Placed);
+        // X11 does not tell that a minimized window is out of sight, but tells when it is back.
+        let is_minimized = cfg!(target_os = "linux") && self.window.is_minimized() == Some(true);
+        let covered = is_minimized.then_some(WindowInput::Covered(true));
+        let news = placed.into_iter().chain([self.refresh()]).chain(covered);
+        news.collect()
+    }
+
+    /// The rate of the screen it is on. Those in memory, or far away, do not say.
+    pub(super) fn refresh(&self) -> WindowInput {
+        let monitor = self.window.current_monitor();
+        let millihertz = monitor.and_then(|monitor| monitor.refresh_rate_millihertz());
+        let hertz = f64::from(millihertz.unwrap_or(USUAL_RATE)) / 1_000.0;
+        WindowInput::Refresh { hertz }
     }
 }

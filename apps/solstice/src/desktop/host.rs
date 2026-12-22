@@ -123,6 +123,7 @@ impl Stage<'_> {
         let (size, scale) = window.size();
         let resized = WindowInput::Resized { size, scale };
         desktop.news.push_back((id, resized));
+        desktop.news.push_back((id, window.refresh()));
         desktop.windows.insert(id, window);
         Ok(())
     }

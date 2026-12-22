@@ -42,15 +42,35 @@ impl Shell {
             WindowInput::Covered(covered) => {
                 if let Some(view) = self.windows.get_mut(&id) {
                     view.is_covered = covered;
+                    view.is_unseen = false;
                     view.is_unpainted = true;
                 }
+                self.tell_core(host, id, WindowEvent::Covered(covered));
             }
+            WindowInput::Refresh { hertz } => self.follow_screen(id, hertz),
             WindowInput::Accessibility(request) => self.assist(host, id, &request),
         }
         self.settle(host);
     }
 
-    fn tell_core(&mut self, host: &mut dyn Host, id: WindowId, event: WindowEvent) {
+    /// Pages are painted at the rate of the fastest screen, windows each at that of their own.
+    fn follow_screen(&mut self, id: WindowId, hertz: f64) {
+        if !hertz.is_finite() || hertz < 1.0 {
+            return;
+        }
+        if let Some(view) = self.windows.get_mut(&id) {
+            view.interval = 1_000.0 / hertz;
+        }
+        let intervals = self.windows.values().map(|view| view.interval);
+        let known = intervals.filter(|interval| *interval > 0.0);
+        let shortest = known.fold(f64::INFINITY, f64::min);
+        let rate = (1_000.0 / shortest).round() as u32;
+        if rate > 0 {
+            self.engine.set_frame_rate(rate);
+        }
+    }
+
+    pub(super) fn tell_core(&mut self, host: &mut dyn Host, id: WindowId, event: WindowEvent) {
         self.dispatch(host, Event::Window(id, event));
     }
 
@@ -193,8 +213,9 @@ impl Shell {
             let tab = TabId(surface);
             if let SurfaceEvent::Focused(focused) = event {
                 self.focused_page = focused.then_some(tab);
-                self.engine.request(EngineRequest::Focus { tab, focused });
+                self.ask_engine(EngineRequest::Focus { tab, focused });
             } else if let Some(input) = page_input(event) {
+                self.schedule.stir_engine();
                 self.engine.input(tab, input);
             }
         }

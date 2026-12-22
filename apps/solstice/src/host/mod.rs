@@ -93,6 +93,10 @@ pub enum WindowInput {
     CloseRequested,
     /// Nobody can see the window; nothing has to be drawn until it is uncovered.
     Covered(bool),
+    /// How many pictures per second its screen shows.
+    Refresh {
+        hertz: f64,
+    },
     Accessibility(AccessibilityRequest),
 }
 
@@ -140,6 +144,9 @@ pub trait Engine: WebEngine {
 
     /// Does to a node of a page what an assistive technology asks.
     fn act_on_page(&mut self, tab: TabId, request: &ActionRequest);
+
+    /// The most pictures per second a page has to paint.
+    fn set_frame_rate(&mut self, per_second: u32);
 }
 
 impl Engine for CefEngine {
@@ -165,5 +172,9 @@ impl Engine for CefEngine {
 
     fn act_on_page(&mut self, tab: TabId, request: &ActionRequest) {
         Self::act_on_page(self, tab, request);
+    }
+
+    fn set_frame_rate(&mut self, per_second: u32) {
+        self.paint_at(per_second);
     }
 }

@@ -44,6 +44,8 @@ pub(crate) struct Script {
     pub(crate) descriptions: BTreeMap<TabId, PageDescription>,
     pub(crate) tellings: Vec<(TabId, Telling)>,
     pub(crate) acts: Vec<(TabId, ActionRequest)>,
+    /// Pictures per second asked of pages.
+    pub(crate) frame_rate: u32,
 }
 
 /// A plain picture of a page.
@@ -122,6 +124,10 @@ impl Engine for ScriptedEngine {
 
     fn act_on_page(&mut self, tab: TabId, request: &ActionRequest) {
         self.0.borrow_mut().acts.push((tab, request.clone()));
+    }
+
+    fn set_frame_rate(&mut self, per_second: u32) {
+        self.0.borrow_mut().frame_rate = per_second;
     }
 }
 

@@ -43,15 +43,23 @@ or an order that changes. It also keeps `unsafe` in `engine` and `platform`, and
   icons and images, which are untrusted, within limits of size and memory. **filters** compiles the
   lists of trackers. They answer with messages that wake the loop up.
 
-A turn: collect what the system and the threads said, let Chromium work if it asked for it (or every
-33 ms while pages are open, because it does not announce everything), run the core, perform the
-effects, and ask the display for a frame of each window that shows something new. At the next
-refresh the view is built, painted and presented. Nothing is drawn while idle, and nothing at all
-for a window nobody sees.
+A turn: collect what the system and the threads said, let Chromium work if it asked for it, run the
+core, perform the effects, and ask the display for a frame of each window that shows something new.
+At the next refresh the view is built, painted and presented. Nothing is drawn while idle, and
+nothing at all for a window nobody sees: its pages are told that they are hidden.
+
+Chromium does not announce everything it has to do. It is also called every 33 ms while something
+happens to its pages, and every second the rest of the time. On Linux it leaves what the desktop
+says, for the clipboard for instance, to the main loop of GLib: a thread of the engine sleeps on
+what that loop listens to, and wakes ours up.
+
+Chromium paints a page at most as often as the fastest screen shows pictures, and a window is not
+drawn twice for one picture of its screen.
 
 Pages are painted by Chromium into pictures, copied to textures by damaged areas, and composed with
 the interface. A drop-down of a page is a second picture right above its page. Textures of pages out
-of sight are kept for the last eight, and leave with their page. When the graphics device is lost,
+of sight are kept for the last eight, and leave with their page. What a picture costs, and why
+textures are not shared with Chromium, is in `docs/adr/0004-copied-pictures.md`. When the graphics device is lost,
 everything is uploaded and drawn again.
 
 Input: a shortcut first (unless the settings are recording one), then the toolkit, then the page

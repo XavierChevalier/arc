@@ -20,6 +20,7 @@ use solstice_domain::ids::{DownloadId, ProfileId, TabId, WindowId};
 use solstice_domain::library::{Download, DownloadStatus};
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
 use solstice_domain::shortcuts::{Platform, ids};
+use solstice_domain::time::DAY;
 use solstice_testkit::browser::{Browser, START, boot_with};
 
 const PAGE: &str = "https://example.com/";
@@ -370,4 +371,18 @@ fn a_tab_seen_again_is_only_once_among_the_recent_ones() {
     let second = browser.open("https://example.org/");
     browser.activate(first);
     assert_eq!(browser.window().recent, [first, second]);
+}
+
+#[test]
+fn the_pages_of_a_window_nobody_sees_rest_until_it_is_seen_again() {
+    let mut browser = Browser::new();
+    let tab = browser.open(PAGE);
+    let window = browser.window_id();
+    assert_eq!(browser.engine().visible_pages(), [tab]);
+    browser.handle(Event::Window(window, WindowEvent::Covered(true)));
+    assert_eq!(browser.engine().visible_pages(), []);
+    browser.advance(10 * DAY);
+    assert_eq!(browser.engine().open_pages(), [tab], "it is still in use");
+    browser.handle(Event::Window(window, WindowEvent::Covered(false)));
+    assert_eq!(browser.engine().visible_pages(), [tab]);
 }

@@ -31,6 +31,8 @@ pub struct Window {
     pub size: Size,
     pub scale: f32,
     pub focused: bool,
+    /// Nobody can see it: behind others, minimized, on another desktop.
+    pub covered: bool,
     pub placement: Option<WindowPlacement>,
     pub fullscreen: bool,
     /// The space on screen; for a mini window, the one its page would go to.
@@ -116,6 +118,7 @@ impl Window {
             size: Size::default(),
             scale: 1.0,
             focused: false,
+            covered: false,
             placement: None,
             fullscreen: false,
             space,

@@ -88,8 +88,7 @@ impl Application {
             // They land where the pointer is, not where it was before they came.
             let landing = dropped.as_ref().and_then(|_| native.window.pointer());
             let dropped = landing.map(Input::PointerMoved).into_iter().chain(dropped);
-            let placed = native.take_placement(now).map(WindowInput::Placed);
-            let news = dropped.map(WindowInput::Input).chain(placed);
+            let news = dropped.map(WindowInput::Input).chain(native.take_news(now));
             self.desktop.news.extend(news.map(|input| (*id, input)));
         }
         while let Some((id, input)) = self.desktop.news.pop_front() {
@@ -184,7 +183,7 @@ impl ApplicationHandler<Signal> for Application {
                 self.resized(event_loop, id);
                 self.window_changed(id, now);
             }
-            WindowEvent::Moved(_) => self.window_changed(id, now),
+            WindowEvent::Moved(_) | WindowEvent::Focused(false) => self.window_changed(id, now),
             WindowEvent::Focused(true) => self.desktop.focused(id),
             WindowEvent::Occluded(covered) => {
                 self.tell(event_loop, id, WindowInput::Covered(covered));

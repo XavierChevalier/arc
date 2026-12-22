@@ -67,12 +67,12 @@ impl Shell {
         match request {
             EngineRequest::Open { tab, .. } => {
                 self.pages.opened(tab);
-                self.engine.request(request);
+                self.ask_engine(request);
                 // The place of the page may have had the keyboard before the page existed, when
                 // it was asleep or crashed.
                 if self.focused_page == Some(tab) {
                     let focused = true;
-                    self.engine.request(EngineRequest::Focus { tab, focused });
+                    self.ask_engine(EngineRequest::Focus { tab, focused });
                 }
             }
             EngineRequest::Close { tab } => {
@@ -80,14 +80,19 @@ impl Shell {
                 if !self.core.state().pages.contains_key(&tab) {
                     self.pages.closing(tab, host.pictures());
                 }
-                self.engine.request(request);
+                self.ask_engine(request);
             }
             EngineRequest::SetVisible { tab, visible } => {
                 self.pages.shown(tab, visible, host.pictures());
-                self.engine.request(request);
+                self.ask_engine(request);
             }
-            request => self.engine.request(request),
+            request => self.ask_engine(request),
         }
+    }
+
+    pub(super) fn ask_engine(&mut self, request: EngineRequest) {
+        self.schedule.stir_engine();
+        self.engine.request(request);
     }
 
     pub(super) fn hear_engine(&mut self, host: &mut dyn Host, event: EngineEvent) {
@@ -190,8 +195,7 @@ impl Shell {
         let shown: Vec<TabId> = self.core.state().placements().into_keys().collect();
         for tab in shown {
             for visible in [false, true] {
-                self.engine
-                    .request(EngineRequest::SetVisible { tab, visible });
+                self.ask_engine(EngineRequest::SetVisible { tab, visible });
             }
         }
     }

@@ -34,10 +34,14 @@ impl Sight {
         let own = [self.width as f32 / scale, self.height as f32 / scale];
         let place = page.rect;
         let fits = |own: f32, given: f32| (own - given).abs() < 1.0;
-        if fits(own[0], place.width) && fits(own[1], place.height) {
+        if fits(own[0], place.width) && fits(own[1], place.height) || self.is_rescaled(page, scale)
+        {
             return None;
         }
         let shown = [own[0].min(place.width), own[1].min(place.height)];
+        let (is_wide, is_high) = (own[0] >= place.width, own[1] >= place.height);
+        let [top_left, top_right, bottom_right, bottom_left] = page.corners.0;
+        let reached = |corner: f32, is_reached: bool| if is_reached { corner } else { 0.0 };
         let ground = Quad {
             rect: place,
             corners: page.corners,
@@ -48,10 +52,23 @@ impl Sight {
         let picture = Picture {
             rect: Rect::new(place.x, place.y, shown[0], shown[1]),
             source: Rect::new(0.0, 0.0, shown[0] / own[0], shown[1] / own[1]),
-            corners: Corners::default(),
+            corners: Corners([
+                top_left,
+                reached(top_right, is_wide),
+                reached(bottom_right, is_wide && is_high),
+                reached(bottom_left, is_high),
+            ]),
             ..page.clone()
         };
         Some([Command::Quad(ground), Command::Picture(picture)])
+    }
+
+    /// Whether the window went to a screen with smaller or larger pixels: the page itself is the
+    /// same, and can be scaled until it is painted again.
+    fn is_rescaled(&self, page: &Picture, scale: f32) -> bool {
+        let across = page.rect.width * scale / self.width as f32;
+        let down = page.rect.height * scale / self.height as f32;
+        (across / down - 1.0).abs() < 0.01 && (across - 1.0).abs() > 0.1
     }
 }
 
@@ -140,6 +157,31 @@ mod tests {
         let (_, picture, source) = drawn(sight(600, 400), &placed(150.0, 200.0), 2.0);
         assert_eq!(picture, Rect::new(100.0, 10.0, 150.0, 200.0));
         assert_eq!(source, Rect::new(0.0, 0.0, 0.5, 1.0));
+    }
+
+    #[test]
+    fn a_page_that_comes_from_another_screen_is_scaled_until_it_is_painted_again() {
+        let place = placed(500.5, 400.0);
+        assert_eq!(sight(1_001, 800).fitted(&place, 1.0), None);
+        assert_eq!(sight(501, 400).fitted(&place, 1.5), None);
+        assert!(sight(501, 200).fitted(&place, 1.5).is_some());
+    }
+
+    #[test]
+    fn a_page_is_rounded_only_where_it_reaches_the_corners_of_its_place() {
+        let corners = |own: [u32; 2]| {
+            let place = Picture {
+                corners: Corners::all(8.0),
+                ..placed(300.0, 200.0)
+            };
+            let [_, Command::Picture(picture)] = sight(own[0], own[1]).fitted(&place, 1.0)? else {
+                return None;
+            };
+            Some(picture.corners.0)
+        };
+        assert_eq!(corners([200, 200]), Some([8.0, 0.0, 0.0, 8.0]));
+        assert_eq!(corners([300, 100]), Some([8.0, 8.0, 0.0, 0.0]));
+        assert_eq!(corners([400, 200]), Some([8.0; 4]));
     }
 
     #[test]

@@ -76,10 +76,10 @@ pub enum Graphics {
 }
 
 /// Called from any thread when [`pump`](crate::CefEngine) has work to do after a delay. A later
-/// call replaces the previous one.
+/// call does not cancel the previous one, which may come from another thread, for something else.
 ///
-/// Chromium does not announce everything, what comes from the display server for instance: the
-/// host also pumps on its own, about every 33 ms, while pages are open.
+/// The engine also has deadlines of its own that it does not announce: the host pumps about every
+/// 33 ms while things happen to pages, and once in a while the rest of the time.
 #[derive(Clone)]
 pub struct Wake(Arc<dyn Fn(Duration) + Send + Sync>);
 

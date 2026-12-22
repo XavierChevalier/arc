@@ -2,38 +2,62 @@
 
 use solstice_ui::{Time, Wake};
 
-/// Chromium expects to be called about thirty times per second while it has pages.
+/// Chromium keeps some of its delayed jobs to itself. While something happens it is called this
+/// often, so that nobody feels one of them being late.
 const PULSE: f64 = 33.0;
+/// When nothing happened to it for this long, it is at rest.
+const CALM: f64 = 1_000.0;
+/// Then it asks when it has something to do. This is only for what it would have forgotten.
+const PULSE_AT_REST: f64 = 1_000.0;
 /// For what depends on time passing: archives, feeds, downloads.
 const TICK: f64 = 5_000.0;
+/// Wishes this close are granted together.
+const TOGETHER: f64 = 1.0;
 
 #[derive(Debug)]
 pub(super) struct Schedule {
-    /// When Chromium asked to be called.
-    asked: Option<Time>,
+    /// When Chromium, or something that speaks for it, asked to be called. A wish does not replace
+    /// the others: those come from several threads, and none says that it knows of the rest.
+    wishes: Vec<Time>,
     last_pulse: Time,
+    /// When something last happened to the engine.
+    last_stir: Time,
+    /// Something happened since the last turn.
+    is_stirred: bool,
     last_tick: Time,
 }
 
 impl Schedule {
     pub(super) fn new(now: Time) -> Self {
         Self {
-            asked: Some(now),
+            wishes: vec![now],
             last_pulse: now,
+            last_stir: now,
+            is_stirred: false,
             last_tick: now,
         }
     }
 
-    /// The last wish of the engine replaces the previous ones.
     pub(super) fn engine_wants(&mut self, at: Time) {
-        self.asked = Some(at);
+        let is_granted = |wish: &Time| *wish >= at && wish.since(at) < TOGETHER;
+        if !self.wishes.iter().any(is_granted) {
+            self.wishes.push(at);
+        }
+    }
+
+    /// The engine was asked something, or had something to say: more is likely to follow.
+    pub(super) fn stir_engine(&mut self) {
+        self.is_stirred = true;
     }
 
     /// Whether the engine must be called now; if so, it is considered done.
     pub(super) fn take_engine_turn(&mut self, now: Time, has_pages: bool) -> bool {
+        if std::mem::take(&mut self.is_stirred) {
+            self.last_stir = now;
+        }
         let due = self.engine_turn(has_pages).is_some_and(|at| at <= now);
         if due {
-            self.asked = None;
+            self.wishes.retain(|wish| *wish > now);
             self.last_pulse = now;
         }
         due
@@ -53,11 +77,11 @@ impl Schedule {
     }
 
     fn engine_turn(&self, has_pages: bool) -> Option<Time> {
-        let pulse = has_pages.then(|| self.last_pulse + PULSE);
-        match (self.asked, pulse) {
-            (Some(asked), Some(pulse)) => Some(if asked < pulse { asked } else { pulse }),
-            (asked, pulse) => asked.or(pulse),
-        }
+        let is_calm = !self.is_stirred && self.last_pulse.since(self.last_stir) >= CALM;
+        let pace = if is_calm { PULSE_AT_REST } else { PULSE };
+        let pulse = has_pages.then(|| self.last_pulse + pace);
+        let sooner = |a: Time, b: Time| if b < a { b } else { a };
+        self.wishes.iter().copied().chain(pulse).reduce(sooner)
     }
 }
 
@@ -87,20 +111,45 @@ mod tests {
     }
 
     #[test]
-    fn its_last_wish_replaces_the_others() {
+    fn each_of_its_wishes_is_granted_whatever_their_order() {
         let mut schedule = started();
-        schedule.engine_wants(at(5.0));
-        schedule.engine_wants(at(900.0));
-        assert!(!schedule.take_engine_turn(at(100.0), false));
+        for wish in [5.0, 900.0, 60.0] {
+            schedule.engine_wants(at(wish));
+        }
+        for wish in [5.0, 60.0, 900.0] {
+            assert_eq!(schedule.next(false), Wake::At(at(wish)));
+            assert!(schedule.take_engine_turn(at(wish), false));
+        }
+        assert_eq!(schedule.next(false), Wake::At(at(TICK)));
     }
 
     #[test]
-    fn it_is_called_regularly_while_there_are_pages() {
+    fn it_is_called_often_while_things_happen_to_its_pages_and_seldom_afterwards() {
         let mut schedule = started();
-        schedule.engine_wants(at(900.0));
         assert_eq!(schedule.next(true), Wake::At(at(PULSE)));
-        assert!(schedule.take_engine_turn(at(PULSE), true));
-        assert!(!schedule.take_engine_turn(at(PULSE + 1.0), true));
+        let turns = |schedule: &mut Schedule, from: i32, to: i32| {
+            let millis = from..to;
+            millis
+                .filter(|now| schedule.take_engine_turn(at(f64::from(*now)), true))
+                .count()
+        };
+        assert!((25..=31).contains(&turns(&mut schedule, 0, 1_000)));
+        turns(&mut schedule, 1_000, 2_000);
+        assert!(turns(&mut schedule, 2_000, 12_000) <= 11);
+
+        schedule.stir_engine();
+        assert!((25..=31).contains(&turns(&mut schedule, 12_000, 13_000)));
+    }
+
+    #[test]
+    fn at_rest_it_is_called_as_soon_as_something_happens() {
+        let mut schedule = started();
+        for now in 1..4_000 {
+            schedule.take_engine_turn(at(f64::from(now)), true);
+        }
+        assert!(!schedule.take_engine_turn(at(4_000.0), true));
+        schedule.stir_engine();
+        assert!(schedule.take_engine_turn(at(4_034.0), true));
     }
 
     #[test]

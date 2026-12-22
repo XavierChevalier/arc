@@ -48,7 +48,7 @@ wrap_life_span_handler! {
                 (allowed, window_info, client, browser_settings)
             {
                 *info = window();
-                *new_settings = settings();
+                *new_settings = settings(self.page.shared.frame_rate());
                 *new_client = Some(PageClient::new(popup.clone()));
                 if address != EMPTY {
                     lock(&popup.visit).awaits();

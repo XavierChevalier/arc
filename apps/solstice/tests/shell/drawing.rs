@@ -152,6 +152,88 @@ fn a_covered_window_waits_to_be_uncovered() {
     assert_eq!(bench.frame().paints, paints + 1);
 }
 
+fn tell(bench: &mut Bench, input: WindowInput) {
+    let window = bench.window_id();
+    let browser = &mut bench.browser;
+    browser.shell.input(&mut browser.host, window, input);
+}
+
+/// Which pages were shown and hidden since the last call.
+fn visibility(bench: &Bench) -> Vec<(TabId, bool)> {
+    let requests = bench.take_requests().into_iter();
+    requests
+        .filter_map(|request| match request {
+            EngineRequest::SetVisible { tab, visible } => Some((tab, visible)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn pages_of_a_covered_window_are_told_that_nobody_sees_them() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    visibility(&bench);
+    tell(&mut bench, WindowInput::Covered(true));
+    assert_eq!(visibility(&bench), [(tab, false)]);
+    tell(&mut bench, WindowInput::Covered(false));
+    assert_eq!(visibility(&bench), [(tab, true)]);
+}
+
+#[test]
+fn a_window_the_system_gives_no_frame_is_seen_by_nobody() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    visibility(&bench);
+    let title = "Something to draw".into();
+    bench.report(EngineEvent::TitleChanged { tab, title });
+    let turn = |bench: &mut Bench, millis| {
+        let Headless { shell, host } = &mut bench.browser;
+        host.clock.advance(millis);
+        shell.engine_wants(host.clock.time());
+        shell.turn(host);
+    };
+    turn(&mut bench, 0);
+    turn(&mut bench, 900);
+    assert_eq!(visibility(&bench), []);
+    turn(&mut bench, 200);
+    assert_eq!(visibility(&bench), [(tab, false)]);
+    // The frame comes at last.
+    bench.browser.step();
+    assert_eq!(visibility(&bench), [(tab, true)]);
+}
+
+#[test]
+fn a_window_that_moves_is_drawn_once_per_picture_of_the_screen() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    tell(&mut bench, WindowInput::Refresh { hertz: 50.0 });
+    bench.settle();
+    let paints = bench.frame().paints;
+    let window = bench.window_id();
+    let Headless { shell, host } = &mut bench.browser;
+    shell.command(host, window, SidebarCommand::Toggle.into());
+    for _ in 0..150 {
+        bench.browser.step();
+        bench.browser.host.clock.advance(1);
+    }
+    let drawn = bench.frame().paints - paints;
+    // Seven pictures and a half of the screen; one may be ready a little early.
+    assert!((7..=11).contains(&drawn), "{drawn} times");
+}
+
+#[test]
+fn pages_are_painted_at_the_rate_of_the_screen() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    tell(&mut bench, WindowInput::Refresh { hertz: 119.88 });
+    assert_eq!(bench.script().frame_rate, 120);
+    tell(&mut bench, WindowInput::Refresh { hertz: 0.0 });
+    assert_eq!(bench.script().frame_rate, 120);
+    tell(&mut bench, WindowInput::Refresh { hertz: 60.0 });
+    assert_eq!(bench.script().frame_rate, 60);
+}
+
 #[test]
 fn after_the_loss_of_the_graphics_device_pages_paint_themselves_again() {
     let Some(mut bench) = Bench::with_screen() else {
@@ -162,15 +244,7 @@ fn after_the_loss_of_the_graphics_device_pages_paint_themselves_again() {
     bench.take_requests();
     bench.browser.host.loses_device = true;
     bench.show(sheet(tab, GREEN));
-    let visibility: Vec<_> = bench
-        .take_requests()
-        .into_iter()
-        .filter_map(|request| match request {
-            EngineRequest::SetVisible { tab, visible } => Some((tab, visible)),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(visibility, [(tab, false), (tab, true)]);
+    assert_eq!(visibility(&bench), [(tab, false), (tab, true)]);
 
     bench.show(sheet(tab, GREEN));
     let center = bench.place_of(tab).center();
@@ -198,13 +272,23 @@ fn a_page_follows_the_size_and_the_scale_of_its_window() {
 }
 
 #[test]
-fn the_engine_works_when_it_asks_and_about_thirty_times_per_second_with_a_page() {
+fn the_engine_works_often_while_things_happen_seldom_at_rest_and_when_it_asks() {
     let mut bench = Bench::new();
-    bench.open(PAGE);
-    let before = bench.script().pumps;
-    bench.run(1_600);
-    let calls = bench.script().pumps - before;
-    assert!((30..=55).contains(&calls), "{calls} calls");
+    let tab = bench.open(PAGE);
+    let calls = |bench: &mut Bench, millis| {
+        let before = bench.script().pumps;
+        bench.run(millis);
+        bench.script().pumps - before
+    };
+    let at_rest = calls(&mut bench, 10_000);
+    assert!((8..=12).contains(&at_rest), "{at_rest} calls");
+    let title = "Something new".into();
+    bench.report(EngineEvent::TitleChanged { tab, title });
+    let now = bench.browser.host.clock.time();
+    bench.browser.shell.engine_wants(now);
+    let busy = calls(&mut bench, 960);
+    assert!((20..=33).contains(&busy), "{busy} calls");
+    bench.settle();
 
     // Its regular turn is over; it wants another one.
     bench.browser.step();
