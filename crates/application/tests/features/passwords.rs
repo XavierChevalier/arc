@@ -9,13 +9,12 @@
 mod forms;
 mod list;
 
-use solstice_application::Effect;
 use solstice_application::effect::VaultRequest;
 use solstice_application::event::StorageEvent;
 use solstice_application::features::passwords::PasswordCommand;
 use solstice_application::features::prompts::{Answer, PageQuestion, PromptCommand};
 use solstice_application::ports::engine::{EngineEvent, Secret};
-use solstice_application::ports::storage::{NewCredential, VaultState};
+use solstice_application::ports::storage::{NewCredential, VaultError, VaultState};
 use solstice_application::ports::system::AskId;
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::ids::{CredentialId, ProfileId, TabId};
@@ -55,13 +54,7 @@ fn at_the_bank(state: VaultState) -> (Browser, TabId) {
 }
 
 fn vault_requests(browser: &mut Browser) -> Vec<VaultRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Vault(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_vault_requests()
 }
 
 /// The vault gives the password that was just asked for.

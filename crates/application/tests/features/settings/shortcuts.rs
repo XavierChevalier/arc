@@ -226,3 +226,38 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn the_list_is_searched() {
+    let mut browser = Browser::new();
+    browser.send(SettingsCommand::Open(SettingsSection::Shortcuts));
+    browser.send(SettingsCommand::SearchShortcuts("note".into()));
+    assert_eq!(browser.state().settings_form.shortcut_query, "note");
+}
+
+/// Shift and a key that types a symbol: `!` over `1`, on a US keyboard.
+fn symbol(typed: char, key: char) -> KeyPress {
+    KeyPress {
+        modifiers: Modifiers {
+            shift: true,
+            ..press("Ctrl+A").modifiers
+        },
+        key: Key::Char(typed),
+        base: Some(Key::Char(key)),
+    }
+}
+
+#[test]
+fn keys_already_taken_are_shown_as_the_user_reads_them() {
+    let mut browser = Browser::new();
+    start(&mut browser, ids::NEW_NOTE);
+    browser.send(SettingsCommand::KeysPressed(symbol('@', '2')));
+    assert_eq!(labels(&browser, ids::NEW_NOTE), ["Ctrl+Shift+2"]);
+    start(&mut browser, ids::RELOAD);
+    browser.send(SettingsCommand::KeysPressed(symbol('@', '2')));
+    let recording = recording(&browser).unwrap();
+    let keys = recording.keys.unwrap().label(Platform::Linux);
+    assert_eq!(keys, "Ctrl+Shift+2");
+    let taken = RecordingProblem::TakenBy(ids::NEW_NOTE);
+    assert_eq!(recording.problem, Some(taken));
+}

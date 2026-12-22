@@ -8,7 +8,7 @@
 
 use super::*;
 use crate::support::screen_at;
-use solstice_application::effect::{Effect, HistoryRequest};
+use solstice_application::effect::HistoryRequest;
 use solstice_application::event::StorageEvent;
 use solstice_application::features::library::{Clearing, HistoryCommand};
 use solstice_application::ports::storage::{HistoryCursor, HistoryPage, HistoryQuery};
@@ -109,10 +109,10 @@ fn find(browser: &mut Browser, entries: Vec<HistoryEntry>, next: Option<HistoryC
 }
 
 fn searches(browser: &mut Browser) -> Vec<(AskId, HistoryQuery)> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::History(HistoryRequest::Search { ask, query }) => Some((ask, query)),
+    let requests = browser.take_history_requests().into_iter();
+    requests
+        .filter_map(|request| match request {
+            HistoryRequest::Search { ask, query } => Some((ask, query)),
             _ => None,
         })
         .collect()

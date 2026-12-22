@@ -131,7 +131,11 @@ impl Gallery {
             ImageKey::Asset(name) => {
                 let name = name.clone();
                 self.work(key, IMAGE_SIDE, move |sources| {
-                    sources.assets.load(&name).ok().flatten()
+                    let found = sources.assets.load(&name);
+                    found
+                        .inspect_err(|error| tracing::warn!(%error, "a picture cannot be read"))
+                        .ok()
+                        .flatten()
                 });
             }
             ImageKey::Capture(id) => {

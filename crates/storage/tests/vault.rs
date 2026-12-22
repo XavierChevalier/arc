@@ -5,7 +5,7 @@ use solstice_application::ports::engine::Secret;
 use solstice_application::ports::storage::{NewCredential, PasswordVault, VaultError, VaultState};
 use solstice_domain::ids::{CredentialId, ProfileId};
 use solstice_domain::time::Timestamp;
-use solstice_storage::{MemoryKeyStore, Vault};
+use solstice_storage::{Key, KeyStore, KeyStoreError, MemoryKeyStore, Vault};
 use std::fs;
 use tempfile::TempDir;
 
@@ -36,6 +36,23 @@ impl Setup {
     }
 }
 
+/// Answers, but takes nothing more.
+struct FullKeychain;
+
+impl KeyStore for FullKeychain {
+    fn load(&self, _vault: &str) -> Result<Option<Key>, KeyStoreError> {
+        Ok(None)
+    }
+
+    fn save(&self, _vault: &str, _key: &Key) -> Result<(), KeyStoreError> {
+        Err(KeyStoreError("full".into()))
+    }
+
+    fn delete(&self, _vault: &str) -> Result<(), KeyStoreError> {
+        Ok(())
+    }
+}
+
 fn credential(username: &str, password: &str) -> NewCredential {
     NewCredential {
         profile: ADA,
@@ -58,7 +75,7 @@ fn a_password_comes_back_in_a_later_session() {
     let (summary, password) = vault.reveal(id).unwrap();
     assert_eq!(password.reveal(), "hunter2");
     assert_eq!(summary.username, "ada");
-    assert_eq!(vault.find(ADA, ORIGIN).unwrap(), [summary]);
+    assert_eq!(vault.list(ADA).unwrap(), [summary]);
 }
 
 #[test]
@@ -124,7 +141,7 @@ fn profiles_keep_their_passwords_apart() {
         ..credential("bob", "2")
     };
     let theirs = vault.store(&theirs).unwrap();
-    assert_eq!(vault.find(BOB, ORIGIN).unwrap()[0].username, "bob");
+    assert_eq!(vault.list(BOB).unwrap()[0].username, "bob");
     vault.delete_profile(ADA).unwrap();
     assert!(vault.list(ADA).unwrap().is_empty());
     assert_eq!(reveal(&mut vault, theirs), "2");
@@ -233,4 +250,96 @@ fn two_vaults_share_a_keychain_without_sharing_a_key() {
     second.open().store(&credential("ada", "2")).unwrap();
     second.open().reset().unwrap();
     assert_eq!(reveal(&mut first.open(), id), "1");
+}
+
+/// It could never be read again.
+#[test]
+fn a_password_whose_key_the_keychain_does_not_keep_is_refused() {
+    let setup = Setup::new();
+    let path = setup.directory.path().join("v.db");
+    let mut vault = Vault::open(path, FullKeychain).unwrap();
+    let refused = vault.store(&credential("ada", "x"));
+    assert_eq!(refused.err(), Some(VaultError::NoKeychain));
+    assert_eq!(vault.list(ADA).unwrap(), []);
+}
+
+#[test]
+fn a_password_saved_right_after_everything_was_erased_comes_back_later() {
+    let setup = Setup::new();
+    let mut vault = setup.open();
+    vault.store(&credential("ada", "x")).unwrap();
+    vault.reset().unwrap();
+    assert!(setup.keychain.is_empty(), "its key goes too");
+    let id = vault.store(&credential("ada", "y")).unwrap();
+    drop(vault);
+    assert_eq!(reveal(&mut setup.open(), id), "y");
+}
+
+#[test]
+fn erasing_everything_forgets_the_passphrase() {
+    let setup = Setup::new();
+    let mut vault = setup.open();
+    vault
+        .set_passphrase(&Secret::new("a long sentence"))
+        .unwrap();
+    vault.store(&credential("ada", "x")).unwrap();
+    vault.reset().unwrap();
+    drop(vault);
+    assert_eq!(setup.open().state(), VaultState::Ready);
+}
+
+#[test]
+fn the_key_of_another_vault_is_not_taken_for_the_right_one() {
+    let setup = Setup::new();
+    setup.open().store(&credential("ada", "x")).unwrap();
+    let name = |setup: &Setup| -> String {
+        let sql = "SELECT vault FROM protection";
+        setup
+            .database()
+            .query_row(sql, [], |row| row.get(0))
+            .unwrap()
+    };
+    let other = Setup {
+        directory: tempfile::tempdir().unwrap(),
+        keychain: setup.keychain.clone(),
+    };
+    other.open().store(&credential("ada", "y")).unwrap();
+    let renamed = "UPDATE protection SET vault = ?1";
+    setup.database().execute(renamed, [name(&other)]).unwrap();
+    assert_eq!(setup.open().state(), VaultState::KeyLost);
+}
+
+#[test]
+fn the_keychain_is_not_asked_again_once_it_gave_the_key() {
+    let setup = Setup::new();
+    let id = setup.open().store(&credential("ada", "x")).unwrap();
+    let mut vault = setup.open();
+    assert_eq!(vault.state(), VaultState::Ready);
+    setup.keychain.set_broken(true);
+    assert_eq!(reveal(&mut vault, id), "x");
+}
+
+/// Otherwise one table of common passphrases would open every vault.
+#[test]
+fn the_same_passphrase_protects_two_vaults_differently() {
+    let salts = [(); 2].map(|()| {
+        let setup = Setup::new();
+        let passphrase = Secret::new("a long sentence");
+        setup.open().set_passphrase(&passphrase).unwrap();
+        let sql = "SELECT salt FROM protection";
+        let salt: Vec<u8> = setup
+            .database()
+            .query_row(sql, [], |row| row.get(0))
+            .unwrap();
+        salt
+    });
+    assert_ne!(salts[0], salts[1]);
+}
+
+#[test]
+fn a_passphrase_of_eight_characters_is_long_enough() {
+    let mut vault = Setup::new().open();
+    let short = vault.set_passphrase(&Secret::new("seven.."));
+    assert_eq!(short.err(), Some(VaultError::WeakPassphrase));
+    vault.set_passphrase(&Secret::new("eight...")).unwrap();
 }

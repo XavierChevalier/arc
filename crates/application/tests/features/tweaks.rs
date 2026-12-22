@@ -10,7 +10,6 @@ mod picking;
 mod sharing;
 
 use solstice_application::Documents;
-use solstice_application::effect::Effect;
 use solstice_application::features::toasts::Message;
 use solstice_application::features::tweaks::{TweakCommand, TweakEditor};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};
@@ -72,13 +71,7 @@ fn injected_scripts(browser: &Browser) -> String {
 }
 
 fn engine_requests(browser: &mut Browser) -> Vec<EngineRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Engine(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_engine_requests()
 }
 
 fn last_message(browser: &Browser) -> Option<&Message> {
@@ -267,4 +260,21 @@ fn a_script_being_written_is_not_lost_when_the_editor_closes() {
     browser.send(TweakCommand::WriteScript("run()".into()));
     browser.send(TweakCommand::Close);
     assert_eq!(browser.documents().tweaks[0].script, "run()");
+}
+
+#[test]
+fn the_tweaks_of_a_tab_go_from_the_widest_to_the_closest() {
+    let mut browser = with_tweaks(vec![
+        hiding(11, "docs.example.com", ".toc"),
+        hiding(12, "example.com", ".ad"),
+        hiding(13, "example.org", ".ad"),
+    ]);
+    let tab = browser.open("https://docs.example.com/");
+    let found: Vec<TweakId> = browser
+        .state()
+        .tweaks_of(tab)
+        .iter()
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(found, [TweakId(12), TweakId(11)]);
 }

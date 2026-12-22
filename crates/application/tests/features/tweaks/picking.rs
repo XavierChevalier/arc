@@ -104,3 +104,14 @@ fn a_hidden_element_is_shown_again() {
     browser.send(TweakCommand::Unhide(".ad".into()));
     assert_eq!(edited(&browser).hidden, ["#banner"]);
 }
+
+#[test]
+fn an_element_picked_twice_is_listed_once() {
+    let (mut browser, tab) = editing();
+    browser.send(TweakCommand::StartPicking);
+    for selector in ["div.advert", "#banner", "div.advert"] {
+        let selector = Some(selector.into());
+        browser.report(EngineEvent::ElementPicked { tab, selector });
+    }
+    assert_eq!(edited(&browser).hidden, ["div.advert", "#banner"]);
+}

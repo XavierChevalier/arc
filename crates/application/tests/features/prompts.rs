@@ -20,13 +20,7 @@ use solstice_testkit::browser::Browser;
 const PAGE: &str = "https://shop.example/basket";
 
 pub(super) fn engine_requests(browser: &mut Browser) -> Vec<EngineRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Engine(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_engine_requests()
 }
 
 /// A browser on a page, with nothing left to say.
@@ -335,4 +329,24 @@ fn no_secret_can_be_read_in_what_is_logged() {
     browser.send(login);
     let logged = format!("{:?}", engine_requests(&mut browser));
     assert!(logged.contains("ada") && !logged.contains("hunter2"));
+}
+
+#[test]
+fn a_filter_names_a_few_extensions_and_keeps_them_all() {
+    let (mut browser, tab) = on_page();
+    let accepted = [".png", ".jpg", ".", ".gif", ".webp", ".avif", ".bmp"];
+    browser.report(EngineEvent::FilesAsked {
+        request: RequestId(1),
+        tab,
+        choice: FileChoice::One,
+        extensions: accepted.map(str::to_owned).to_vec(),
+    });
+    let requests = browser.take_system_requests();
+    let [SystemRequest::ShowDialog { dialog, .. }] = requests.as_slice() else {
+        panic!("{requests:?}");
+    };
+    let expected = ["png", "jpg", "gif", "webp", "avif", "bmp"];
+    assert_eq!(dialog.filters[0].extensions, expected);
+    let name = "*.png, *.jpg, *.gif, *.webp, \u{2026}";
+    assert_eq!(dialog.filters[0].name, name);
 }

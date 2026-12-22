@@ -8,7 +8,7 @@ use super::{Feed, FeedEntry, FeedError};
 use crate::markup::{decode_entities, one_line};
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use url::Url;
 
 /// More rows than a folder can usefully hold.
@@ -69,7 +69,7 @@ struct FeedReader {
     entry: Option<Draft>,
     capture: Option<Capture>,
     entries: Vec<FeedEntry>,
-    seen: HashSet<String>,
+    seen: BTreeSet<String>,
 }
 
 pub(super) fn read(xml: &str, address: &str) -> Result<Feed, FeedError> {
@@ -138,7 +138,7 @@ impl FeedReader {
             entry: None,
             capture: None,
             entries: Vec::new(),
-            seen: HashSet::new(),
+            seen: BTreeSet::new(),
         })
     }
 

@@ -77,6 +77,7 @@ signal is sent. Each of these can be turned off.
 
 - No browser extensions: Chromium does not offer them in the mode that lets us draw pages.
 - No Google sync.
+- No warning about dangerous sites: Safe Browsing asks Google about what you open, and is off.
 - No Widevine: films of most paying services do not play.
 - No automatic updates: a security fix of Chromium reaches you when you install a new version.
 - No Windows version.

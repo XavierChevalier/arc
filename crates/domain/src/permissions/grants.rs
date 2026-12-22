@@ -181,6 +181,7 @@ mod tests {
         for origin in ["file:///home/ada/a.html", "null"] {
             let result = grants.set(PROFILE, origin, Camera, Allow);
             assert_eq!(result, Err(GrantError::NoSite), "{origin}");
+            assert!(!grants.reset(PROFILE, origin, Camera), "{origin}");
         }
     }
 

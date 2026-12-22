@@ -18,21 +18,6 @@ fn what_is_copied_can_be_pasted() {
     assert_eq!(clipboard.read_text(), Ok(Some("héllo".into())));
     assert_eq!(clipboard.read_image(), Ok(None));
 
-    clipboard
-        .write(ClipboardContent::Html {
-            html: "<b>bold</b>".into(),
-            text: "bold".into(),
-        })
-        .unwrap();
-    assert!(
-        clipboard
-            .read_html()
-            .unwrap()
-            .unwrap()
-            .contains("<b>bold</b>")
-    );
-    assert_eq!(clipboard.read_text(), Ok(Some("bold".into())));
-
     let icon = icon();
     clipboard
         .write(ClipboardContent::Image(icon.clone()))

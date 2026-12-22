@@ -105,10 +105,8 @@ impl Vault {
         if protection.has_passphrase() {
             return Err(VaultError::Locked.into());
         }
-        let found = self.key_store.load(&protection.vault).map_err(|error| {
-            tracing::warn!(%error, "passwords are unavailable");
-            VaultError::NoKeychain
-        })?;
+        let found = self.key_store.load(&protection.vault);
+        let found = found.map_err(|error| no_keychain(&error))?;
         match found {
             Some(key) if protection.accepts(&key) => Ok(Some(key)),
             None if self.is_empty()? => Ok(None),
@@ -123,9 +121,8 @@ impl Vault {
         } else {
             let key = Key::random()?;
             let vault = Protection::read(&self.connection)?.vault;
-            self.key_store
-                .save(&vault, &key)
-                .map_err(|_| VaultError::NoKeychain)?;
+            let saved = self.key_store.save(&vault, &key);
+            saved.map_err(|error| no_keychain(&error))?;
             key
         };
         if self.key.is_none() {
@@ -229,20 +226,6 @@ impl Vault {
         Ok(())
     }
 
-    fn summaries(
-        &self,
-        condition: &str,
-        params: impl rusqlite::Params,
-    ) -> Result<Vec<CredentialSummary>, VaultError> {
-        let query = format!(
-            "SELECT {COLUMNS} FROM credentials WHERE {condition} ORDER BY origin, username"
-        );
-        self.connection
-            .prepare_cached(&query)
-            .and_then(|mut statement| statement.query_map(params, summary)?.collect())
-            .map_err(|error| self.describe(error.into()))
-    }
-
     fn execute(&self, query: &str, id: i64) -> Result<usize, VaultError> {
         self.connection
             .execute(query, [id])
@@ -259,7 +242,12 @@ impl PasswordVault for Vault {
             }
             Err(Failure::Vault(VaultError::Locked)) => VaultState::Locked,
             Err(Failure::Vault(VaultError::KeyLost)) => VaultState::KeyLost,
-            Err(_) => VaultState::NoKeychain,
+            Err(Failure::Vault(VaultError::NoKeychain)) => VaultState::NoKeychain,
+            Err(failure) => {
+                let error = self.describe(failure);
+                tracing::warn!(%error, "the vault cannot be read");
+                VaultState::NoKeychain
+            }
         }
     }
 
@@ -281,14 +269,13 @@ impl PasswordVault for Vault {
     }
 
     fn list(&self, profile: ProfileId) -> Result<Vec<CredentialSummary>, VaultError> {
-        self.summaries("profile = ?1", [sql_id(profile)])
-    }
-
-    fn find(&self, profile: ProfileId, origin: &str) -> Result<Vec<CredentialSummary>, VaultError> {
-        self.summaries(
-            "profile = ?1 AND origin = ?2",
-            params![sql_id(profile), origin],
-        )
+        let query = format!(
+            "SELECT {COLUMNS} FROM credentials WHERE profile = ?1 ORDER BY origin, username"
+        );
+        self.connection
+            .prepare_cached(&query)
+            .and_then(|mut statement| statement.query_map([sql_id(profile)], summary)?.collect())
+            .map_err(|error| self.describe(error.into()))
     }
 
     fn reveal(&mut self, id: CredentialId) -> Result<(CredentialSummary, Secret), VaultError> {
@@ -313,6 +300,12 @@ impl PasswordVault for Vault {
     fn reset(&mut self) -> Result<(), VaultError> {
         self.try_reset().map_err(|f| self.describe(f))
     }
+}
+
+/// The user only learns that the keychain does not answer: the reason goes to the log.
+fn no_keychain(error: &KeyStoreError) -> VaultError {
+    tracing::warn!(%error, "the keychain does not answer");
+    VaultError::NoKeychain
 }
 
 /// Read by [`summary`].

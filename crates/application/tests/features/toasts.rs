@@ -19,7 +19,9 @@ fn reasons(browser: &Browser) -> Vec<&str> {
     let toasts = browser.window().toasts.iter();
     toasts
         .filter_map(|toast| match &toast.message {
-            Message::Problem(Problem::NotSaved(reason)) => Some(reason.as_str()),
+            Message::Problem(Problem::NotSaved(StorageError::Failed(reason))) => {
+                Some(reason.as_str())
+            }
             _ => None,
         })
         .collect()

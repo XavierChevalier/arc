@@ -162,7 +162,7 @@ fn set_protection(ctx: &mut Context<'_>, host: &str, on: bool) {
     }
     // The page was loaded under the other rule.
     reload_if(ctx, |address| {
-        host_of(address).is_some_and(|shown| is_within(&shown, &host) || shown == host)
+        host_of(address).is_some_and(|shown| is_within(&shown, &host))
     });
 }
 

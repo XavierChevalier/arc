@@ -262,6 +262,7 @@ mod tests {
     #[test]
     fn a_quote_never_closed_does_not_swallow_the_document() {
         assert_eq!(read("<a x=\">b<i y='>c"), "<a>[b]<i>[c]");
+        assert_eq!(read("<a \"x>b<i>"), "<a>[b]<i>", "it is not even a value");
     }
 
     #[test]
@@ -277,6 +278,8 @@ mod tests {
         let html = "<script>if (a<b) '<p>'</SCRIPT><p>";
         assert_eq!(read(html), "<script>[if (a<b) '<p>']</SCRIPT><p>");
         assert_eq!(read("<style></style>"), "<style></style>");
+        let html = "<script>a = '</b>'</script>c";
+        assert_eq!(read(html), "<script>[a = '</b>']</script>[c]");
     }
 
     #[test]

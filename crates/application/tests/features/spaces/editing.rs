@@ -197,3 +197,22 @@ fn a_space_can_be_painted_without_its_editor() {
     assert_eq!(current(&browser).theme, theme);
     assert_eq!(browser.window().overlay, None);
 }
+
+#[test]
+fn a_space_renamed_to_nothing_keeps_its_name_and_the_user_is_told_why() {
+    let mut browser = Browser::new();
+    let space = current(&browser).id;
+    let name = " ".into();
+    browser.send(SpaceCommand::Rename { space, name });
+    assert_eq!(current(&browser).name, "Home");
+    assert_eq!(problems(&browser), [&Message::Problem(Problem::BlankName)]);
+}
+
+#[test]
+fn a_new_space_does_not_ask_for_a_profile_that_was_deleted() {
+    let mut browser = Browser::new();
+    let known = current(&browser).profile;
+    browser.arrange(|state| state.settings.default_profile = Some(ProfileId(9_999)));
+    browser.send(SpaceCommand::StartCreating);
+    assert_eq!(draft(&browser).profile, known);
+}

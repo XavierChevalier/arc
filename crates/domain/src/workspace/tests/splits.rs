@@ -18,6 +18,8 @@ fn a_split_takes_the_place_of_its_target() {
         .split_with(&mut world.ids, b, a, SplitSide::Right)
         .unwrap();
     assert_eq!(world.today_items(), [split.into(), c.into()]);
+    let split_of = |tab| world.ws.split_of(tab).map(|split| split.id);
+    assert_eq!((split_of(a), split_of(c)), (Some(split), None));
     assert_eq!(panes(&world, split), [b, a]);
     assert_eq!(sizes(&world, split), [50, 50]);
 }
@@ -191,7 +193,7 @@ fn a_split_turns_from_a_row_to_a_column_and_back() {
 }
 
 #[test]
-fn a_moved_pane_keeps_its_size_and_swapped_tabs_do_not() {
+fn a_moved_pane_keeps_its_size() {
     let mut world = World::new();
     let [a, b, c] = world.tabs(world.today());
     let split = world.split(&[a, b, c]);
@@ -199,19 +201,4 @@ fn a_moved_pane_keeps_its_size_and_swapped_tabs_do_not() {
     world.ws.move_pane(a, 2).unwrap();
     assert_eq!(panes(&world, split), [b, a, c]);
     assert_eq!(sizes(&world, split), [30, 20, 50]);
-    world.ws.swap_panes(b, c).unwrap();
-    assert_eq!(panes(&world, split), [c, a, b]);
-    assert_eq!(sizes(&world, split), [30, 20, 50]);
-}
-
-#[test]
-fn only_tabs_of_the_same_split_can_be_swapped() {
-    let mut world = World::new();
-    let [a, b, c, d] = world.tabs(world.today());
-    world.split(&[a, b]);
-    world.split(&[c, d]);
-    assert_eq!(
-        world.ws.swap_panes(a, c),
-        Err(WorkspaceError::NotInSplit(c))
-    );
 }

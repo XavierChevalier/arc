@@ -12,6 +12,7 @@ mod exporting;
 mod welcome;
 
 use proptest::prelude::*;
+use solstice_application::Documents;
 use solstice_application::effect::{FileRequest, HistoryRequest, SystemRequest};
 use solstice_application::event::StorageEvent;
 use solstice_application::features::import::{
@@ -25,7 +26,6 @@ use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::ports::system::{AskId, FileDialogKind, SystemEvent};
 use solstice_application::state::Window;
-use solstice_application::{Documents, Effect};
 use solstice_domain::ids::{FolderId, ItemId, TabId};
 use solstice_domain::importing::{ImportError, ImportFormat, MAX_IMPORT_BYTES, parse_any_import};
 use solstice_domain::workspace::{
@@ -78,13 +78,7 @@ fn sidebar_file(spaces: &[&str], tiles: usize) -> String {
 }
 
 fn files(browser: &mut Browser) -> Vec<FileRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::File(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_file_requests()
 }
 
 /// Asks to read a file; returns what the disk has to answer.

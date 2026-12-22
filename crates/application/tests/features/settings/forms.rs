@@ -149,3 +149,10 @@ fn clearing_does_not_sign_out_of_sites_unless_asked() {
     browser.send(SettingsCommand::ChooseClearing(chosen));
     assert_eq!(browser.state().settings_form.clearing(), chosen);
 }
+
+#[test]
+fn clearing_begins_with_what_signs_out_of_nowhere() {
+    let browser = Browser::new();
+    let proposed = browser.state().settings_form.clearing();
+    assert!(proposed.history && proposed.cache && !proposed.site_data);
+}

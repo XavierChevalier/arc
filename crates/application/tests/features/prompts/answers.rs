@@ -206,3 +206,30 @@ fn clicking_twice_on_a_link_to_an_application_asks_once() {
     browser.report(asks_to_open(tab, "meet:one", true));
     assert_eq!(browser.state().prompts.len(), 1);
 }
+
+#[test]
+fn a_page_without_a_site_cannot_open_an_application_by_itself() {
+    let mut browser = Browser::new();
+    let tab = browser.open("about:blank");
+    browser.take_effects();
+    browser.report(asks_to_open(tab, "meet:one", false));
+    assert!(browser.state().prompts.is_empty());
+    browser.report(asks_to_open(tab, "meet:one", true));
+    assert_eq!(browser.state().prompts.len(), 1);
+    assert!(browser.take_system_requests().is_empty());
+}
+
+#[test]
+fn trusting_a_certificate_answers_no_other_question() {
+    let (mut browser, first) = on_page();
+    let second = browser.open("https://news.example/");
+    browser.report(dialog(1, first, DialogKind::Confirm));
+    browser.report(certificate(2, second, "https://news.example/", "aa"));
+    browser.take_effects();
+    answer(&mut browser, second, Answer::Accept);
+    assert!(browser.state().prompt_for(first).is_some());
+    let requests = engine_requests(&mut browser);
+    let answers_dialog =
+        |request: &EngineRequest| matches!(request, EngineRequest::AnswerDialog { .. });
+    assert!(!requests.iter().any(answers_dialog), "{requests:?}");
+}

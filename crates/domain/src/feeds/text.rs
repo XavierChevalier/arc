@@ -60,6 +60,7 @@ mod tests {
     fn formatting_is_removed_and_blocks_are_separated() {
         let html = "<p>One <b>bold</b>&nbsp;word</p><p>caf&eacute;</p>";
         assert_eq!(plain_text(html), "One bold word café");
+        assert_eq!(plain_text("One<br>two<img src=a>three"), "One two three");
     }
 
     #[test]

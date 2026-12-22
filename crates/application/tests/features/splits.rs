@@ -270,3 +270,19 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn an_address_has_no_pane_beside_a_full_split_and_the_user_is_told_why() {
+    let mut browser = Browser::new();
+    let first = browser.open("https://pane0.example/");
+    for index in 1..MAX_PANES {
+        let tab = browser.open(&format!("https://pane{index}.example/"));
+        join(&mut browser, first, tab, SplitSide::Right);
+    }
+    let before = browser.state().workspace.tabs().count();
+    let (url, disposition) = ("https://more.example/".into(), Disposition::Split);
+    browser.send(TabCommand::Open { url, disposition });
+    assert_eq!(browser.state().workspace.tabs().count(), before);
+    let said = &browser.window().toasts[0].message;
+    assert_eq!(*said, Message::Problem(Problem::SplitFull));
+}

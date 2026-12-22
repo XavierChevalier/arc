@@ -2,6 +2,7 @@
 
 use crate::command::Command;
 use crate::core::Context;
+use crate::ports::storage::StorageError;
 use solstice_domain::ids::ToastId;
 use std::path::PathBuf;
 
@@ -95,8 +96,15 @@ pub enum Problem {
     NothingToCapture,
     PdfFailed,
     VaultLocked,
-    /// A document could not be saved; the text says why.
-    NotSaved(String),
+    /// The system does not give the key of the passwords.
+    NoKeychain,
+    VaultKeyLost,
+    /// Somebody changed a saved password outside of the browser.
+    PasswordAltered,
+    /// The disk does not give the passwords, or does not take them.
+    VaultOnDisk(StorageError),
+    /// A document could not be saved.
+    NotSaved(StorageError),
     /// A damaged document was replaced by its previous version.
     Recovered,
     System(String),

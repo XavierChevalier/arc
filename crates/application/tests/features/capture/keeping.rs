@@ -118,6 +118,7 @@ fn a_picture_makes_a_new_board_with_its_source() {
     browser.send(CaptureCommand::AddToBoard(None));
     store_asset(&mut browser);
     let board = &browser.documents().boards[0];
+    assert_eq!(browser.window().overlay, None);
     let source = Some("https://example.com/garden");
     assert_eq!(pictures_of(board), [("sunset", source)]);
     // The user stays on the page, and is offered to go to the board.
@@ -159,4 +160,19 @@ fn a_picture_joins_an_existing_board_beside_what_is_there() {
         panic!("{:?}", board.shapes);
     };
     assert!(!first.frame().intersects(&second.frame()));
+}
+
+#[test]
+fn the_picture_of_another_page_is_not_taken_for_the_one_asked() {
+    let mut browser = Browser::new();
+    let other = browser.open("https://example.org/");
+    browser.open("https://example.com/garden");
+    browser.send(CaptureCommand::Start);
+    browser.send(CaptureCommand::TakeVisible);
+    let waiting = step(&browser).cloned();
+    browser.report(EngineEvent::Captured {
+        tab: other,
+        png: PNG.into(),
+    });
+    assert_eq!(step(&browser), waiting.as_ref());
 }

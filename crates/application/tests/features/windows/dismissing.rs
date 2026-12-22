@@ -4,6 +4,7 @@ use solstice_application::Command;
 use solstice_application::features::find::FindCommand;
 use solstice_application::features::preview::PreviewCommand;
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
+use solstice_application::features::tweaks::TweakCommand;
 use solstice_application::ports::engine::{ContextTarget, EngineEvent};
 use solstice_application::state::{Overlay, Window};
 use solstice_domain::ids::TabId;
@@ -74,4 +75,15 @@ fn a_hidden_sidebar_leaves_with_the_name_that_was_not_changed() {
     browser.send(Command::Dismiss);
     let layout = browser.state().layout(browser.window());
     assert_eq!(layout.sidebar, None);
+}
+
+#[test]
+fn escape_first_ends_the_choice_of_an_element_to_hide() {
+    let mut browser = Browser::new();
+    let tab = browser.open("https://example.com/");
+    browser.send(TweakCommand::Edit(tab));
+    browser.send(TweakCommand::StartPicking);
+    browser.send(Command::Dismiss);
+    let editor = browser.window().tweak_editor.as_ref().unwrap();
+    assert!(!editor.picking);
 }

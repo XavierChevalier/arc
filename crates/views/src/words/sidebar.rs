@@ -20,10 +20,10 @@ words! {
 
     // Address.
     sidebar_address_hint => "Search or go to a site" | "Rechercher ou ouvrir un site";
-    sidebar_address_of(address: &str) => "Address: {address}" | "Adresse : {address}";
+    sidebar_address_of(address: &str) => "Address: {address}" | "Adresse\u{a0}: {address}";
     sidebar_connection_secure => "Secure connection" | "Connexion sécurisée";
     sidebar_connection_insecure => "Not secure: others may read or change this page"
-        | "Non sécurisé : d’autres peuvent lire ou modifier cette page";
+        | "Non sécurisé\u{a0}: d’autres peuvent lire ou modifier cette page";
     sidebar_connection_broken => "The identity of this site cannot be checked"
         | "L’identité de ce site ne peut pas être vérifiée";
     sidebar_connection_local => "File on this computer" | "Fichier de cet ordinateur";

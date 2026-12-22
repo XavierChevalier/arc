@@ -61,12 +61,12 @@ impl Safe {
         self.thread.submit(move |lazy| {
             let vault = match lazy.vault() {
                 Ok(vault) => vault,
-                Err(error) => return answers.store(StorageEvent::VaultRefused(error.into())),
+                Err(error) => return answers.store(refusal(error.into())),
             };
             match perform(vault, request) {
                 Ok(Some(event)) => answers.store(event),
-                Ok(None) => answers.store(content(vault, &profiles)),
-                Err(error) => answers.store(StorageEvent::VaultRefused(error)),
+                Ok(None) => answers.store(content(vault, &profiles).unwrap_or_else(refusal)),
+                Err(error) => answers.store(refusal(error)),
             }
         });
     }
@@ -110,12 +110,15 @@ fn perform(vault: &mut Vault, request: VaultRequest) -> Result<Option<StorageEve
     Ok(None)
 }
 
-fn content(vault: &mut Vault, profiles: &[ProfileId]) -> StorageEvent {
+fn content(vault: &mut Vault, profiles: &[ProfileId]) -> Result<StorageEvent, VaultError> {
     let state = vault.state();
-    let list = |profile: &ProfileId| {
-        // A locked vault has nothing to show, and says so with its state.
-        vault.list(*profile).unwrap_or_default()
-    };
-    let credentials = profiles.iter().flat_map(list).collect();
-    StorageEvent::VaultChanged { state, credentials }
+    let mut credentials = Vec::new();
+    for profile in profiles {
+        credentials.extend(vault.list(*profile)?);
+    }
+    Ok(StorageEvent::VaultChanged { state, credentials })
+}
+
+const fn refusal(error: VaultError) -> StorageEvent {
+    StorageEvent::VaultRefused(error)
 }

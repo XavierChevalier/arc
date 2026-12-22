@@ -3,7 +3,7 @@
 use super::{Canvas, close, three};
 use proptest::prelude::*;
 use solstice_application::features::boards::{BoardPointer, CanvasCommand, PointerPhase, Tool};
-use solstice_domain::canvas::{Edit, Order, ShapeId, Style};
+use solstice_domain::canvas::{Order, ShapeId, Style};
 use solstice_domain::geometry::Point;
 use solstice_domain::theme::brand;
 
@@ -171,7 +171,7 @@ proptest! {
 fn the_ink_shows_on_any_paper() {
     let mut canvas = Canvas::with(Vec::new());
     assert_eq!(canvas.session().pen.color, brand::INK);
-    canvas.send(CanvasCommand::Apply(Edit::Background(brand::INK)));
+    canvas.send(CanvasCommand::SetBackground(brand::INK));
     assert_eq!(canvas.session().pen.color, brand::FROST);
     canvas.send(CanvasCommand::Undo);
     assert_eq!(canvas.session().pen.color, brand::INK);
@@ -181,6 +181,28 @@ fn the_ink_shows_on_any_paper() {
 fn a_colour_that_shows_is_kept_when_the_paper_changes() {
     let mut canvas = Canvas::with(Vec::new());
     canvas.send(CanvasCommand::SetStyle(Style::Color(brand::ROSE)));
-    canvas.send(CanvasCommand::Apply(Edit::Background(brand::INK)));
+    canvas.send(CanvasCommand::SetBackground(brand::INK));
     assert_eq!(canvas.session().pen.color, brand::ROSE);
+}
+
+#[test]
+fn what_undoing_takes_away_is_no_longer_selected() {
+    let mut canvas = three();
+    canvas.click((130.0, 120.0));
+    canvas.send(CanvasCommand::DuplicateSelection);
+    assert_eq!(canvas.selected(), [4]);
+    canvas.send(CanvasCommand::Undo);
+    assert!(canvas.selected().is_empty());
+}
+
+#[test]
+fn the_hand_follows_the_pointer_through_several_moves() {
+    let mut canvas = three();
+    canvas.tool(Tool::Hand);
+    canvas.drag_through(&[(130.0, 120.0), (160.0, 120.0), (230.0, 150.0)], false);
+    let seen = canvas
+        .session()
+        .viewport
+        .to_screen(Point::new(100.0, 100.0));
+    assert!(seen.distance(Point::new(200.0, 130.0)) < 0.01);
 }

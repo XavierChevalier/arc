@@ -16,9 +16,10 @@ pub use session::{ArrowEnd, BoardSession, Gesture, Grips, Pen, Writing};
 use crate::core::Context;
 use crate::internal_page::InternalPage;
 use crate::state::{State, Window};
-use solstice_domain::canvas::{Edit, Order, ShapeId, Style};
+use solstice_domain::canvas::{Order, ShapeId, Style};
 use solstice_domain::geometry::{Point, Rect, Size};
 use solstice_domain::ids::BoardId;
+use solstice_domain::theme::Rgb;
 use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -76,7 +77,8 @@ pub enum CanvasCommand {
     },
     /// Puts the picture of the clipboard in the middle of the view, or else its text.
     Paste,
-    Apply(Edit),
+    /// Paints the paper.
+    SetBackground(Rgb),
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

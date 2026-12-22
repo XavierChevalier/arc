@@ -182,8 +182,9 @@ fn lock_or_hand_over(
         if let Some(lock) = InstanceLock::acquire(directories.data())? {
             return Ok(Some(lock));
         }
-        if hand_over(directories.runtime(), addresses).is_ok() {
-            return Ok(None);
+        match hand_over(directories.runtime(), addresses) {
+            Ok(()) => return Ok(None),
+            Err(error) => tracing::info!(%error, "the running browser does not answer yet"),
         }
         thread::sleep(PAUSE);
     }

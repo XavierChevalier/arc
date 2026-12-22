@@ -269,18 +269,22 @@ pub(crate) fn refused(ctx: &mut Context<'_>, error: &VaultError) {
         VaultError::Locked => is_locked(ctx),
         // The list was out of date: the vault sends the right one.
         VaultError::NotFound => ctx.effect(Effect::Vault(VaultRequest::Refresh)),
-        VaultError::NoKeychain
-        | VaultError::KeyLost
-        | VaultError::Tampered
-        | VaultError::Storage(_) => {
-            ctx.say(Message::Problem(Problem::System(error.to_string())));
+        VaultError::NoKeychain => show_vault(ctx, Problem::NoKeychain),
+        VaultError::KeyLost => show_vault(ctx, Problem::VaultKeyLost),
+        VaultError::Tampered => ctx.say(Message::Problem(Problem::PasswordAltered)),
+        VaultError::Storage(error) => {
+            ctx.say(Message::Problem(Problem::VaultOnDisk(error.clone())));
         }
     }
 }
 
-/// Says that the vault has to be opened first, and offers to go there.
 fn is_locked(ctx: &mut Context<'_>) {
+    show_vault(ctx, Problem::VaultLocked);
+}
+
+/// Says what keeps the vault shut, and offers to go where it can be opened.
+fn show_vault(ctx: &mut Context<'_>, problem: Problem) {
     let open = SettingsCommand::Open(SettingsSection::Passwords);
-    let message = Message::Problem(Problem::VaultLocked);
-    toasts::show(ctx, message, Some((Offer::Show, open.into())));
+    let offer = (Offer::Show, open.into());
+    toasts::show(ctx, Message::Problem(problem), Some(offer));
 }

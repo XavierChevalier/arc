@@ -135,3 +135,13 @@ fn a_damaged_history_does_not_prevent_browsing() {
     visit(&mut history, "https://a.test/", "A", NOW);
     assert_eq!(search(&history, "").len(), 1);
 }
+
+#[test]
+fn a_page_seen_again_later_takes_its_new_title() {
+    let mut history = history();
+    visit(&mut history, "https://news.test/", "Monday", NOW);
+    visit(&mut history, "https://news.test/", "Tuesday", NOW.plus(DAY));
+    let entries = search(&history, "tuesday");
+    assert_eq!(entries.len(), 1);
+    assert!(search(&history, "monday").is_empty());
+}

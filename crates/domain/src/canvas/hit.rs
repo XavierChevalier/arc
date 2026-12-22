@@ -218,6 +218,22 @@ mod tests {
     }
 
     #[test]
+    fn an_ellipse_too_flat_to_have_an_inside_is_hit_on_its_line() {
+        let flat = Rect::new(0.0, 50.0, 100.0, 1.0);
+        let board = board(vec![shape(1, ShapeKind::Ellipse { fill: None }, flat)]);
+        assert_eq!(board.shape_at(Point::new(50.0, 50.5), 3.0), Some(1));
+        assert_eq!(board.shape_at(Point::new(50.0, 60.0), 3.0), None);
+    }
+
+    #[test]
+    fn a_straight_arrow_is_only_taken_by_a_marquee_on_its_way() {
+        let level = Rect::new(0.0, 50.0, 100.0, 0.0);
+        let board = board(vec![shape(1, ShapeKind::Arrow, level)]);
+        let taken = |y: f32| !board.shapes_in(Rect::new(20.0, y, 30.0, 10.0)).is_empty();
+        assert_eq!([30.0, 45.0, 60.0].map(taken), [false, true, false]);
+    }
+
+    #[test]
     fn an_arrow_is_hit_along_its_line() {
         assert!(hit(ShapeKind::Arrow, 51.0, 49.0));
         assert!(!hit(ShapeKind::Arrow, 80.0, 20.0));

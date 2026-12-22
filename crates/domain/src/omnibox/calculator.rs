@@ -342,6 +342,12 @@ mod tests {
     }
 
     #[test]
+    fn a_long_sum_is_not_a_deep_one() {
+        let sum = format!("1{}", "+1".repeat(99));
+        assert_eq!(evaluate(&sum).as_deref(), Some("100"));
+    }
+
+    #[test]
     fn deep_nesting_is_given_up_without_harm() {
         let nested = format!("{}1{}+1", "(".repeat(90), ")".repeat(90));
         assert_eq!(evaluate(&nested), None);

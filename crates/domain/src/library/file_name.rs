@@ -1,7 +1,7 @@
 //! Names of downloaded files. The server proposes; nothing it says may escape the download
 //! folder, hide the file, or disguise what it is.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 /// File systems allow 255 bytes. The margin leaves room for " (2)" and for the suffix of a
 /// download in progress.
@@ -42,7 +42,7 @@ pub fn unique_file_name<S: AsRef<str>>(
     name: &str,
     existing: impl IntoIterator<Item = S>,
 ) -> String {
-    let taken: HashSet<String> = existing
+    let taken: BTreeSet<String> = existing
         .into_iter()
         .map(|name| name.as_ref().to_lowercase())
         .collect();

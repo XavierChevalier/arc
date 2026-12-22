@@ -127,3 +127,18 @@ proptest! {
         prop_assert_eq!(search(&history, &start).len(), 1);
     }
 }
+
+#[test]
+fn a_last_page_that_is_full_leads_to_no_other() {
+    let mut history = history();
+    for name in ["a", "b"] {
+        visit(&mut history, &format!("https://{name}.test/"), "", NOW);
+    }
+    let found = |limit| {
+        let page = history.search(&HistoryQuery { limit, ..query("") });
+        let page = page.unwrap();
+        (page.entries.len(), page.next.is_some())
+    };
+    assert_eq!(found(1), (1, true));
+    assert_eq!(found(2), (2, false));
+}

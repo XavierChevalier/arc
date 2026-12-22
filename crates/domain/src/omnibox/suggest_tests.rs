@@ -159,6 +159,19 @@ fn a_completion_identical_to_the_text_is_not_repeated() {
 }
 
 #[test]
+fn completions_stay_in_the_order_of_the_engine() {
+    let mut world = World::empty();
+    let order = ["rust zebra", "rust apple", "rust mango"];
+    world.remote = order.map(Into::into).into();
+    let titles: Vec<String> = world
+        .typed("rust")
+        .into_iter()
+        .map(|row| row.title)
+        .collect();
+    assert_eq!(titles[1..], order);
+}
+
+#[test]
 fn the_engine_is_only_told_what_is_a_search() {
     let engines = Settings::default().search_engines;
     let asked = |text: &str, engine: Option<&str>, mode| {

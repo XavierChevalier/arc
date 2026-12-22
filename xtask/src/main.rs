@@ -16,6 +16,7 @@ mod linux;
 mod macos;
 mod product;
 mod request;
+mod sources;
 mod tree;
 
 use failure::{Failure, Result};
@@ -30,7 +31,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const USAGE: &str = "\
 usage: cargo xtask <task>
 
-  architecture                          check that dependencies point to the domain
+  architecture                          check what docs/architecture.md says of the crates
   bundle [--release] [--output <dir>]   build the packages for this system, in dist
   icons [--output <dir>]                draw the icon in every size, in dist/icons
   licences [--output <dir>]             write the licences of the libraries, in dist";
@@ -71,9 +72,17 @@ fn now() -> u64 {
 
 fn check_architecture() -> Result<String> {
     let metadata = cargo::metadata(&["--no-deps"])?;
-    let violations = architecture::violations(&architecture::graph(&metadata));
+    let mut violations = architecture::violations(&architecture::graph(&metadata));
+    let root = Path::new(metadata["workspace_root"].as_str().unwrap_or_default());
+    for package in metadata["packages"].as_array().into_iter().flatten() {
+        if let (Some(name), Some(manifest)) =
+            (package["name"].as_str(), package["manifest_path"].as_str())
+        {
+            violations.extend(sources::check(name, Path::new(manifest), root)?);
+        }
+    }
     if violations.is_empty() {
-        Ok("architecture: every dependency points the right way".into())
+        Ok("architecture: every crate keeps to its place".into())
     } else {
         Err(Failure::Refused(violations.join("\n")))
     }

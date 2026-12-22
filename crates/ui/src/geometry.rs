@@ -104,10 +104,6 @@ impl Transform {
         }
     }
 
-    pub fn is_identity(&self) -> bool {
-        *self == Self::IDENTITY
-    }
-
     /// Applies `inner` first, then `self`.
     #[must_use]
     pub fn then_inner(&self, inner: &Self) -> Self {

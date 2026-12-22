@@ -2,6 +2,7 @@
 
 use super::{Words, words};
 use solstice_application::features::toasts::{Message, Offer, Problem};
+use solstice_application::ports::storage::StorageError;
 use std::borrow::Cow;
 use std::path::Path;
 
@@ -55,9 +56,24 @@ impl Words {
             Problem::NothingToCapture => self.problem_nothing_to_capture(),
             Problem::PdfFailed => self.problem_pdf_failed(),
             Problem::VaultLocked => self.problem_vault_locked(),
-            Problem::NotSaved(reason) => self.problem_not_saved(reason),
+            Problem::NoKeychain => self.problem_no_keychain(),
+            Problem::VaultKeyLost => self.problem_vault_key_lost(),
+            Problem::PasswordAltered => self.problem_password_altered(),
+            Problem::VaultOnDisk(error) => self.problem_vault_on_disk(&self.storage(error)),
+            Problem::NotSaved(error) => self.problem_not_saved(&self.storage(error)),
             Problem::Recovered => self.problem_recovered(),
             Problem::System(reason) => self.problem_system(reason),
+        }
+    }
+
+    /// Why the disk refused, to be read after a colon.
+    fn storage(self, error: &StorageError) -> Cow<'static, str> {
+        match error {
+            StorageError::Damaged(name) => self.storage_damaged(name),
+            StorageError::TooRecent(name) => self.storage_too_recent(name),
+            StorageError::AccessDenied(name) => self.storage_access_denied(name),
+            StorageError::DiskFull => self.storage_disk_full(),
+            StorageError::Failed(reason) => reason.clone().into(),
         }
     }
 
@@ -128,7 +144,18 @@ words! {
     problem_nothing_to_capture => "Only web pages can be captured. This one belongs to the browser." | "Seules les pages Web peuvent être capturées. Celle-ci fait partie du navigateur.";
     problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
     problem_vault_locked => "Your passwords are locked. Unlock them, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez-les, puis réessayez.";
+    problem_no_keychain => "The keyring of your system does not answer. Unlock it, then try again." | "Le trousseau de votre système ne répond pas. Déverrouillez-le, puis réessayez.";
+    problem_vault_key_lost => "The key to your passwords is gone. See what can be done in the settings." | "La clé de vos mots de passe a disparu. Les réglages expliquent quoi faire.";
+    problem_password_altered => "This password was changed outside of Solstice and cannot be read. Save it again." | "Ce mot de passe a été modifié hors de Solstice et ne peut plus être lu. Enregistrez-le à nouveau.";
+    problem_vault_on_disk(reason: &str) => "Your passwords could not be read or saved: {reason}" | "Vos mots de passe n’ont pas pu être lus ou enregistrés\u{a0}: {reason}";
     problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées\u{a0}: {reason}";
     problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
     problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé\u{a0}: {reason}";
+}
+
+words! {
+    storage_damaged(name: &str) => "“{name}” is damaged" | "«\u{a0}{name}\u{a0}» est abîmé";
+    storage_too_recent(name: &str) => "“{name}” comes from a newer version of Solstice" | "«\u{a0}{name}\u{a0}» vient d’une version plus récente de Solstice";
+    storage_access_denied(name: &str) => "“{name}” is not yours to change" | "vous n’avez pas le droit de modifier «\u{a0}{name}\u{a0}»";
+    storage_disk_full => "the disk is full" | "le disque est plein";
 }

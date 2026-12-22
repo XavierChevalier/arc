@@ -2,11 +2,11 @@
 
 use super::*;
 use solstice_application::command::Command;
-use solstice_application::effect::SystemRequest;
+use solstice_application::effect::{Effect, SystemRequest};
 use solstice_application::features::passwords::{PassphraseForm, PassphraseProblem};
 use solstice_application::features::tabs::TabCommand;
-use solstice_application::features::toasts::Message;
-use solstice_application::ports::storage::{RandomBytes, VaultError};
+use solstice_application::features::toasts::{Message, Problem};
+use solstice_application::ports::storage::{RandomBytes, StorageError, VaultError};
 use solstice_application::state::{Overlay, Question};
 use solstice_domain::credentials::PasswordRecipe;
 use solstice_domain::page::Disposition;
@@ -300,4 +300,55 @@ fn a_keychain_that_was_silent_can_be_asked_again() {
     browser.take_effects();
     browser.send(PasswordCommand::TryAgain);
     assert_eq!(vault_requests(&mut browser), [VaultRequest::Refresh]);
+}
+
+#[test]
+fn the_passwords_of_a_profile_are_told_from_those_of_the_others() {
+    let mut browser = Browser::new();
+    let mine = credential(&browser, ADA, BANK, "ada");
+    let other = ProfileId(77);
+    let theirs = CredentialSummary {
+        id: CredentialId(2),
+        profile: other,
+        ..mine.clone()
+    };
+    vault_is(&mut browser, VaultState::Ready, vec![mine, theirs]);
+    let names = |profile| {
+        let known = browser.state().vault.of_profile(profile);
+        known.map(|known| known.id).collect::<Vec<_>>()
+    };
+    assert_eq!(names(profile(&browser)), [ADA]);
+    assert_eq!(names(other), [CredentialId(2)]);
+}
+
+#[test]
+fn a_password_hides_when_it_leaves_the_vault() {
+    let mut browser = list();
+    browser.send(PasswordCommand::Reveal(ADA));
+    vault_gives(&mut browser);
+    let grace = credential(&browser, CredentialId(2), BANK, "grace");
+    vault_is(&mut browser, VaultState::Ready, vec![grace]);
+    assert_eq!(shown(&browser), None);
+}
+
+#[test]
+fn a_disk_that_refuses_a_password_is_a_problem_said_to_the_user() {
+    let mut browser = list();
+    let error = StorageError::DiskFull;
+    let refused = VaultError::Storage(error.clone());
+    browser.storage(StorageEvent::VaultRefused(refused));
+    let problem = Message::Problem(Problem::VaultOnDisk(error));
+    assert_eq!(browser.window().toasts[0].message, problem);
+}
+
+#[test]
+fn a_new_passphrase_only_closes_its_own_form() {
+    let mut browser = list();
+    let known = browser.state().vault.credentials.clone();
+    let passphrase = Secret::new("sunrise over the lake");
+    browser.send(PasswordCommand::SetPassphrase(passphrase));
+    vault_is(&mut browser, VaultState::Ready, known);
+    browser.send(PasswordCommand::ChoosePassphrase);
+    vault_is(&mut browser, VaultState::Ready, Vec::new());
+    assert!(browser.state().vault.passphrase.is_choosing);
 }

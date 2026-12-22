@@ -167,6 +167,31 @@ fn a_folder_goes_neither_into_itself_nor_into_the_day() {
 }
 
 #[test]
+fn a_folder_finds_its_way_among_folders_that_are_not_what_they_should_be() {
+    let (outer, lost) = (FolderId(5), FolderId(6));
+    let into = |parent| {
+        let place = Destination::Folder {
+            folder: parent,
+            index: 0,
+        };
+        let row = |folder| RowKind::Folder {
+            folder,
+            place,
+            open: false,
+            len: 0,
+        };
+        let rows = stack(&[(0.0, row(outer))]);
+        drop_at(&rows, FOLDER.into(), 50.0, 0.5).map(|drop| drop.destination)
+    };
+    let inside = Destination::Folder {
+        folder: outer,
+        index: 0,
+    };
+    assert_eq!(into(lost), Some(inside), "its own parent has no row");
+    assert_eq!(into(outer), None, "it is in itself");
+}
+
+#[test]
 fn without_rows_there_is_nowhere_to_drop() {
     assert_eq!(drop_at(&[], DRAGGED, 0.0, 0.0), None);
 }

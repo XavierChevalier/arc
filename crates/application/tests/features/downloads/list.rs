@@ -123,3 +123,48 @@ fn a_user_in_front_of_the_browser_gets_no_notification() {
     progress(&mut browser, FILE, 1_000, TransferState::Completed);
     assert!(browser.take_system_requests().is_empty());
 }
+
+#[test]
+fn the_name_of_a_file_already_received_is_free_once_the_file_is_gone() {
+    let mut browser = finished();
+    let tab = browser.active_tab().unwrap();
+    offer(
+        &mut browser,
+        DownloadId(901),
+        tab,
+        "report.pdf",
+        "application/pdf",
+    );
+    answer_listing(&mut browser, &[]).unwrap();
+    let path = accepted(&mut browser).unwrap();
+    assert_eq!(path, Path::new("/home/ada/Downloads/report.pdf"));
+}
+
+#[test]
+fn a_file_of_another_day_is_never_asked_again_from_a_private_page() {
+    let mut browser = Browser::new();
+    let public = browser.open("https://news.example/");
+    let known = finished().state().downloads[0].clone();
+    browser.arrange(|state| {
+        state.downloads.push(Download {
+            status: DownloadStatus::Interrupted,
+            ..known
+        });
+    });
+    browser.send(WindowCommand::NewPrivate);
+    browser.open("https://secret.example/");
+    browser.take_effects();
+    browser.send(DownloadCommand::Retry(FILE));
+    let url = ADDRESS.into();
+    let again = EngineRequest::Download { tab: public, url };
+    assert_eq!(engine_requests(&mut browser), [again]);
+}
+
+#[test]
+fn a_file_taken_off_the_list_leaves_no_measure_behind() {
+    let (mut browser, _) = receiving();
+    progress(&mut browser, FILE, 300, TransferState::Running);
+    assert!(browser.state().transfers.get(FILE).is_some());
+    browser.send(DownloadCommand::Remove(FILE));
+    assert!(browser.state().transfers.get(FILE).is_none());
+}

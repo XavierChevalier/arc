@@ -1,6 +1,7 @@
 //! Behaviour of the workspace, seen through its public interface.
 
 mod archive;
+mod audit;
 mod folders;
 mod items;
 mod live_folders;

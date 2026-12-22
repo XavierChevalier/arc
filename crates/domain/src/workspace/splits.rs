@@ -151,17 +151,6 @@ impl Workspace {
         Ok(())
     }
 
-    /// Exchanges two tabs of a split. The sizes stay where they are.
-    pub fn swap_panes(&mut self, first: TabId, second: TabId) -> Result<(), WorkspaceError> {
-        let (id, one) = self.pane(first)?;
-        let (other, two) = self.pane(second)?;
-        if id != other {
-            return Err(WorkspaceError::NotInSplit(second));
-        }
-        self.split_mut(id)?.panes.swap(one, two);
-        Ok(())
-    }
-
     /// The split showing a tab, and the position of the tab in it.
     fn pane(&self, tab: TabId) -> Result<(SplitId, usize), WorkspaceError> {
         match self.place_of(tab.into())? {

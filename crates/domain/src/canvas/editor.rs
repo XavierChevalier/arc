@@ -23,10 +23,6 @@ impl BoardEditor {
         &self.board
     }
 
-    pub fn into_board(self) -> Board {
-        self.board
-    }
-
     /// Changes the board and returns the shapes concerned, from bottom to top: what should be
     /// selected next. An edit that changes nothing leaves no trace in the history, and one that
     /// would put a shape at an impossible place is ignored.

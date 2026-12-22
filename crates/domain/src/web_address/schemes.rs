@@ -141,6 +141,7 @@ mod tests {
             ("solstice://settings", Refuse),
             ("view-source:https://example.com", Refuse),
             ("about:srcdoc", Refuse),
+            ("about:config", Refuse),
             ("relative/path", Refuse),
         ] {
             assert_eq!(navigation_verdict(url, PAGE, Frame::Main), verdict, "{url}");

@@ -1,7 +1,7 @@
 //! Choosing shapes, moving them and resizing them.
 
 use super::{Canvas, block, close, three};
-use solstice_application::features::boards::{CanvasCommand, Gesture, PointerPhase, Tool};
+use solstice_application::features::boards::{CanvasCommand, Gesture, Grips, PointerPhase, Tool};
 use solstice_domain::canvas::{Shape, ShapeKind};
 use solstice_domain::geometry::{Point, Rect};
 
@@ -200,4 +200,28 @@ fn only_the_end_of_a_gesture_is_saved() {
     assert!(close(saved(&canvas), 100.0));
     canvas.pointer(PointerPhase::Up, (150.0, 60.0), false);
     assert!(close(saved(&canvas), 120.0));
+}
+
+#[test]
+fn a_shape_too_small_on_screen_only_keeps_the_handles_of_its_corners() {
+    let mut canvas = three();
+    canvas.click((330.0, 250.0));
+    let handles = |canvas: &Canvas| match canvas.session().grips() {
+        Some(Grips::Frame { handles, .. }) => handles.len(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(handles(&canvas), 8);
+    let around = Point::new(330.0, 253.0);
+    canvas.send(CanvasCommand::Zoom {
+        around,
+        factor: 0.25,
+    });
+    assert_eq!(handles(&canvas), 4);
+    // The middle of its top is then a place to take it by.
+    canvas.pointer(PointerPhase::Down, (330.0, 249.0), false);
+    let gesture = canvas.session().gesture.as_ref();
+    assert!(
+        matches!(gesture, Some(Gesture::Moving { .. })),
+        "{gesture:?}"
+    );
 }

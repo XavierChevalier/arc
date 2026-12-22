@@ -177,6 +177,16 @@ mod tests {
     }
 
     #[test]
+    fn a_site_is_opened_the_way_it_usually_is() {
+        let rare = visited("http://example.com/a", 1);
+        let usual = visited("https://www.example.com/b", 9);
+        for history in [[rare.clone(), usual.clone()], [usual, rare]] {
+            let expected = completion("ample.com", "https://www.example.com/");
+            assert_eq!(completed("ex", &history), Some(expected));
+        }
+    }
+
+    #[test]
     fn a_site_seen_once_or_long_ago_is_not_completed() {
         assert_eq!(completed("ex", &[visited("https://example.com/", 1)]), None);
         let old = HistoryEntry {

@@ -2,13 +2,14 @@
 
 use super::{PAGE, open_as};
 use solstice_application::effect::SystemRequest;
+use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::Message;
 use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::ports::engine::EngineEvent;
 use solstice_application::ports::system::ClipboardContent;
 use solstice_domain::ids::TabId;
-use solstice_domain::page::Disposition;
+use solstice_domain::page::{ConnectionSecurity, Disposition};
 use solstice_testkit::browser::Browser;
 
 fn title(browser: &Browser, tab: TabId) -> String {
@@ -21,6 +22,12 @@ fn copied(browser: &mut Browser) -> String {
         [SystemRequest::Copy(ClipboardContent::Text(text))] => text.clone(),
         other => panic!("nothing was copied: {other:?}"),
     }
+}
+
+fn tidy_titles(browser: &mut Browser, tidy: bool) {
+    let mut settings = (*browser.state().settings).clone();
+    settings.tidy_tab_titles = tidy;
+    browser.send(SettingsCommand::Replace(Box::new(settings)));
 }
 
 #[test]
@@ -123,4 +130,29 @@ fn a_link_is_copied_as_markdown_with_the_whole_title() {
     let expected = "[Weather in Paris - Example](https://example.com/)";
     assert_eq!(copied(&mut browser), expected);
     assert_eq!(browser.window().toasts[0].message, Message::MarkdownCopied);
+}
+
+#[test]
+fn rows_follow_at_once_a_change_of_mind_about_long_titles() {
+    let mut browser = Browser::new();
+    let long = "(3) Borrowing \u{2013} Docs";
+    let tab = browser.open_titled("https://www.docs.example/", long);
+    for (tidy, expected) in [(false, long), (true, "Borrowing")] {
+        tidy_titles(&mut browser, tidy);
+        assert_eq!(title(&browser, tab), expected);
+    }
+}
+
+#[test]
+fn a_change_of_mind_about_long_titles_spares_a_page_that_has_not_told_its_own() {
+    let mut browser = Browser::new();
+    let tab = browser.open_titled(PAGE, "Example");
+    browser.report(EngineEvent::Navigated {
+        tab,
+        url: "https://example.com/next".into(),
+        in_page: false,
+        security: ConnectionSecurity::Secure,
+    });
+    tidy_titles(&mut browser, false);
+    assert_eq!(title(&browser, tab), "Example");
 }

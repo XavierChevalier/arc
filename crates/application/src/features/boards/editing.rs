@@ -32,9 +32,8 @@ impl BoardSession {
             CanvasCommand::StopEditing => self.stop_writing(now),
             CanvasCommand::Undo => self.travel(now, |session| session.editor.undo(now)),
             CanvasCommand::Redo => self.travel(now, |session| session.editor.redo(now)),
-            CanvasCommand::Apply(edit) => {
-                self.apply(edit, now);
-                self.forget_missing();
+            CanvasCommand::SetBackground(color) => {
+                self.apply(Edit::Background(color), now);
                 self.suit_paper();
             }
             CanvasCommand::DeleteSelection
@@ -135,10 +134,5 @@ impl BoardSession {
             .map_or_else(Viewport::default, |content| {
                 Viewport::showing(content, view)
             });
-    }
-
-    fn forget_missing(&mut self) {
-        let present: BTreeSet<ShapeId> = self.board().shapes.iter().map(|s| s.id).collect();
-        self.selection.retain(|id| present.contains(id));
     }
 }

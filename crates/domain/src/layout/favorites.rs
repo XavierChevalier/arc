@@ -129,7 +129,8 @@ mod tests {
 
     #[test]
     fn dropping_past_the_end_of_the_last_row_appends() {
-        assert_eq!(grid(6).insertion(Point::new(200.0, 90.0)).0, 6);
+        let line = Rect::new(109.0, 72.0, INSERTION_LINE, PEBBLE);
+        assert_eq!(grid(6).insertion(Point::new(200.0, 90.0)), (6, line));
         assert_eq!(grid(6).insertion(Point::new(200.0, 900.0)).0, 6);
     }
 

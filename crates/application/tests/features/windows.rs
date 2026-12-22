@@ -9,6 +9,7 @@ mod dismissing;
 
 use solstice_application::effect::WindowRequest;
 use solstice_application::event::WindowEvent;
+use solstice_application::features::actions::is_available_without_window;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::tweaks::TweakCommand;
 use solstice_application::features::windows::WindowCommand;
@@ -18,7 +19,7 @@ use solstice_application::{Command, Documents, Effect, Event};
 use solstice_domain::ids::{DownloadId, ProfileId, TabId, WindowId};
 use solstice_domain::library::{Download, DownloadStatus};
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
-use solstice_domain::shortcuts::Platform;
+use solstice_domain::shortcuts::{Platform, ids};
 use solstice_testkit::browser::{Browser, START, boot_with};
 
 const PAGE: &str = "https://example.com/";
@@ -306,4 +307,52 @@ fn a_page_closing_in_a_window_that_left_is_harmless() {
     browser.report(EngineEvent::Closed { tab: TabId(9_999) });
     assert_eq!(browser.state().prompts, []);
     assert_eq!(browser.engine().open_pages(), []);
+}
+
+#[test]
+fn on_macos_quitting_without_a_window_opens_one_to_ask() {
+    let mut browser = on_macos();
+    let window = browser.window_id();
+    browser.send(WindowCommand::Close);
+    assert_eq!(browser.state().windows.len(), 0);
+    download(&mut browser, DownloadStatus::InProgress);
+    browser.send_from(window, WindowCommand::Quit);
+    assert!(!quits(&mut browser));
+    let count = 1;
+    let asked = Some(Question::QuitDuringDownloads { count });
+    assert_eq!(question(&browser), asked);
+}
+
+#[test]
+fn only_what_needs_no_window_is_offered_without_one() {
+    for (action, offered) in [
+        (ids::NEW_WINDOW, true),
+        (ids::NEW_PRIVATE_WINDOW, true),
+        (ids::QUIT, true),
+        (ids::FULL_SCREEN, false),
+        (ids::RELOAD, false),
+    ] {
+        assert_eq!(is_available_without_window(action), offered, "{action}");
+    }
+}
+
+#[test]
+fn the_user_or_the_system_can_ask_for_less_motion() {
+    for (user, system) in [(false, false), (true, false), (false, true)] {
+        let mut browser = Browser::new();
+        browser.arrange(|state| {
+            state.settings.reduce_motion = user;
+            state.system.reduced_motion = system;
+        });
+        assert_eq!(browser.state().reduced_motion(), user || system);
+    }
+}
+
+#[test]
+fn a_tab_seen_again_is_only_once_among_the_recent_ones() {
+    let mut browser = Browser::new();
+    let first = browser.open(PAGE);
+    let second = browser.open("https://example.org/");
+    browser.activate(first);
+    assert_eq!(browser.window().recent, [first, second]);
 }

@@ -2,6 +2,7 @@
 
 use super::*;
 use solstice_application::effect::WindowRequest;
+use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::Message;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::EngineRequest;
@@ -272,4 +273,72 @@ mod with_other_features {
         });
         assert_eq!(browser.active_tab(), Some(tab));
     }
+}
+
+#[test]
+fn a_space_is_entered_from_the_bar() {
+    let mut browser = Browser::new();
+    let home = browser.window().space;
+    let work = crate::tabs::add_space(&mut browser, "Workshop", true);
+    open_bar(&mut browser, CommandBarMode::NewTab);
+    type_text(&mut browser, "workshop");
+    choose(&mut browser, Disposition::NewTab, |target| {
+        *target == SuggestionTarget::Space { space: work }
+    });
+    assert_ne!(home, work);
+    assert_eq!(browser.window().space, work);
+}
+
+#[test]
+fn a_tab_chosen_for_a_split_stands_beside_the_page_on_screen() {
+    let mut browser = Browser::new();
+    let other = open_named(&mut browser, "https://example.org/", "Sunset");
+    let shown = browser.open("https://example.com/");
+    open_bar(&mut browser, CommandBarMode::NewTab);
+    type_text(&mut browser, "sunset");
+    choose(&mut browser, Disposition::Split, is_tab);
+    let split = browser.state().workspace.split_of(shown).unwrap();
+    assert_eq!(split.panes, [shown, other]);
+}
+
+#[test]
+fn the_keyword_of_an_engine_offers_it() {
+    let mut browser = ready();
+    let engine = browser.state().settings.search_engines[1].clone();
+    let offered = |browser: &Browser| {
+        let engine = bar(browser).offered_engine(browser.state());
+        engine.map(|engine| engine.id.clone())
+    };
+    assert_eq!(offered(&browser), None);
+    type_text(&mut browser, &engine.keyword);
+    assert_eq!(offered(&browser), Some(engine.id));
+}
+
+#[test]
+fn an_address_typed_in_a_mini_window_that_waits_for_one_opens_there() {
+    let mut browser = Browser::new();
+    browser.send(WindowCommand::NewMini);
+    let mini = browser.window_id();
+    type_text(&mut browser, "example.com");
+    submit(&mut browser, Disposition::NewTab);
+    assert_eq!(browser.window_id(), mini);
+    let page = browser.window().mini_tab;
+    assert_eq!(address(&browser, page), "https://example.com/");
+}
+
+#[test]
+fn a_space_chosen_from_a_mini_window_shows_in_the_main_one() {
+    let mut browser = Browser::new();
+    let main = browser.window_id();
+    let work = crate::tabs::add_space(&mut browser, "Workshop", true);
+    let url = "https://example.com/".into();
+    let disposition = Disposition::MiniWindow;
+    browser.send(TabCommand::Open { url, disposition });
+    open_bar(&mut browser, CommandBarMode::NewTab);
+    type_text(&mut browser, "workshop");
+    choose(&mut browser, Disposition::NewTab, |target| {
+        *target == SuggestionTarget::Space { space: work }
+    });
+    assert_eq!(browser.window_id(), main);
+    assert_eq!(browser.window().space, work);
 }
