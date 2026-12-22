@@ -5,10 +5,9 @@ use crate::core::Context;
 use crate::effect::SystemRequest;
 use crate::features::library::LibraryCommand;
 use crate::features::spaces::SpaceCommand;
-use crate::features::splits::SplitCommand;
 use crate::features::toasts::Message;
 use crate::features::windows::{self, WindowCommand};
-use crate::features::{actions, tabs};
+use crate::features::{actions, splits, tabs};
 use crate::state::{Window, WindowKind};
 use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::omnibox::SuggestionTarget;
@@ -83,8 +82,10 @@ fn split(ctx: &mut Context<'_>, beside: TabId, tab: TabId) {
         Some(SplitAxis::Row) | None => SplitSide::Right,
     };
     let target = workspace.row_of(beside);
-    ctx.run(SplitCommand::With { target, tab, side });
-    tabs::activate_tab(ctx, tab);
+    // The pane that comes may be a copy of the tab. Without room for it, the tab shows alone.
+    if !splits::join(ctx, target, tab, side) {
+        tabs::activate_tab(ctx, tab);
+    }
 }
 
 /// Goes where the tab is: a page can only be in one window.

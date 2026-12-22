@@ -301,6 +301,21 @@ fn a_tab_chosen_for_a_split_stands_beside_the_page_on_screen() {
     assert_eq!(split.panes, [shown, other]);
 }
 
+/// Every space of the profile has it: a split takes a copy.
+#[test]
+fn a_favourite_chosen_for_a_split_stays_beside_the_page_on_screen() {
+    let mut browser = Browser::new();
+    let favourite = open_named(&mut browser, "https://example.org/", "Sunset");
+    browser.send(TabCommand::ToggleFavorite(favourite));
+    let shown = browser.open("https://example.com/");
+    open_bar(&mut browser, CommandBarMode::AddSplit);
+    type_text(&mut browser, "sunset");
+    choose(&mut browser, Disposition::Split, is_tab);
+    let panes = browser.state().active_panes(browser.window());
+    assert_eq!((panes.len(), panes[0]), (2, shown));
+    assert_eq!(address(&browser, Some(panes[1])), "https://example.org/");
+}
+
 #[test]
 fn the_keyword_of_an_engine_offers_it() {
     let mut browser = ready();
