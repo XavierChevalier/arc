@@ -136,10 +136,17 @@ fn about_pages(browser: &Browser) -> Vec<String> {
         if owner.is_none() && !floating.contains(tab) {
             broken.push(format!("{tab:?} is alive for nobody"));
         }
-        let is_in_private =
-            owner.is_some_and(|owner| !std::ptr::eq(owner, &raw const *state.workspace));
-        if owner.is_some() && is_in_private != live.is_private() {
-            broken.push(format!("{tab:?} is not in the storage of its space"));
+        if let Some(owner) = owner {
+            let is_in_private = !std::ptr::eq(owner, &raw const *state.workspace);
+            let profile = owner.locate(*tab).unwrap().profile;
+            let expected = if is_in_private {
+                StorageKind::Ephemeral(profile)
+            } else {
+                StorageKind::Persistent(profile)
+            };
+            if live.storage != expected {
+                broken.push(format!("{tab:?} is not in the storage of its space"));
+            }
         }
         if state.internal_page(*tab).is_some() {
             broken.push(format!("{tab:?} is alive and drawn by the browser"));
