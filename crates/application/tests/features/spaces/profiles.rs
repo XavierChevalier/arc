@@ -91,6 +91,7 @@ fn deleting_a_profile_forgets_all_that_was_done_under_it() {
             let allowed = PermissionDecision::Allow;
             state.grants.set(profile, site, camera, allowed).unwrap();
             state.never_save.add(profile, site);
+            state.zooms.set(profile, site, 1.5);
         }
         state.settings.default_profile = Some(work);
     });
@@ -106,6 +107,8 @@ fn deleting_a_profile_forgets_all_that_was_done_under_it() {
     assert_eq!(state.grants.for_profile(personal).count(), 1);
     assert!(!state.never_save.contains(work, site));
     assert!(state.never_save.contains(personal, site));
+    assert!(!state.zooms.has_some_in(work));
+    assert!(state.zooms.has_some_in(personal));
     assert_eq!(state.settings.default_profile, None);
     let effects = browser.take_effects();
     for expected in [

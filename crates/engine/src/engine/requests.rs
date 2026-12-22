@@ -29,7 +29,6 @@ pub(crate) fn target(request: &EngineRequest) -> Option<TabId> {
         | R::SetVisible { tab, .. }
         | R::Resize { tab, .. }
         | R::Focus { tab, .. }
-        | R::SetZoom { tab, .. }
         | R::SetMuted { tab, .. }
         | R::SetColorScheme { tab, .. }
         | R::KeepOnSite { tab, .. }
@@ -86,7 +85,6 @@ impl Page {
             EngineRequest::SetVisible { visible, .. } => self.set_visible(visible),
             EngineRequest::Resize { size, scale, .. } => self.resize(size, scale),
             EngineRequest::Focus { focused, .. } => self.set_focused(focused),
-            EngineRequest::SetZoom { factor, .. } => self.set_zoom(factor),
             EngineRequest::SetMuted { muted, .. } => self.set_muted(muted),
             EngineRequest::SetColorScheme { dark, .. } => self.set_color_scheme(dark),
             EngineRequest::KeepOnSite { site, .. } => self.keep_on_site(site),

@@ -13,6 +13,7 @@ pub(crate) mod requests;
 pub(crate) mod sink;
 pub(crate) mod sites;
 pub(crate) mod storage;
+mod zooming;
 
 use crate::access::{PageDescription, Telling};
 use crate::filter::RequestFilter;

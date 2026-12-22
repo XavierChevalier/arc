@@ -18,7 +18,7 @@ const VEIL: f32 = 0.5;
 
 pub(super) fn view(view: &View<'_>, tab: TabId, selection: Selection, page: Area) -> Element {
     let area = selection.area.map(on_pixels);
-    let zoom = view.state.page(tab).map_or(1.0, |tab| tab.page.zoom as f32);
+    let zoom = view.state.zoom(tab) as f32;
     let mut sheet = row()
         .key("sheet")
         .role(Role::Canvas)

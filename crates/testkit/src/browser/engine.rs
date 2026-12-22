@@ -3,6 +3,7 @@ use solstice_application::ports::engine::{
 };
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::TabId;
+use solstice_domain::page::Zooms;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Far from the numbers tests choose for their own questions.
@@ -20,7 +21,6 @@ pub struct FakePage {
     pub visible: bool,
     pub size: Size,
     pub scale: f32,
-    pub zoom: f64,
     pub muted: bool,
     pub dark: bool,
     pub video_only: bool,
@@ -34,6 +34,7 @@ pub struct FakeEngine {
     pages: BTreeMap<TabId, FakePage>,
     policy: NetworkPolicy,
     injections: Vec<Injection>,
+    zooms: Zooms,
     facts: Vec<EngineEvent>,
     unsaved: BTreeSet<TabId>,
     /// Pages that asked whether to close, by question.
@@ -66,6 +67,10 @@ impl FakeEngine {
         &self.injections
     }
 
+    pub const fn zooms(&self) -> &Zooms {
+        &self.zooms
+    }
+
     pub(super) fn hold(&mut self, tab: TabId) {
         self.unsaved.insert(tab);
     }
@@ -81,7 +86,6 @@ impl FakeEngine {
                     visible: false,
                     size: Size::default(),
                     scale: 1.0,
-                    zoom: 1.0,
                     muted: false,
                     dark: false,
                     video_only: false,
@@ -101,6 +105,7 @@ impl FakeEngine {
             }
             EngineRequest::SetNetworkPolicy(policy) => self.policy = policy,
             EngineRequest::SetInjections(injections) => self.injections = injections,
+            EngineRequest::SetZooms(zooms) => self.zooms = zooms,
             EngineRequest::Navigate { tab, url } => self.change(tab, |page| page.url = url),
             EngineRequest::SetVisible { tab, visible } => {
                 self.change(tab, |page| page.visible = visible);
@@ -109,7 +114,6 @@ impl FakeEngine {
                 page.size = size;
                 page.scale = scale;
             }),
-            EngineRequest::SetZoom { tab, factor } => self.change(tab, |page| page.zoom = factor),
             EngineRequest::SetMuted { tab, muted } => self.change(tab, |page| page.muted = muted),
             EngineRequest::SetColorScheme { tab, dark } => {
                 self.change(tab, |page| page.dark = dark);

@@ -1,6 +1,6 @@
 //! What the user asks a page to do.
 
-use super::{PageCommand, close_menu, fullscreen, links, paper};
+use super::{PageCommand, close_menu, fullscreen, links, paper, zoom};
 use crate::core::Context;
 use crate::features::tabs;
 use crate::features::toasts::Message;
@@ -8,7 +8,7 @@ use crate::internal_page::InternalPage;
 use crate::ports::engine::EngineRequest;
 use crate::state::LivePage;
 use solstice_domain::ids::TabId;
-use solstice_domain::page::{DEFAULT_ZOOM, Disposition, zoom_in, zoom_out};
+use solstice_domain::page::Disposition;
 
 pub(crate) fn handle(ctx: &mut Context<'_>, tab: TabId, command: PageCommand) {
     close_menu(ctx, tab);
@@ -30,9 +30,9 @@ pub(crate) fn handle(ctx: &mut Context<'_>, tab: TabId, command: PageCommand) {
         PageCommand::Forward => ctx.engine(EngineRequest::Forward { tab }),
         PageCommand::Reload { ignore_cache } => reload(ctx, tab, ignore_cache),
         PageCommand::Stop => ctx.engine(EngineRequest::Stop { tab }),
-        PageCommand::ZoomIn => change(ctx, tab, |live| live.page.zoom = zoom_in(live.page.zoom)),
-        PageCommand::ZoomOut => change(ctx, tab, |live| live.page.zoom = zoom_out(live.page.zoom)),
-        PageCommand::ResetZoom => change(ctx, tab, |live| live.page.zoom = DEFAULT_ZOOM),
+        PageCommand::ZoomIn => zoom::enlarge(ctx, tab),
+        PageCommand::ZoomOut => zoom::reduce(ctx, tab),
+        PageCommand::ResetZoom => zoom::reset(ctx, tab),
         PageCommand::ToggleMute => change(ctx, tab, |live| live.page.muted = !live.page.muted),
         PageCommand::TogglePlayback => toggle_playback(ctx, tab),
         PageCommand::Print => paper::print(ctx, tab),

@@ -1,7 +1,6 @@
 use crate::locks::lock;
 use crate::mapping::address::devtools_address;
 use crate::mapping::security::{Connection, security};
-use crate::mapping::zoom;
 use crate::page::{EMPTY, Page};
 use crate::strings::{owned, string};
 use cef::sys::{cef_cert_status_t, cef_ssl_content_status_t};
@@ -159,26 +158,22 @@ impl Page {
         }
     }
 
+    /// The address the application has for this page when it shows this one. The developer tools go
+    /// by the address they were opened with.
+    pub(crate) fn known_as(&self, address: &str) -> String {
+        let inspected = self.subject().and_then(|subject| subject.tab());
+        inspected.map_or_else(|| address.to_owned(), |tab| devtools_address(tab.0))
+    }
+
     fn report_address(&self, address: &str, in_page: bool) {
         let security = security(address, self.connection());
-        // The developer tools go by the address they were opened with.
-        let inspected = self.subject().and_then(|subject| subject.tab());
-        let url = inspected.map_or_else(|| address.to_owned(), |tab| devtools_address(tab.0));
+        let url = self.known_as(address);
         self.report(move |tab| EngineEvent::Navigated {
             tab,
             url,
             in_page,
             security,
         });
-    }
-
-    /// Chromium remembers zoom by site; the application thinks in tabs.
-    pub(crate) fn apply_zoom(&self) {
-        let level = zoom::level(lock(&self.view).zoom);
-        let Some(host) = self.host() else { return };
-        if (host.zoom_level() - level).abs() > 1e-6 {
-            host.set_zoom_level(level);
-        }
     }
 
     fn connection(&self) -> Connection {

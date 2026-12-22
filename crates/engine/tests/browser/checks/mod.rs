@@ -22,6 +22,7 @@ mod speakers;
 mod swipes;
 mod theatre;
 mod windows;
+mod zoom;
 
 use crate::session::{Outcome, Session};
 
@@ -45,6 +46,7 @@ pub(crate) fn all() -> Vec<Check> {
         swipes::checks(),
         dragging::checks(),
         painting::checks(),
+        zoom::checks(),
         access::checks(),
         listening::checks(),
         appearance::checks(),

@@ -3,9 +3,11 @@
 use crate::support::{Bench, START};
 use solstice_app::headless::Errand;
 use solstice_application::features::windows::WindowCommand;
+use solstice_application::ports::engine::EngineEvent;
 use solstice_application::ports::storage::Assets as _;
 use solstice_application::ports::system::{FetchPurpose, SystemEvent};
 use solstice_domain::ids::TabId;
+use solstice_domain::page::zoom_percent;
 use solstice_domain::time::DAY;
 use solstice_storage::FileAssets;
 use std::fs;
@@ -47,6 +49,38 @@ fn a_relaunch_brings_the_tabs_and_the_one_on_screen_back() {
     assert_eq!(state.active_tab(bench.window()), Some(last));
 }
 
+/// Has the page of a tab say that the wheel made it one and a half times larger.
+fn zoom_with_the_wheel(bench: &mut Bench, tab: TabId) {
+    bench.report(EngineEvent::ZoomChanged { tab, factor: 1.5 });
+    bench.settle();
+}
+
+#[test]
+fn a_site_is_as_large_after_a_relaunch_as_it_was_before() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    zoom_with_the_wheel(&mut bench, tab);
+    let bench = bench.relaunch();
+    let state = bench.browser.shell.state();
+    assert_eq!(zoom_percent(state.zoom(tab)), 150);
+}
+
+#[test]
+fn what_was_saved_before_zooms_were_still_opens() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    zoom_with_the_wheel(&mut bench, tab);
+    let root = bench.finish();
+    let documents = root.path().join("data/documents");
+    // An earlier version left everything but this.
+    fs::remove_file(documents.join("zooms.json")).unwrap();
+    let _ = fs::remove_file(documents.join("zooms.json.backup"));
+    let bench = Bench::on(root);
+    let state = bench.browser.shell.state();
+    assert_eq!(state.active_tab(bench.window()), Some(tab));
+    assert_eq!(zoom_percent(state.zoom(tab)), 100);
+}
+
 #[test]
 fn a_private_window_leaves_nothing_on_disk() {
     let secret = "somewhere-secret.example";
@@ -60,7 +94,8 @@ fn a_private_window_leaves_nothing_on_disk() {
         .command(&mut browser.host, window, command.into());
     bench.settle();
     assert_ne!(bench.window_id(), window);
-    bench.open(&format!("https://{secret}/"));
+    let tab = bench.open(&format!("https://{secret}/"));
+    zoom_with_the_wheel(&mut bench, tab);
     bench.run(10_000);
     let root = bench.finish();
     assert!(mentions(root.path(), "example.com"));

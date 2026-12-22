@@ -158,11 +158,6 @@ impl Page {
         }
     }
 
-    pub(crate) fn set_zoom(&self, factor: f64) {
-        lock(&self.view).zoom = factor;
-        self.apply_zoom();
-    }
-
     pub(crate) fn set_muted(&self, muted: bool) {
         lock(&self.view).muted = muted;
         if let Some(host) = self.host() {

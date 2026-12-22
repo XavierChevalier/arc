@@ -49,10 +49,10 @@ fn there_is_no_next_match_before_something_is_looked_for() {
 fn zoom_stops_at_its_limits() {
     let mut browser = Browser::new();
     browser.open("https://example.com/");
-    with_page(&mut browser, |page| page.zoom = MAX_ZOOM);
+    zoom(&mut browser, MAX_ZOOM);
     assert_eq!(command(&browser, ids::ZOOM_IN), None);
     assert!(command(&browser, ids::ZOOM_RESET).is_some());
-    with_page(&mut browser, |page| page.zoom = MIN_ZOOM);
+    zoom(&mut browser, MIN_ZOOM);
     assert_eq!(command(&browser, ids::ZOOM_OUT), None);
 }
 

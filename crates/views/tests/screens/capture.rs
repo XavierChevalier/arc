@@ -113,9 +113,7 @@ fn an_area_is_drawn_over_the_page() {
 fn the_size_is_told_in_pixels_of_the_page() {
     let mut browser = selecting();
     let tab = browser.active_tab().unwrap();
-    browser.arrange(|state| {
-        state.pages.get_mut(&tab).unwrap().page.zoom = 2.0;
-    });
+    browser.report(EngineEvent::ZoomChanged { tab, factor: 2.0 });
     let mut screen = screen(browser);
     drag(&mut screen, (100.0, 80.0), (400.0, 280.0));
     assert!(screen.exists(label("150 × 100").within(capture())));

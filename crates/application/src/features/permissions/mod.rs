@@ -3,7 +3,7 @@
 use crate::core::Context;
 use crate::effect::{Effect, SystemRequest};
 use crate::features::toasts::Message;
-use crate::ports::engine::{EngineRequest, StorageKind};
+use crate::ports::engine::EngineRequest;
 use crate::ports::storage::DocumentKey;
 use crate::state::{Overlay, State, WindowKind};
 use solstice_domain::ids::{ProfileId, TabId};
@@ -80,9 +80,7 @@ pub(crate) fn remember(
 }
 
 fn profile_of(state: &State, tab: TabId) -> Option<ProfileId> {
-    let (StorageKind::Persistent(profile) | StorageKind::Ephemeral(profile)) =
-        state.page(tab)?.storage;
-    Some(profile)
+    Some(state.page(tab)?.storage.profile())
 }
 
 /// The answers, without those given in private windows, whose profile is never saved.

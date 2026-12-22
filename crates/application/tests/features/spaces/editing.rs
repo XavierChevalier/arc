@@ -194,7 +194,6 @@ fn live_pages_load_again_when_their_space_changes_profile() {
     let hidden = browser.open("https://one.example/");
     browser.arrange(|state| {
         let page = &mut state.pages.get_mut(&hidden).unwrap().page;
-        page.zoom = 1.5;
         page.muted = true;
     });
     let shown = browser.open("https://two.example/");
@@ -211,7 +210,7 @@ fn live_pages_load_again_when_their_space_changes_profile() {
     assert_eq!(page.url, "https://two.example/");
     // What the user chose for a tab is not lost on the way.
     let page = browser.engine().page(hidden).unwrap();
-    assert_eq!((page.zoom, page.muted), (1.5, true));
+    assert!(page.muted);
 }
 
 #[test]

@@ -1,6 +1,7 @@
 use super::{RequestId, Secret, StorageKind};
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::{CredentialId, DownloadId, ProfileId, TabId};
+use solstice_domain::page::Zooms;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -81,10 +82,6 @@ pub enum EngineRequest {
         tab: TabId,
         focused: bool,
     },
-    SetZoom {
-        tab: TabId,
-        factor: f64,
-    },
     SetMuted {
         tab: TabId,
         muted: bool,
@@ -149,6 +146,9 @@ pub enum EngineRequest {
     /// Replaces every injection; applied to open pages as well.
     SetInjections(Vec<Injection>),
     SetNetworkPolicy(NetworkPolicy),
+    /// How large each site is shown, in place of what was said before; applied to open pages as
+    /// well. A zoom is not that of a page: Chromium shows all those of a host at the same size.
+    SetZooms(Zooms),
     /// Lets the user point at an element; answered by [`EngineEvent::ElementPicked`].
     StartPicking {
         tab: TabId,

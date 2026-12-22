@@ -154,7 +154,7 @@ fn take_selection(ctx: &mut Context<'_>) {
             return None;
         };
         let page = ctx.state.captured_page(window)?;
-        let zoom = ctx.state.page(capture.tab)?.page.zoom as f32;
+        let zoom = ctx.state.zoom(capture.tab) as f32;
         Some(selection.region(page, zoom))
     });
     if let Some(region) = region {

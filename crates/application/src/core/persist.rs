@@ -1,7 +1,7 @@
 //! Turns changes of the state into documents to save.
 
 use crate::effect::{Document, Effect};
-use crate::features::{downloads, permissions, tweaks};
+use crate::features::{browsing, downloads, permissions, tweaks};
 use crate::ports::storage::DocumentKey;
 use crate::state::State;
 
@@ -27,6 +27,9 @@ pub(super) fn changes(state: &mut State) -> Vec<Effect> {
     }
     if state.never_save.take_changed() {
         documents.push(Document::NeverSavePasswords((*state.never_save).clone()));
+    }
+    if state.zooms.take_changed() {
+        documents.push(Document::Zooms(browsing::zooms_worth_saving(state)));
     }
     if state.downloads.take_changed() {
         documents.push(Document::Downloads(downloads::worth_saving(state)));

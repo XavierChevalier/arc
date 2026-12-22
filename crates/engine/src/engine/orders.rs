@@ -12,6 +12,7 @@ use solstice_application::ports::engine::{
     EngineEvent, EngineRequest, Injection, NetworkPolicy, RequestId, StorageKind,
 };
 use solstice_domain::ids::TabId;
+use solstice_domain::page::Zooms;
 use std::sync::Arc;
 
 impl CefEngine {
@@ -21,6 +22,7 @@ impl CefEngine {
             EngineRequest::Close { tab } => self.close(tab),
             EngineRequest::SetInjections(injections) => self.set_injections(&injections),
             EngineRequest::SetNetworkPolicy(policy) => self.set_policy(policy),
+            EngineRequest::SetZooms(zooms) => self.set_zooms(zooms),
             EngineRequest::AcceptDownload { download, path } => {
                 self.shared.transfers.accept(download, &path);
             }
@@ -132,6 +134,13 @@ impl CefEngine {
         self.shared.change_policy(|policy| policy.wishes = wishes);
         for page in self.everyone() {
             page.policy_changed();
+        }
+    }
+
+    fn set_zooms(&self, zooms: Zooms) {
+        self.shared.set_zooms(zooms);
+        for page in self.everyone() {
+            page.apply_zoom();
         }
     }
 

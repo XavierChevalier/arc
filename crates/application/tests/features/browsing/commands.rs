@@ -130,19 +130,6 @@ fn an_address_typed_over_a_page_of_the_browser_opens_beside_it() {
 }
 
 #[test]
-fn zoom_goes_by_steps_and_back_to_normal() {
-    let (mut browser, tab) = with_page();
-    let zoom = |browser: &Browser| browser.engine().page(tab).unwrap().zoom;
-    send(&mut browser, tab, PageCommand::ZoomIn);
-    assert!(zoom(&browser) > 1.0);
-    send(&mut browser, tab, PageCommand::ZoomOut);
-    send(&mut browser, tab, PageCommand::ZoomOut);
-    assert!(zoom(&browser) < 1.0);
-    send(&mut browser, tab, PageCommand::ResetZoom);
-    assert!((zoom(&browser) - 1.0).abs() < f64::EPSILON);
-}
-
-#[test]
 fn a_tab_is_silenced_and_heard_again() {
     let (mut browser, tab) = with_page();
     send(&mut browser, tab, PageCommand::ToggleMute);

@@ -11,7 +11,6 @@ checks![
     a_new_page_is_hidden_until_it_is_shown,
     a_hidden_page_stops_painting_and_comes_back,
     a_drop_down_is_painted_apart_and_goes_away,
-    zoom_changes_the_size_of_things_for_one_page,
     a_capture_shows_what_is_on_screen,
     a_captured_region_follows_the_scroll,
     a_capture_can_show_the_whole_page,
@@ -99,21 +98,6 @@ fn a_drop_down_is_painted_apart_and_goes_away(session: &mut Session) -> Outcome 
     session.picture(tab, "a closed drop-down", |picture| {
         picture.layer == FrameLayer::Popup(None)
     })
-}
-
-fn zoom_changes_the_size_of_things_for_one_page(session: &mut Session) -> Outcome {
-    let html = "<script>const say = () => document.title = `w ${innerWidth}`;
-        say(); onresize = say</script>";
-    let tab = session.show("/zoom", html)?;
-    session.title(tab, "w 800")?;
-    session.request(EngineRequest::SetZoom { tab, factor: 2.0 });
-    session.title(tab, "w 400")?;
-    session.events.clear();
-    let url = session.server.page("/zoom-next", html);
-    session.request(EngineRequest::Navigate { tab, url });
-    session.title(tab, "w 400")?;
-    session.request(EngineRequest::SetZoom { tab, factor: 1.0 });
-    session.title(tab, "w 800")
 }
 
 fn capture(

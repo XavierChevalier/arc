@@ -28,6 +28,7 @@ use crate::tracked::{Tracked, TrackedMap};
 use solstice_domain::credentials::NeverSave;
 use solstice_domain::ids::{BoardId, FolderId, IdSequence, ItemId, ProfileId, TabId, WindowId};
 use solstice_domain::library::Download;
+use solstice_domain::page::{DEFAULT_ZOOM, Zooms};
 use solstice_domain::permissions::Grants;
 use solstice_domain::routing::RoutingRule;
 use solstice_domain::settings::Settings;
@@ -62,6 +63,8 @@ pub struct State {
     pub rules: Tracked<Vec<RoutingRule>>,
     pub grants: Tracked<Grants>,
     pub never_save: Tracked<NeverSave>,
+    /// Those of private windows are not saved.
+    pub zooms: Tracked<Zooms>,
     /// Newest first.
     pub downloads: Tracked<Vec<Download>>,
     pub boards: TrackedMap<BoardId, BoardSession>,
@@ -127,6 +130,13 @@ impl State {
     /// The live page of a tab; `None` when it is not loaded, or is a page of the browser itself.
     pub fn page(&self, tab: TabId) -> Option<&LivePage> {
         self.pages.get(&tab)
+    }
+
+    /// How large the page of a tab is shown, like all those of its site.
+    pub fn zoom(&self, tab: TabId) -> f64 {
+        self.page(tab).map_or(DEFAULT_ZOOM, |live| {
+            self.zooms.factor(live.storage.profile(), &live.page.url)
+        })
     }
 
     /// The address a tab shows, loaded or not.

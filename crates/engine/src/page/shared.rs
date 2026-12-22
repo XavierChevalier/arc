@@ -10,6 +10,8 @@ use crate::locks::{lock, read, write};
 use crate::mapping::paper::Paper;
 use crate::outbox::Outbox;
 use crate::questions::Questions;
+use solstice_domain::ids::ProfileId;
+use solstice_domain::page::Zooms;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -28,6 +30,7 @@ pub(crate) struct Shared {
     policy: RwLock<Arc<Policy>>,
     /// Script that applies the tweaks of the user, if there are any.
     tweaks: Mutex<Option<Arc<str>>>,
+    zooms: Mutex<Zooms>,
     pages: AtomicU64,
     documents: AtomicU32,
     /// Someone listens to what pages say to assistive technologies.
@@ -53,6 +56,7 @@ impl Shared {
             leaflets: Mutex::default(),
             policy: RwLock::default(),
             tweaks: Mutex::default(),
+            zooms: Mutex::default(),
             pages: AtomicU64::new(0),
             documents: AtomicU32::new(0),
             described: AtomicBool::new(false),
@@ -103,5 +107,14 @@ impl Shared {
 
     pub(crate) fn set_tweaks(&self, script: Option<String>) {
         *lock(&self.tweaks) = script.map(Arc::from);
+    }
+
+    /// How large the site of an address is shown.
+    pub(crate) fn zoom(&self, profile: ProfileId, address: &str) -> f64 {
+        lock(&self.zooms).factor(profile, address)
+    }
+
+    pub(crate) fn set_zooms(&self, zooms: Zooms) {
+        *lock(&self.zooms) = zooms;
     }
 }

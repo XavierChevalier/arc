@@ -120,6 +120,9 @@ fn forget_private_tabs(state: &mut State) {
         if state.grants.for_profile(profile.id).next().is_some() {
             state.grants.reset_profile(profile.id);
         }
+        if state.zooms.has_some_in(profile.id) {
+            state.zooms.retain_profiles(|other| other != profile.id);
+        }
     }
 }
 
@@ -199,7 +202,6 @@ fn change_storage(ctx: &mut Context<'_>) {
             live.title = old.title;
             live.favicon = old.favicon;
             live.page.loading = true;
-            live.page.zoom = old.page.zoom;
             live.page.muted = old.page.muted;
             ctx.state.pages.insert(tab, live);
         }

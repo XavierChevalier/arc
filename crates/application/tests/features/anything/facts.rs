@@ -57,6 +57,9 @@ facts! {
     "a page covers the window" => |w, p| {
         w.report(EngineEvent::FullscreenChanged { tab: w.page(p), fullscreen: p.1 % 3 > 0 });
     };
+    "the wheel zooms a page" => |w, p| {
+        w.report(EngineEvent::ZoomChanged { tab: w.page(p), factor: 0.5 + p.1 as f64 / 4.0 });
+    };
     "a menu opens on a page" => |w, p| {
         let tab = w.page(p);
         let link = Some(w.address_from(tab, p.other()));

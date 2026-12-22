@@ -7,6 +7,7 @@ mod fullscreen;
 mod history;
 mod links;
 mod paper;
+mod zoom;
 
 pub(crate) use commands::{go, handle};
 pub(crate) use facts::on_engine;
@@ -14,6 +15,7 @@ pub(crate) use fullscreen::leave as leave_fullscreen;
 pub(crate) use history::recordable;
 pub(crate) use links::offer_application;
 pub(crate) use paper::on_pdf_place;
+pub(crate) use zoom::worth_saving as zooms_worth_saving;
 
 use crate::core::Context;
 use crate::ports::engine::{ContextTarget, EditCommand};
