@@ -38,7 +38,8 @@ mod tests {
 
     #[test]
     fn the_day_is_that_of_the_place() {
-        let evening = 1_760_000_000 + 13 * 3_600;
+        // 22:53 in Greenwich.
+        let evening = 1_760_000_000 + 14 * 3_600;
         assert_eq!(civil(evening, 0), (2025, 10, 9));
         assert_eq!(civil(evening, 120), (2025, 10, 10));
     }

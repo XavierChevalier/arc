@@ -9,5 +9,4 @@ mod page_menu;
 mod panes;
 mod preview;
 pub(crate) mod situations;
-mod sketch;
 mod toolbar;
