@@ -20,20 +20,21 @@ pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
         .or_else(|| here.document().and_then(|page| on_document(page, id)))
         .or_else(|| {
             let page = here.page()?;
-            Some(Command::Page(page.tab, on_page(page, id)?))
+            let zoom = here.state.zoom(page.tab);
+            Some(Command::Page(page.tab, on_page(page, zoom, id)?))
         })
 }
 
-fn on_page(page: &Page, id: &str) -> Option<PageCommand> {
+fn on_page(page: &Page, zoom: f64, id: &str) -> Option<PageCommand> {
     let (command, makes_sense) = match id {
         ids::BACK => (PageCommand::Back, page.can_go_back),
         ids::FORWARD => (PageCommand::Forward, page.can_go_forward),
         ids::RELOAD => (reload(false), true),
         ids::HARD_RELOAD => (reload(true), true),
         ids::STOP => (PageCommand::Stop, page.loading),
-        ids::ZOOM_IN => (PageCommand::ZoomIn, page.zoom < MAX_ZOOM),
-        ids::ZOOM_OUT => (PageCommand::ZoomOut, page.zoom > MIN_ZOOM),
-        ids::ZOOM_RESET => (PageCommand::ResetZoom, is_zoomed(page.zoom)),
+        ids::ZOOM_IN => (PageCommand::ZoomIn, zoom < MAX_ZOOM),
+        ids::ZOOM_OUT => (PageCommand::ZoomOut, zoom > MIN_ZOOM),
+        ids::ZOOM_RESET => (PageCommand::ResetZoom, is_zoomed(zoom)),
         ids::DEVELOPER_TOOLS => (PageCommand::ToggleDevTools, true),
         ids::TOGGLE_MUTE => (PageCommand::ToggleMute, true),
         _ => return None,

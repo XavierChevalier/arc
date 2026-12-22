@@ -93,6 +93,12 @@ impl Page {
         }
         host.was_hidden(crate::strings::int(!view.visible));
         host.set_focus(crate::strings::int(view.focused));
+        self.keep_describing();
+    }
+
+    /// Chromium goes back to describing nothing when a page is hidden, and may do so before its
+    /// first document as well, without a word. Asking for what it already does costs nothing.
+    pub(crate) fn keep_describing(&self) {
         if self.shared.are_described() {
             self.describe(true);
         }
@@ -140,6 +146,7 @@ impl Page {
             host.was_hidden(crate::strings::int(!visible));
             if visible {
                 host.invalidate(PaintElementType::VIEW);
+                self.keep_describing();
             }
         }
     }
@@ -149,11 +156,6 @@ impl Page {
         if let Some(host) = self.host() {
             host.set_focus(crate::strings::int(focused));
         }
-    }
-
-    pub(crate) fn set_zoom(&self, factor: f64) {
-        lock(&self.view).zoom = factor;
-        self.apply_zoom();
     }
 
     pub(crate) fn set_muted(&self, muted: bool) {

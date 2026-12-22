@@ -14,6 +14,7 @@ use solstice_domain::canvas::Board;
 use solstice_domain::credentials::NeverSave;
 use solstice_domain::ids::IdSequence;
 use solstice_domain::library::Download;
+use solstice_domain::page::Zooms;
 use solstice_domain::permissions::Grants;
 use solstice_domain::routing::RoutingRule;
 use solstice_domain::settings::Settings;
@@ -43,6 +44,7 @@ pub struct Documents {
     pub rules: Vec<RoutingRule>,
     pub grants: Grants,
     pub never_save: NeverSave,
+    pub zooms: Zooms,
     pub downloads: Vec<Download>,
     pub session: Session,
     pub boards: Vec<Board>,
@@ -81,6 +83,7 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
         rules: Tracked::new(documents.rules),
         grants: Tracked::new(documents.grants),
         never_save: Tracked::new(documents.never_save),
+        zooms: Tracked::new(documents.zooms),
         downloads: Tracked::new(documents.downloads),
         boards: TrackedMap::new(
             documents

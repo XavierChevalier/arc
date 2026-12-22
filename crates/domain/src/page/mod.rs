@@ -2,11 +2,13 @@
 
 mod progress;
 mod zoom;
+mod zooms;
 
 pub use progress::LoadingBar;
 pub use zoom::{
     DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, clamp_zoom, is_zoomed, zoom_in, zoom_out, zoom_percent,
 };
+pub use zooms::{SiteZoom, Zooms};
 
 use crate::ids::TabId;
 use serde::{Deserialize, Serialize};
@@ -86,8 +88,6 @@ pub struct Page {
     pub can_go_forward: bool,
     pub audible: bool,
     pub muted: bool,
-    /// 1 is 100 %.
-    pub zoom: f64,
     pub security: ConnectionSecurity,
     pub error: Option<PageError>,
     pub crashed: bool,
@@ -108,7 +108,6 @@ impl Page {
             can_go_forward: false,
             audible: false,
             muted: false,
-            zoom: DEFAULT_ZOOM,
             security: ConnectionSecurity::default(),
             error: None,
             crashed: false,
@@ -119,13 +118,12 @@ impl Page {
         }
     }
 
-    /// Forgets what belonged to the previous document. Zoom and mute are choices of the user
-    /// about the tab, and history is reported by the engine: they stay.
+    /// Forgets what belonged to the previous document. Mute is a choice of the user about the tab,
+    /// and history is reported by the engine: they stay.
     pub fn begin_navigation(&mut self, url: impl Into<String>) {
         let previous = std::mem::replace(self, Self::new(self.tab, url));
         self.loading = true;
         self.muted = previous.muted;
-        self.zoom = previous.zoom;
         self.can_go_back = previous.can_go_back;
         self.can_go_forward = previous.can_go_forward;
     }
@@ -183,11 +181,10 @@ mod tests {
     #[test]
     fn a_navigation_keeps_what_the_user_chose_for_the_tab() {
         let mut page = page();
-        page.zoom = 1.5;
         page.muted = true;
         page.can_go_back = true;
         page.begin_navigation("https://example.org/");
-        assert!(page.muted && page.can_go_back && is_zoomed(page.zoom));
+        assert!(page.muted && page.can_go_back);
     }
 
     #[test]

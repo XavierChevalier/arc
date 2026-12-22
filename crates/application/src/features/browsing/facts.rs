@@ -1,6 +1,6 @@
 //! Keeps pages, and the rows that stand for them, up to date with what the engine reports.
 
-use super::{PageMenu, close_menu, fullscreen, history, links, paper};
+use super::{PageMenu, close_menu, fullscreen, history, links, paper, zoom};
 use crate::core::Context;
 use crate::features::tabs::{self, Farewell};
 use crate::ports::engine::{ContextTarget, EngineEvent};
@@ -54,6 +54,7 @@ pub(crate) fn on_engine(ctx: &mut Context<'_>, fact: &EngineEvent) {
         EngineEvent::FullscreenChanged { tab, fullscreen } => {
             fullscreen::changed(ctx, *tab, *fullscreen);
         }
+        EngineEvent::ZoomChanged { tab, factor } => zoom::show_at(ctx, *tab, *factor),
         EngineEvent::PrintReady { tab, path } => paper::ready(ctx, *tab, path.clone()),
         EngineEvent::PdfSaved {
             path, succeeded, ..

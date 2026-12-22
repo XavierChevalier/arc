@@ -22,6 +22,7 @@ One word per concept, used in code, tests, interface and docs.
 | **Live folder** | A folder filled from an RSS or Atom feed. |
 | **Capture** | A picture of a page, or of an area of it. |
 | **Vault** | The saved passwords of every profile, under one key. |
+| **Zoom** | How large the pages of a site are shown. One per site and profile, whatever the tab. |
 | **Grant** | What the user answered to a site that asked for a permission. |
 | **Prompt** | A question that a page or the engine is waiting on. |
 | **Toast** | A short message in a corner, sometimes with a way back. |

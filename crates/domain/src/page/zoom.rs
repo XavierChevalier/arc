@@ -2,8 +2,26 @@
 
 pub const DEFAULT_ZOOM: f64 = 1.0;
 
+/// Those of Chromium, to the last digit: it goes along them too when the wheel is turned with
+/// Control, and would stop twice at steps that only look the same.
 const STEPS: [f64; 17] = [
-    0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0,
+    0.25,
+    1.0 / 3.0,
+    0.5,
+    2.0 / 3.0,
+    0.75,
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.5,
+    3.0,
+    4.0,
+    5.0,
 ];
 pub const MIN_ZOOM: f64 = STEPS[0];
 pub const MAX_ZOOM: f64 = STEPS[STEPS.len() - 1];
@@ -41,6 +59,14 @@ pub fn clamp_zoom(factor: f64) -> f64 {
 
 pub fn zoom_percent(factor: f64) -> u32 {
     (clamp_zoom(factor) * 100.0).round() as u32
+}
+
+/// The inverse of [`zoom_percent`], which gives the steps back exactly.
+pub(super) fn zoom_factor(percent: u32) -> f64 {
+    STEPS
+        .into_iter()
+        .find(|step| zoom_percent(*step) == percent)
+        .unwrap_or_else(|| clamp_zoom(f64::from(percent) / 100.0))
 }
 
 /// Whether the zoom is worth showing to the user.
@@ -99,6 +125,12 @@ mod tests {
             for result in [zoom_in(factor), zoom_out(factor), clamp_zoom(factor)] {
                 prop_assert!((MIN_ZOOM..=MAX_ZOOM).contains(&result));
             }
+        }
+
+        #[test]
+        fn a_step_is_found_back_from_what_the_user_reads(index in 0..STEPS.len()) {
+            let step = STEPS[index];
+            prop_assert_eq!(zoom_factor(zoom_percent(step)).to_bits(), step.to_bits());
         }
 
         #[test]

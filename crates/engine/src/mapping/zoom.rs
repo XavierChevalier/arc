@@ -13,6 +13,11 @@ pub(crate) fn level(factor: f64) -> f64 {
     }
 }
 
+/// The inverse of [`level`].
+pub(crate) fn factor(level: f64) -> f64 {
+    STEP.powf(level)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -33,12 +38,12 @@ mod tests {
     proptest! {
         #[test]
         fn a_level_brings_back_the_factor_it_came_from(factor in SMALLEST..LARGEST) {
-            prop_assert!((STEP.powf(level(factor)) - factor).abs() < 1e-9);
+            prop_assert!((super::factor(level(factor)) - factor).abs() < 1e-9);
         }
 
         #[test]
         fn a_level_never_leaves_the_supported_range(factor in proptest::num::f64::ANY) {
-            let shown = STEP.powf(level(factor));
+            let shown = super::factor(level(factor));
             prop_assert!((SMALLEST - 1e-9..=LARGEST + 1e-9).contains(&shown));
         }
     }

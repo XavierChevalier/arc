@@ -56,6 +56,7 @@ impl Shell {
             Document::NeverSavePasswords(value) => {
                 documents.save(DocumentKey::NeverSavePasswords, value);
             }
+            Document::Zooms(value) => documents.save(DocumentKey::Zooms, value),
             Document::Downloads(value) => documents.save(DocumentKey::Downloads, value),
             Document::Session(value) => documents.save(DocumentKey::Session, value),
             Document::Board(value) => documents.save(DocumentKey::Board(value.id), value),

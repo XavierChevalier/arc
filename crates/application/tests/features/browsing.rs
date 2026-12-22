@@ -11,6 +11,7 @@ mod covering;
 mod facts;
 mod history;
 mod links;
+mod zoom;
 
 use solstice_application::ports::engine::EngineRequest;
 use solstice_testkit::browser::Browser;

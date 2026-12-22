@@ -311,6 +311,7 @@ impl Browser {
             Document::RoutingRules(rules) => saved.rules = on_disk(&rules),
             Document::Permissions(grants) => saved.grants = on_disk(&grants),
             Document::NeverSavePasswords(sites) => saved.never_save = on_disk(&sites),
+            Document::Zooms(zooms) => saved.zooms = on_disk(&zooms),
             Document::Downloads(downloads) => saved.downloads = on_disk(&downloads),
             Document::Session(session) => saved.session = on_disk(&session),
             Document::Board(board) => {

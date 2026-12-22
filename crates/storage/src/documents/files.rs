@@ -194,13 +194,14 @@ fn file_name(key: DocumentKey) -> String {
 
 /// The inverse of [`file_name`]; `None` for backups and anything else in the directory.
 fn parse_file_name(name: &str) -> Option<DocumentKey> {
-    const SINGLETONS: [DocumentKey; 8] = [
+    const SINGLETONS: [DocumentKey; 9] = [
         DocumentKey::Workspace,
         DocumentKey::Settings,
         DocumentKey::Tweaks,
         DocumentKey::RoutingRules,
         DocumentKey::Permissions,
         DocumentKey::NeverSavePasswords,
+        DocumentKey::Zooms,
         DocumentKey::Downloads,
         DocumentKey::Session,
     ];
@@ -231,6 +232,7 @@ mod tests {
             Just(DocumentKey::RoutingRules),
             Just(DocumentKey::Permissions),
             Just(DocumentKey::NeverSavePasswords),
+            Just(DocumentKey::Zooms),
             Just(DocumentKey::Downloads),
             Just(DocumentKey::Session),
             any::<u64>().prop_map(|id| DocumentKey::Board(BoardId(id))),

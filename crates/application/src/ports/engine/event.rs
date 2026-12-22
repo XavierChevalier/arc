@@ -106,6 +106,12 @@ pub enum EngineEvent {
         tab: TabId,
         fullscreen: bool,
     },
+    /// The user changed the zoom of the site from inside the page, by turning the wheel with
+    /// Control. The other pages of the site have changed with it.
+    ZoomChanged {
+        tab: TabId,
+        factor: f64,
+    },
     /// `count` is the total for the current document.
     RequestBlocked {
         tab: TabId,

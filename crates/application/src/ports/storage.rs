@@ -39,6 +39,8 @@ pub enum DocumentKey {
     Permissions,
     /// Sites where the user does not want passwords to be saved.
     NeverSavePasswords,
+    /// How large each site is shown.
+    Zooms,
     Downloads,
     /// The windows and what each one shows.
     Session,

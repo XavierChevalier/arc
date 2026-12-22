@@ -35,7 +35,13 @@ wrap_request_handler! {
             let (Some(frame), Some(request)) = (frame, request) else { return 0 };
             let main = frame.is_main() == 1;
             let step = Step { main, redirected: is_redirect == 1 };
-            int(!self.page.may_navigate(step, &owned(&request.url())))
+            let address = owned(&request.url());
+            // A document inside a page has a frame of its own around the viewer.
+            let is_whole = frame.parent().is_some_and(|parent| parent.is_main() == 1);
+            if is_whole && shows_a_document(&address) {
+                lock(&self.page.visit).replaced();
+            }
+            int(!self.page.may_navigate(step, &address))
         }
 
         fn on_open_urlfrom_tab(

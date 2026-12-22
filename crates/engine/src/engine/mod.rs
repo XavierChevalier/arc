@@ -13,6 +13,7 @@ pub(crate) mod requests;
 pub(crate) mod sink;
 pub(crate) mod sites;
 pub(crate) mod storage;
+mod zooming;
 
 use crate::access::{PageDescription, Telling};
 use crate::filter::RequestFilter;
@@ -170,6 +171,7 @@ impl CefEngine {
             page.advance_drag(now);
             page.release_console();
             page.report_missing_icon(now);
+            page.report_zoom();
         }
         for page in self.shared.popups.expired(now) {
             page.close_now();

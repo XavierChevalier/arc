@@ -19,6 +19,7 @@ pub(super) struct Mirror {
     windows: BTreeMap<WindowId, String>,
     policy: Option<NetworkPolicy>,
     tweaks: Option<u64>,
+    zooms: Option<u64>,
     session: Option<Session>,
 }
 
@@ -43,7 +44,6 @@ struct Told {
     visible: bool,
     size: Size,
     scale: f32,
-    zoom: f64,
     muted: bool,
     dark: bool,
     video_only: bool,
@@ -58,7 +58,6 @@ const fn unseen(storage: StorageKind) -> Told {
         visible: false,
         size: Size::new(1_024.0, 768.0),
         scale: 1.0,
-        zoom: 1.0,
         muted: false,
         dark: false,
         video_only: false,
@@ -120,6 +119,10 @@ impl Mirror {
                 });
             requests.push(EngineRequest::SetInjections(injections.collect()));
             self.tweaks = Some(state.tweaks.revision());
+        }
+        if self.zooms != Some(state.zooms.revision()) {
+            requests.push(EngineRequest::SetZooms((*state.zooms).clone()));
+            self.zooms = Some(state.zooms.revision());
         }
         requests.into_iter().map(Effect::Engine).collect()
     }
@@ -187,7 +190,6 @@ impl Mirror {
             let before = told.unwrap_or_else(|| unseen(page.storage));
             let mut wanted = Told {
                 visible: false,
-                zoom: page.page.zoom,
                 muted: page.page.muted,
                 site: sites.get(tab).cloned(),
                 ..before.clone()
@@ -284,10 +286,6 @@ fn differences(tab: TabId, before: &Told, wanted: &Told) -> impl Iterator<Item =
             dark: wanted.dark,
         }),
         resized.then_some(EngineRequest::Resize { tab, size, scale }),
-        (before.zoom.to_bits() != wanted.zoom.to_bits()).then_some(EngineRequest::SetZoom {
-            tab,
-            factor: wanted.zoom,
-        }),
         (before.muted != wanted.muted).then_some(EngineRequest::SetMuted {
             tab,
             muted: wanted.muted,

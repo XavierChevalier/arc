@@ -7,6 +7,7 @@ use solstice_application::ports::engine::{
 };
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::{ProfileId, TabId};
+use solstice_domain::page::Zooms;
 use solstice_engine::{CefEngine, EngineOptions, Wake};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
@@ -323,5 +324,6 @@ impl Session {
         self.events.clear();
         self.pictures.0.clear();
         self.engine.describe_pages(false);
+        self.request(EngineRequest::SetZooms(Zooms::default()));
     }
 }

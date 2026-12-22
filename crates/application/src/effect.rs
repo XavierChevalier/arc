@@ -15,6 +15,7 @@ use solstice_domain::credentials::NeverSave;
 use solstice_domain::ids::{CredentialId, ProfileId, WindowId};
 use solstice_domain::importing::ImportedVisit;
 use solstice_domain::library::Download;
+use solstice_domain::page::Zooms;
 use solstice_domain::permissions::Grants;
 use solstice_domain::routing::RoutingRule;
 use solstice_domain::settings::Settings;
@@ -50,6 +51,7 @@ pub enum Document {
     RoutingRules(Vec<RoutingRule>),
     Permissions(Grants),
     NeverSavePasswords(NeverSave),
+    Zooms(Zooms),
     Downloads(Vec<Download>),
     Session(Session),
     Board(Board),

@@ -17,7 +17,6 @@ pub(crate) struct View {
     pub(crate) scale: f32,
     pub(crate) visible: bool,
     pub(crate) focused: bool,
-    pub(crate) zoom: f64,
     pub(crate) muted: bool,
     /// Whether the page is asked for its dark colours.
     pub(crate) dark: bool,
@@ -30,6 +29,10 @@ pub(crate) struct View {
     /// Part of the wheel movement too small to be sent.
     pub(crate) wheel_rest: Point,
     pub(crate) turning: Turning,
+    /// The level the application knows.
+    pub(crate) zoom: f64,
+    /// The wheel was turned with Control over this document: Chromium may change the level.
+    pub(crate) wheel_zooms: bool,
     /// Something was painted while nobody was there to receive it.
     pub(crate) repaint: bool,
     /// Since when Chromium has been moving the page around to take a long picture of it.
@@ -43,7 +46,6 @@ impl Default for View {
             scale: 1.0,
             visible: false,
             focused: false,
-            zoom: 1.0,
             muted: false,
             dark: false,
             cursor: Cursor::Default,
@@ -53,6 +55,8 @@ impl Default for View {
             pointer: Point::default(),
             wheel_rest: Point::default(),
             turning: Turning::default(),
+            zoom: 0.0,
+            wheel_zooms: false,
             repaint: false,
             posing: None,
         }

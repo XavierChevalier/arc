@@ -32,6 +32,7 @@ impl Data {
             rules: reader.read_or_default(DocumentKey::RoutingRules)?,
             grants: reader.read_or_default(DocumentKey::Permissions)?,
             never_save: reader.read_or_default(DocumentKey::NeverSavePasswords)?,
+            zooms: reader.read_or_default(DocumentKey::Zooms)?,
             downloads: reader.read_or_default(DocumentKey::Downloads)?,
             session: reader.read_or_default(DocumentKey::Session)?,
             ..Saved::default()

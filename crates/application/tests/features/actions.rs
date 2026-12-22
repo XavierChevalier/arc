@@ -26,7 +26,7 @@ use solstice_application::features::toasts::Message;
 use solstice_application::features::tweaks::TweakCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, LibrarySection, SettingsSection};
-use solstice_application::ports::engine::StorageKind;
+use solstice_application::ports::engine::{EngineEvent, StorageKind};
 use solstice_application::ports::system::{ClipboardContent, DefaultBrowser, SystemEvent};
 use solstice_application::state::{LivePage, WindowKind};
 use solstice_application::{Command, Documents, Effect};
@@ -56,6 +56,12 @@ fn with_page(browser: &mut Browser, change: impl FnOnce(&mut Page)) -> TabId {
     let tab = browser.active_tab().unwrap();
     browser.arrange(|state| change(&mut state.pages.get_mut(&tab).unwrap().page));
     tab
+}
+
+/// Shows the site of the page on screen at this size.
+fn zoom(browser: &mut Browser, factor: f64) {
+    let tab = browser.active_tab().unwrap();
+    browser.report(EngineEvent::ZoomChanged { tab, factor });
 }
 
 #[expect(
@@ -139,7 +145,6 @@ fn busy() -> Browser {
         page.can_go_back = true;
         page.can_go_forward = true;
         page.loading = true;
-        page.zoom = 1.5;
         page.find = Some(FindState {
             query: "bread".into(),
             ..FindState::default()
@@ -149,6 +154,7 @@ fn busy() -> Browser {
             ..MediaState::default()
         });
     });
+    zoom(&mut browser, 1.5);
     browser
 }
 

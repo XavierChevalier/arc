@@ -201,7 +201,7 @@ fn the_area_is_asked_in_pixels_of_the_page() {
 fn the_zoom_of_the_page_is_taken_into_account() {
     let (mut browser, tab) = on_a_page();
     let page = browser.state().placements()[&tab].rect;
-    browser.arrange(|state| state.pages.get_mut(&tab).unwrap().page.zoom = 2.0);
+    browser.report(EngineEvent::ZoomChanged { tab, factor: 2.0 });
     browser.send(CaptureCommand::Start);
     drag(
         &mut browser,

@@ -75,6 +75,7 @@ fn delete(ctx: &mut Context<'_>, profile: ProfileId) -> Result<(), WorkspaceErro
     let state = &mut *ctx.state;
     state.grants.reset_profile(profile);
     state.never_save.reset_profile(profile);
+    state.zooms.retain_profiles(|other| other != profile);
     if state.settings.default_profile == Some(profile) {
         state.settings.default_profile = None;
     }
@@ -88,6 +89,7 @@ fn delete(ctx: &mut Context<'_>, profile: ProfileId) -> Result<(), WorkspaceErro
         DocumentKey::Workspace,
         DocumentKey::Permissions,
         DocumentKey::NeverSavePasswords,
+        DocumentKey::Zooms,
     ] {
         ctx.effect(Effect::ForgetPrevious(document));
     }

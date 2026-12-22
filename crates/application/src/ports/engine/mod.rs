@@ -23,6 +23,13 @@ pub enum StorageKind {
     Ephemeral(ProfileId),
 }
 
+impl StorageKind {
+    pub const fn profile(self) -> ProfileId {
+        let (Self::Persistent(profile) | Self::Ephemeral(profile)) = self;
+        profile
+    }
+}
+
 /// Correlates a question of the engine with the answer of the user. A question is dropped when its
 /// page goes elsewhere or closes; an answer that comes later is ignored.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

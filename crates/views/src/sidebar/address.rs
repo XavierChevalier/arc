@@ -4,6 +4,7 @@ use super::kit::Kit;
 use super::parts::{on_approach, small_button};
 use crate::Element;
 use crate::stage::connection::security_of;
+use crate::stage::zoom;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::command_bar::CommandBarCommand;
@@ -93,6 +94,8 @@ fn site(view: &View<'_>, kit: &Kit, tab: TabId) -> Vec<Element> {
             .on_click(TweakCommand::Edit(tab).into());
         parts.extend([on_approach(copy), on_approach(tweak)]);
     }
+    // Last, so that it does not run away from the pointer that comes to it.
+    parts.extend(zoom::badge(view, tab));
     parts
 }
 

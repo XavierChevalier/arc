@@ -167,6 +167,9 @@ impl Page {
 
     fn wheel(&self, position: Point, delta: Point, precise: bool, modifiers: Modifiers) {
         let Some(host) = self.host() else { return };
+        if modifiers.control {
+            self.watch_zoom();
+        }
         let (x, y, held) = {
             let mut view = lock(&self.view);
             if precise && !view.turning.travel(delta) {
