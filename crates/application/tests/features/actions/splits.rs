@@ -55,21 +55,23 @@ fn the_focus_goes_round_the_panes() {
 }
 
 #[test]
-fn closing_a_pane_of_a_kept_split_takes_it_out() {
+fn closing_a_pane_leaves_the_others_on_screen_even_in_a_kept_split() {
     let mut browser = Browser::new();
     let right = browser.open("https://right.example/");
     let left = browser.open("https://left.example/");
     let id = split(&mut browser, left, right);
-    let close = TabCommand::Close(left.into());
-    assert_eq!(command(&browser, ids::CLOSE_PANE), Some(close.into()));
     let space = browser.window().space;
     browser.arrange(|state| {
         let destination = Destination::Pinned { space, index: 0 };
         state.workspace.move_item(id, destination).unwrap();
     });
-    let detach = SplitCommand::Detach(left);
-    assert_eq!(command(&browser, ids::CLOSE_PANE), Some(detach.into()));
     let separate = SplitCommand::Separate(id);
     let separated = command(&browser, ids::SEPARATE_SPLIT);
     assert_eq!(separated, Some(separate.into()));
+    let close = command(&browser, ids::CLOSE_PANE).unwrap();
+    browser.send(close);
+    assert_eq!(browser.active_tab(), Some(right));
+    assert_eq!(browser.engine().visible_pages(), [right]);
+    let pinned = &browser.state().workspace.spaces()[0].pinned;
+    assert_eq!(*pinned, [right.into(), left.into()]);
 }

@@ -332,6 +332,19 @@ fn a_blank_tab_is_not_worth_archiving() {
 }
 
 #[test]
+fn the_settings_and_the_library_are_not_worth_archiving_but_a_board_is() {
+    let mut browser = Browser::new();
+    for page in ["solstice://settings/privacy", "solstice://library/archive"] {
+        let tab = browser.open(page);
+        close(&mut browser, tab);
+    }
+    assert_eq!(archive(&browser), []);
+    let board = browser.open("solstice://board/7");
+    close(&mut browser, board);
+    assert_eq!(archive(&browser), [board]);
+}
+
+#[test]
 fn closing_a_tab_that_just_left_does_nothing() {
     let mut browser = Browser::new();
     let tab = browser.open(PAGE);

@@ -86,6 +86,9 @@ wrap_render_handler! {
             if buffer.is_null() || width == 0 || height == 0 || self.page.is_getting_ready() {
                 return;
             }
+            if lock(&self.page.view).is_posing() {
+                return;
+            }
             let length = width as usize * height as usize * BYTES_PER_PIXEL;
             #[expect(unsafe_code, reason = "the picture comes as a bare pointer")]
             // SAFETY: Chromium guarantees `width * height` pixels of four bytes, valid and left

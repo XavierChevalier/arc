@@ -4,6 +4,7 @@
 
 use super::furnished::{Home, known, row, wake, with_sidebar};
 use crate::support::{Screen, screen, screen_with};
+use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::folders::{FeedStatus, FolderCommand};
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::splits::SplitCommand;
@@ -14,6 +15,7 @@ use solstice_domain::shortcuts::{Keymap, ids};
 use solstice_domain::workspace::{FeedSource, FolderContent, SplitSide};
 use solstice_testkit::browser::Browser;
 use solstice_ui::Fonts;
+use solstice_ui::input::Key;
 use solstice_ui::prelude::Role;
 use solstice_ui::testing::{Found, Query, key, role};
 
@@ -132,6 +134,7 @@ fn a_private_window_only_offers_what_it_can_do() {
     fn private() -> Browser {
         let mut browser = well_stocked();
         browser.send(WindowCommand::NewPrivate);
+        browser.send(CommandBarCommand::Close);
         browser.open_titled("https://one.example.com/", "One");
         browser.open_titled("https://two.example.com/", "Two");
         browser
@@ -204,11 +207,20 @@ fn the_tab_on_screen_is_not_offered_beside_itself() {
 }
 
 #[test]
-fn a_favourite_shows_no_name_so_none_can_be_typed() {
+fn a_favourite_is_renamed_under_the_pebbles() {
     let favorite = role(Role::ListItem).named("Radio");
-    let screen = choose(well_stocked(), favorite, &[]);
-    assert!(screen.exists(entry("Remove from favourites")));
-    assert!(!screen.exists(entry("Rename")));
+    let mut screen = screen(well_stocked());
+    let pebble = screen.bounds(&favorite);
+    screen.secondary_click(&favorite);
+    screen.click(entry("Rename"));
+    let field = role(Role::TextInput).named("New name");
+    assert!(screen.is_focused(&field));
+    let place = screen.bounds(&field);
+    assert!(place.y >= pebble.bottom());
+    screen.type_text("Waves");
+    screen.press_key(Key::Enter);
+    assert!(!screen.exists(&field));
+    assert!(screen.exists(role(Role::ListItem).named("Waves")));
 }
 
 #[test]

@@ -11,7 +11,7 @@ It is young: version 0.1, not released, and so far only tried on Linux.
   keep cookies, passwords and favourites apart.
 - **Folders**, live folders fed by RSS or Atom, favourites, and an archive for the tabs you leave
   behind.
-- **Split views** of two to four pages, previews of links, small windows, private windows, a
+- **Split views** of two to four pages, previews of links, mini windows, private windows, a
   floating video player.
 - A **command bar** for addresses, searches, open tabs and every action. Shortcuts can be changed.
 - **Boards** to draw on, Markdown **notes**, captures of an area or of a whole page.

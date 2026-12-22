@@ -4,12 +4,16 @@ use super::drag::{DraggedItems, aimed, in_hand};
 use super::face::{Face, Sound};
 use super::kit::Kit;
 use super::menus;
+use super::parts::rename_field;
 use crate::Element;
 use crate::view::View;
+use solstice_application::features::sidebar::Renaming;
 use solstice_application::features::tabs::TabCommand;
 use solstice_domain::geometry::{Point as Spot, Rect as Area};
 use solstice_domain::ids::{ItemId, ProfileId, TabId};
-use solstice_domain::layout::{FavoritesGrid, FavoritesZone, PEBBLE, SidebarZones, sidebar_drop};
+use solstice_domain::layout::{
+    FavoritesGrid, FavoritesZone, PEBBLE, ROW_HEIGHT, SidebarZones, sidebar_drop,
+};
 use solstice_domain::workspace::Section;
 use solstice_ui::prelude::*;
 
@@ -45,7 +49,34 @@ pub(super) fn view(view: &View<'_>, kit: &Kit) -> Element {
     } else {
         area.height(grid.height())
     };
-    receive(area, profile.id, tabs, bounds.width, kit)
+    let named = tabs
+        .iter()
+        .find(|tab| view.window.sidebar.renaming == Some(Renaming::Item((**tab).into())));
+    let naming = named
+        .and_then(|tab| Face::of(view, &shown, *tab))
+        .map(|face| naming(kit, &face));
+    column()
+        .shrink(0.0)
+        .full_width()
+        .gap(6.0)
+        .child(receive(area, profile.id, tabs, bounds.width, kit))
+        .children(naming)
+}
+
+/// A pebble shows no name to type over: the name is typed under them all.
+fn naming(kit: &Kit, face: &Face) -> Element {
+    let item = face.item();
+    let label = kit.words.sidebar_rename_field();
+    let field = rename_field(&kit.tokens, label, &face.title, move |name| {
+        TabCommand::Rename { item, name }.into()
+    });
+    row()
+        .shrink(0.0)
+        .height(ROW_HEIGHT)
+        .padding_x(10.0)
+        .gap(12.0)
+        .child(face.picture(&kit.tokens, 18.0))
+        .child(field)
 }
 
 /// Without any favourite there is nothing to see, but a place opens when a tab comes near.

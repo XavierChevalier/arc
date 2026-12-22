@@ -2,6 +2,7 @@
 
 use crate::Element;
 use crate::images::ImageKey;
+use crate::sidebar::face::icon_of_own_page;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::internal_page::InternalPage;
@@ -246,6 +247,8 @@ pub(crate) fn origin_name(origin: &str) -> String {
 #[derive(Clone, Debug)]
 pub(crate) struct SiteIcon {
     texture: Option<TextureId>,
+    /// For a page of the browser itself.
+    own: Option<&'static str>,
     letter: String,
     color: Color,
 }
@@ -267,6 +270,7 @@ impl SiteIcon {
         let sum: usize = site.bytes().map(usize::from).sum();
         Self {
             texture: known.map(|picture| picture.texture),
+            own: InternalPage::parse(address).as_ref().map(icon_of_own_page),
             letter: letter.map_or_else(|| "·".into(), |letter| letter.to_uppercase().collect()),
             color: signals[sum % signals.len()],
         }
@@ -280,6 +284,9 @@ impl SiteIcon {
             .decorative();
         if let Some(texture) = self.texture {
             return tile.clip().child(picture(texture).square(side));
+        }
+        if let Some(name) = self.own {
+            return tile.child(icon(name).square(side).color(self.color));
         }
         let size = (side * 0.56).round();
         tile.centered().fill(self.color.alpha(0.16)).child(

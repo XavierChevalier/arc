@@ -79,6 +79,21 @@ fn a_new_window_shows_the_space_of_the_one_it_comes_from() {
 }
 
 #[test]
+fn a_new_window_asks_at_once_where_to_go() {
+    for command in [WindowCommand::New, WindowCommand::NewPrivate] {
+        let mut browser = Browser::new();
+        let first = browser.window_id();
+        browser.send(command);
+        let bar = |window| browser.state().window(window).unwrap().overlay.clone();
+        assert!(matches!(
+            bar(browser.window_id()),
+            Some(Overlay::CommandBar(_))
+        ));
+        assert_eq!(bar(first), None);
+    }
+}
+
+#[test]
 fn closing_one_window_among_others_keeps_its_tabs() {
     let mut browser = Browser::new();
     let first = browser.window_id();

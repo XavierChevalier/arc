@@ -131,6 +131,21 @@ fn a_tab_put_away_by_itself_says_so() {
 }
 
 #[test]
+fn a_closed_board_is_not_taken_for_a_site() {
+    let mut browser = Browser::new();
+    let board = browser.open("solstice://board/7");
+    browser.arrange(|state| {
+        state.workspace.set_title(board, "Garden").unwrap();
+        let closed = ArchiveReason::Closed;
+        state.workspace.archive_item(board, closed, START).unwrap();
+    });
+    visit(&mut browser, "solstice://library/archive");
+    let screen = screen(browser);
+    let place = screen.find(closed("Garden")).description.unwrap();
+    assert!(place.starts_with("Boards, "), "{place}");
+}
+
+#[test]
 fn a_closed_tab_comes_back_with_a_click() {
     let mut screen = archive();
     screen.click(closed("How lighthouses found their rhythm"));

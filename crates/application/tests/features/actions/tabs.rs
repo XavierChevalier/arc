@@ -40,13 +40,13 @@ fn a_split_is_handled_as_one_row_and_its_panes_as_pages() {
 }
 
 #[test]
-fn a_favourite_has_no_name_to_type_over() {
+fn a_favourite_is_renamed_like_any_tab() {
     let mut browser = Browser::new();
     let tab = browser.open("https://example.com/");
     let space = browser.window().space;
     browser.arrange(|state| state.workspace.toggle_favorite(tab, space).unwrap());
-    assert_eq!(command(&browser, ids::RENAME_TAB), None);
-    assert!(command(&browser, ids::TOGGLE_FAVORITE).is_some());
+    let renaming = SidebarCommand::StartRenaming(Renaming::Item(tab.into()));
+    assert_eq!(command(&browser, ids::RENAME_TAB), Some(renaming.into()));
 }
 
 #[test]

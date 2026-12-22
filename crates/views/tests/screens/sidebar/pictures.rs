@@ -4,6 +4,7 @@ use super::furnished::{row, with_sidebar};
 use super::scenes::{busy, empty, in_french, lived_in, pebbles, worlds};
 use super::studio::{around, assert_part};
 use crate::support::Screen;
+use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::sidebar::Renaming;
 use solstice_application::features::windows::WindowCommand;
 use solstice_domain::geometry::Rect;
@@ -81,6 +82,7 @@ fn half_way_between_two_spaces() {
 fn a_private_window() {
     let mut browser = in_french(lived_in("first-light"));
     browser.send(WindowCommand::NewPrivate);
+    browser.send(CommandBarCommand::Close);
     assert_looks("private", browser, |_| {});
 }
 

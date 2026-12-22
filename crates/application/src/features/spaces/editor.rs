@@ -2,7 +2,7 @@
 
 use super::SpaceDraft;
 use super::names::unused_name;
-use super::switching;
+use super::{profiles, switching};
 use crate::core::Context;
 use crate::ports::vocabulary::Text;
 use crate::state::{Overlay, WindowKind};
@@ -47,6 +47,7 @@ pub(super) fn start_creating(ctx: &mut Context<'_>) {
         icon: unused_icon(workspace),
         theme: unused_theme(workspace),
         profile: preferred.unwrap_or(profile),
+        new_profile: None,
     };
     open(ctx, draft);
 }
@@ -59,6 +60,7 @@ pub(super) fn start_editing(ctx: &mut Context<'_>, space: SpaceId) {
             icon: space.icon.clone(),
             theme: space.theme.clone(),
             profile: space.profile,
+            new_profile: None,
         };
         open(ctx, draft);
     }
@@ -108,7 +110,19 @@ fn write(ctx: &mut Context<'_>, draft: SpaceDraft) -> Result<Option<SpaceId>, Wo
         icon,
         theme,
         profile,
+        new_profile,
     } = draft;
+    // Said first: a profile created for a space that is refused would be left alone.
+    if name.trim().is_empty() {
+        return Err(WorkspaceError::BlankName);
+    }
+    if let Some(gone) = space.filter(|id| ctx.state.workspace.space(*id).is_none()) {
+        return Err(WorkspaceError::UnknownSpace(gone));
+    }
+    let profile = match new_profile {
+        Some(name) => profiles::create(ctx, &name)?,
+        None => profile,
+    };
     let state = &mut *ctx.state;
     let Some(space) = space else {
         let new = NewSpace {

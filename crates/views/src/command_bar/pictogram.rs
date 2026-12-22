@@ -1,10 +1,13 @@
 //! The small picture at the start of a row.
 
+use super::signs;
 use crate::Element;
 use crate::images::ImageKey;
+use crate::sidebar::face::icon_of_own_page;
+use crate::sidebar::{GLYPHS, glyph};
 use crate::view::View;
+use solstice_domain::ids::TabId;
 use solstice_domain::omnibox::{Suggestion, SuggestionTarget};
-use solstice_domain::shortcuts::{Category, action};
 use solstice_ui::prelude::*;
 
 const SIDE: f32 = 18.0;
@@ -17,7 +20,7 @@ pub(super) fn view(view: &View<'_>, row: &Suggestion) -> Element {
     };
     element
         .unwrap_or_else(|| {
-            icon(usual(&row.target))
+            icon(usual(view, &row.target))
                 .square(SIDE)
                 .color(view.tokens().colors.text_muted)
         })
@@ -25,32 +28,22 @@ pub(super) fn view(view: &View<'_>, row: &Suggestion) -> Element {
         .decorative()
 }
 
-fn usual(target: &SuggestionTarget) -> &'static str {
+fn usual(view: &View<'_>, target: &SuggestionTarget) -> &'static str {
     match target {
-        SuggestionTarget::Navigate { .. } | SuggestionTarget::Tab { .. } => "globe",
+        SuggestionTarget::Tab { tab, .. } => own_page(view, *tab).unwrap_or("globe"),
+        SuggestionTarget::Navigate { .. } => "globe",
         SuggestionTarget::Search { .. } => "search",
         SuggestionTarget::History { .. } => "history",
         SuggestionTarget::Archived { .. } => "archive",
         SuggestionTarget::Space { .. } => "circle",
-        SuggestionTarget::Action { id } => {
-            action(id).map_or("bolt", |action| of_category(action.category))
-        }
+        SuggestionTarget::Action { id } => signs::of_action(id).unwrap_or("bolt"),
         SuggestionTarget::Calculation { .. } => "calculator",
     }
 }
 
-const fn of_category(category: Category) -> &'static str {
-    match category {
-        Category::Tabs => "sidebar",
-        Category::Spaces => "sun",
-        Category::Splits => "split-right",
-        Category::Page => "globe",
-        Category::View => "zoom-in",
-        Category::Windows => "window",
-        Category::Library => "library",
-        Category::Tweaks => "sliders",
-        Category::Application => "bolt",
-    }
+/// The settings, a board, a note… look the same as in the sidebar.
+fn own_page(view: &View<'_>, tab: TabId) -> Option<&'static str> {
+    view.state.internal_page(tab).as_ref().map(icon_of_own_page)
 }
 
 fn favicon(view: &View<'_>, address: &str) -> Option<Element> {
@@ -61,61 +54,9 @@ fn favicon(view: &View<'_>, address: &str) -> Option<Element> {
 
 /// The icon of a space is an emoji, or the name of one of ours.
 fn space(view: &View<'_>, name: &str) -> Option<Element> {
-    if name.is_empty() {
+    let is_name = |byte: u8| byte.is_ascii_lowercase() || byte == b'-';
+    if name.bytes().all(is_name) && !GLYPHS.contains(&name) {
         return None;
     }
-    if name
-        .bytes()
-        .all(|byte| byte.is_ascii_lowercase() || byte == b'-')
-    {
-        let known = GLYPHS.iter().find(|glyph| **glyph == name)?;
-        let color = view.tokens().colors.text_muted;
-        return Some(icon(known).square(SIDE).color(color));
-    }
-    let emoji = text(name.to_owned()).font(15.0, SIDE).single_line();
-    Some(row().square(SIDE).centered().child(emoji))
+    Some(glyph(name, SIDE).color(view.tokens().colors.text_muted))
 }
-
-/// Those that say something about a space.
-const GLYPHS: &[&str] = &[
-    "board",
-    "bolt",
-    "book",
-    "bookmark",
-    "briefcase",
-    "brush",
-    "calendar",
-    "camera",
-    "circle",
-    "code",
-    "coffee",
-    "flag",
-    "folder",
-    "globe",
-    "grid",
-    "heart",
-    "home",
-    "image",
-    "key",
-    "leaf",
-    "library",
-    "map-pin",
-    "moon",
-    "music",
-    "note",
-    "palette",
-    "pen",
-    "puzzle",
-    "rss",
-    "screen",
-    "shield",
-    "sparkle",
-    "star",
-    "sun",
-    "tag",
-    "target",
-    "user",
-    "users",
-    "video",
-    "window-private",
-];

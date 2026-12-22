@@ -162,6 +162,7 @@ fn the_history_left_on_screen_is_there_after_a_relaunch() {
 fn a_private_window_shows_no_history() {
     let mut browser = loaded();
     browser.send(WindowCommand::NewPrivate);
+    browser.send(CommandBarCommand::Close);
     browser.take_effects();
     open(&mut browser);
     browser.send(HistoryCommand::Search("bread".into()));

@@ -24,7 +24,7 @@ pub(in crate::sidebar) fn of_tab(kit: &Kit, face: &Face, section: Section) -> Me
         grouped([
             page(kit, &face),
             place(kit, &face, section),
-            arrange(kit, item, Some(face.tab), section),
+            arrange(kit, item, Some(face.tab)),
             closing(kit, item, section),
         ])
     })
@@ -70,7 +70,7 @@ pub(in crate::sidebar) fn of_split(
             shapes,
             vec![take_out, separate],
             kept,
-            arrange(kit, item, None, section),
+            arrange(kit, item, None),
             closing(kit, item, section),
         ])
     })
@@ -175,16 +175,12 @@ fn pin(kit: &Kit, item: ItemId, section: Section) -> Item {
 }
 
 /// How the row is laid out among the others.
-fn arrange(kit: &Kit, item: ItemId, tab: Option<TabId>, section: Section) -> Vec<Item> {
+fn arrange(kit: &Kit, item: ItemId, tab: Option<TabId>) -> Vec<Item> {
     let words = kit.words;
-    let mut items = Vec::new();
-    // A pebble shows no name to type over.
-    if section != Section::Favorites {
-        let rename = SidebarCommand::StartRenaming(Renaming::Item(item));
-        let rename = kit.entry(ids::RENAME_TAB, words.row_rename(), rename);
-        items.push(rename.icon("edit"));
-    }
-    items.extend([
+    let rename = SidebarCommand::StartRenaming(Renaming::Item(item));
+    let mut items = vec![
+        kit.entry(ids::RENAME_TAB, words.row_rename(), rename)
+            .icon("edit"),
         kit.entry(
             ids::DUPLICATE_TAB,
             words.row_duplicate(),
@@ -195,7 +191,7 @@ fn arrange(kit: &Kit, item: ItemId, tab: Option<TabId>, section: Section) -> Vec
             FolderCommand::Wrap(vec![item]).into(),
         )
         .icon("folder-plus"),
-    ]);
+    ];
     let target = kit.beside.filter(|target| *target != item);
     if let Some((target, tab)) = target.zip(tab) {
         let show = move |side| Command::from(SplitCommand::With { target, tab, side });

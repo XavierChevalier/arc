@@ -19,13 +19,13 @@ impl BoardSession {
 
     /// Edits the text of a shape, if it has one.
     pub(super) fn write_in(&mut self, id: ShapeId, now: Timestamp) {
-        // Leaving a text that is still blank to come back to it would remove it.
         if self.writing == Some(Writing::Shape(id)) {
             return;
         }
+        // First, because it takes a text left blank away.
+        self.stop_writing(now);
         let shape = self.board().shape(id);
         if shape.is_some_and(|shape| matches!(shape.kind, ShapeKind::Text { .. })) {
-            self.stop_writing(now);
             self.start(Writing::Shape(id));
             self.selection = [id].into();
         }

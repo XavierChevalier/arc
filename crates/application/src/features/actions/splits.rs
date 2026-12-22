@@ -20,7 +20,7 @@ pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
             has_room(here).then(|| CommandBarCommand::Open(CommandBarMode::AddSplit).into())
         }
         ids::SPLIT_BELOW => split_below(here),
-        _ => in_split(here, here.state.active_split(here.window)?, tab, id),
+        _ => in_split(here.state.active_split(here.window)?, tab, id),
     }
 }
 
@@ -39,22 +39,15 @@ fn split_below(here: &Situation<'_>) -> Option<Command> {
     Some(split.into())
 }
 
-fn in_split(here: &Situation<'_>, split: &Split, tab: TabId, id: &str) -> Option<Command> {
+fn in_split(split: &Split, tab: TabId, id: &str) -> Option<Command> {
     let count = split.panes.len();
     let focused = split.panes.iter().position(|pane| *pane == tab)?;
     let focus = |index: usize| SplitCommand::FocusPane(split.panes[index % count]);
     Some(match id {
         ids::FOCUS_NEXT_PANE => focus(focused + 1).into(),
         ids::FOCUS_PREVIOUS_PANE => focus(focused + count - 1).into(),
-        ids::CLOSE_PANE => {
-            let is_kept = here.workspace.locate(split.id)?.section.is_kept();
-            // Closing a kept tab only unloads it: the pane would still be there.
-            if is_kept {
-                SplitCommand::Detach(tab).into()
-            } else {
-                TabCommand::Close(tab.into()).into()
-            }
-        }
+        // As the button on the pane does. A kept tab leaves its split too.
+        ids::CLOSE_PANE => TabCommand::Close(tab.into()).into(),
         ids::SEPARATE_SPLIT => SplitCommand::Separate(split.id).into(),
         _ => return None,
     })

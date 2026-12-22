@@ -5,6 +5,7 @@ mod pictures;
 use crate::sidebar::furnished::{Home, known, with_sidebar};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
+use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::sidebar::SidebarCommand;
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::windows::WindowCommand;
@@ -53,6 +54,7 @@ fn the_buttons_of_the_window_do_what_they_say() {
     let mut browser = Browser::new();
     // Another one stays when this one closes.
     browser.send(WindowCommand::New);
+    browser.send(CommandBarCommand::Close);
     let mut screen = screen(browser);
     for name in ["Minimize", "Maximize", "Close the window"] {
         screen.click(button(name).within(sidebar()));

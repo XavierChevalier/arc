@@ -133,6 +133,11 @@ impl InternalPage {
             _ => self == other,
         }
     }
+
+    /// Whether the page is one gesture away and holds nothing of its own, unlike a board.
+    pub const fn is_always_at_hand(self) -> bool {
+        matches!(self, Self::Welcome | Self::Settings(_) | Self::Library(_))
+    }
 }
 
 fn section<S: Copy, const N: usize>(

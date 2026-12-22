@@ -12,6 +12,7 @@ mod ordinary;
 mod refreshing;
 
 use solstice_application::Command;
+use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::folders::{FeedEditor, FeedProblem, FolderCommand};
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
 use solstice_application::features::tabs::TabCommand;

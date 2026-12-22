@@ -142,6 +142,17 @@ fn a_text_left_empty_leaves_nothing_behind() {
     assert!(canvas.shapes().is_empty() && !canvas.session().can_undo());
 }
 
+#[test]
+fn a_text_left_blank_is_not_opened_again() {
+    let mut canvas = Canvas::with(Vec::new());
+    canvas.double_click((200.0, 200.0));
+    canvas.write(" ");
+    canvas.double_click((200.0, 200.0));
+    canvas.send(CanvasCommand::StopEditing);
+    assert!(canvas.shapes().is_empty());
+    assert!(canvas.session().selection.is_empty());
+}
+
 fn written(text: &str) -> Canvas {
     let mut canvas = Canvas::with(Vec::new());
     canvas.double_click((200.0, 200.0));

@@ -6,6 +6,7 @@ use super::parts::{self, SiteIcon};
 use crate::Element;
 use crate::view::View;
 use solstice_application::features::library::LibraryCommand;
+use solstice_application::internal_page::InternalPage;
 use solstice_domain::ids::TabId;
 use solstice_domain::time::Timestamp;
 use solstice_domain::workspace::{ArchiveReason, ArchivedTab};
@@ -67,7 +68,11 @@ fn describe(view: &View<'_>, entry: &ArchivedTab) -> Row {
             time: time_of_day(view, entry.archived_at),
             icon: SiteIcon::new(view, tab.favicon.as_deref(), &tab.url),
             title: tab.display_title().to_owned(),
-            site: parts::site_name(&tab.url),
+            site: match InternalPage::parse(&tab.url) {
+                Some(InternalPage::Board(_)) => view.words.library_boards().into(),
+                Some(InternalPage::Note(_)) => view.words.library_notes().into(),
+                _ => parts::site_name(&tab.url),
+            },
             action: view.words.bring_tab_back(),
         },
         space: space.map_or_else(

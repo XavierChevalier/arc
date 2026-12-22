@@ -69,3 +69,39 @@ fn escape_gives_up() {
     screen.press_key(Key::Escape);
     assert_eq!(screen.take_messages(), [Msg::Cancel]);
 }
+
+/// Rows that arrows go through, one of which is renamed, above a page.
+fn rows_and_page(renamed: &Option<usize>) -> Element<Msg> {
+    let rows = ["Oak", "Elm"].into_iter().enumerate().map(|(at, name)| {
+        if *renamed == Some(at) {
+            let field = text_field(name)
+                .in_place()
+                .on_submit(Msg::Name)
+                .on_cancel(Msg::Cancel);
+            field.element().key("field").size(200.0, 30.0).autofocus()
+        } else {
+            let row = row().key(name).size(200.0, 30.0).focusable();
+            row.on_click(Msg::Next)
+        }
+    });
+    let list = column().arrow_keys(ArrowKeys::VERTICAL).children(rows);
+    column()
+        .child(list)
+        .child(page_surface(7).key("page").size(200.0, 100.0))
+}
+
+#[test]
+fn whoever_had_the_keyboard_has_it_back_once_the_name_is_typed() {
+    for (last, message) in [
+        (Key::Enter, Msg::Name("Oak".into())),
+        (Key::Escape, Msg::Cancel),
+    ] {
+        let mut screen = Harness::new(None, rows_and_page).on_message(|renamed, _| *renamed = None);
+        screen.click(key("page"));
+        screen.set(|renamed| *renamed = Some(0));
+        assert!(screen.is_focused(key("field")));
+        screen.press_key(last.clone());
+        assert_eq!(screen.take_messages(), [message]);
+        assert!(screen.is_focused(key("page")), "after {last:?}");
+    }
+}

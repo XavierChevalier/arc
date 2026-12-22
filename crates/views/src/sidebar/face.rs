@@ -132,13 +132,7 @@ fn title(view: &View<'_>, tab: &Tab, internal: bool) -> String {
 
 fn emblem(view: &View<'_>, tab: &Tab, internal: Option<InternalPage>) -> Emblem {
     if let Some(page) = internal {
-        return Emblem::Icon(match page {
-            InternalPage::Welcome => "sun",
-            InternalPage::Settings(_) => "settings",
-            InternalPage::Library(_) => "library",
-            InternalPage::Board(_) => "board",
-            InternalPage::Note(_) => "note",
-        });
+        return Emblem::Icon(icon_of_own_page(&page));
     }
     let live = view.state.page(tab.id);
     let favicon = live.and_then(|live| live.favicon.as_ref());
@@ -149,6 +143,16 @@ fn emblem(view: &View<'_>, tab: &Tab, internal: Option<InternalPage>) -> Emblem 
         return Emblem::Favicon(picture.texture);
     }
     initial(&tab.url).map_or(Emblem::Icon("globe"), Emblem::Initial)
+}
+
+pub(crate) const fn icon_of_own_page(page: &InternalPage) -> &'static str {
+    match page {
+        InternalPage::Welcome => "sun",
+        InternalPage::Settings(_) => "settings",
+        InternalPage::Library(_) => "library",
+        InternalPage::Board(_) => "board",
+        InternalPage::Note(_) => "note",
+    }
 }
 
 /// The first letter of the name of a site.

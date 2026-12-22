@@ -3,6 +3,7 @@
 use super::kit::Kit;
 use super::parts::{on_approach, small_button};
 use crate::Element;
+use crate::stage::connection::security_of;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::command_bar::CommandBarCommand;
@@ -72,11 +73,7 @@ fn hint(view: &View<'_>) -> Element {
 fn site(view: &View<'_>, kit: &Kit, tab: TabId) -> Vec<Element> {
     let page = view.state.page(tab).map(|live| &live.page);
     let internal = view.state.internal_page(tab).is_some();
-    let security = match page {
-        Some(page) => page.security,
-        None if internal => ConnectionSecurity::Internal,
-        None => ConnectionSecurity::default(),
-    };
+    let security = security_of(view, tab).unwrap_or_default();
     let mut parts = vec![
         connection(view, kit, security, page.is_some()),
         name(view, tab)

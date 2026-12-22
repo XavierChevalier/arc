@@ -200,8 +200,11 @@
       const position = siblings.length > 1 ? `:nth-of-type(${siblings.indexOf(node) + 1})` : "";
       const classes = [...node.classList].filter((name) => !/\d{3,}/.test(name)).slice(0, 2);
       const named = tag + classes.map((name) => `.${CSS.escape(name)}`).join("");
-      steps.unshift(classes.length > 0 && unique([named, ...steps].join(" > ")) ? named : tag + position);
-      if (unique(steps.join(" > "))) break;
+      const isNamed = classes.length > 0 && unique([named, ...steps].join(" > "));
+      steps.unshift(isNamed ? named : tag + position);
+      // A tag or a rank that is alone in this page would match anything in the others of the site:
+      // without a name, the path starts from the top.
+      if (isNamed) break;
     }
     return steps.join(" > ") || element.localName;
   };

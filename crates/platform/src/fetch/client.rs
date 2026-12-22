@@ -362,8 +362,7 @@ mod tests {
             .fixed("/feed.xml", Response::text("<feed/>"));
         let server = WebServer::start(site).unwrap();
         let private = server.url("/feed").replace("//", "//ada:secret@");
-        let client = Client::new();
-        client
+        client()
             .exchange(&request(private), LIMITS, &|| false)
             .unwrap();
         for request in server.requests() {

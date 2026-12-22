@@ -3,6 +3,7 @@ use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::state::Overlay;
+use solstice_domain::shortcuts::ids;
 
 #[test]
 fn the_bar_opens_empty_to_open_a_tab() {
@@ -29,6 +30,28 @@ fn enter_on_an_address_left_as_it_was_goes_to_that_address() {
     let target = &bar(&browser).suggestions[0].target;
     let url = "https://example.com/a?q=1".to_owned();
     assert_eq!(*target, SuggestionTarget::Navigate { url });
+}
+
+#[test]
+fn a_shortcut_that_leads_elsewhere_does_not_leave_the_bar_above() {
+    let mut browser = Browser::new();
+    for id in [ids::HISTORY, ids::ARCHIVE, ids::SETTINGS, ids::PREVIOUS_TAB] {
+        open_bar(&mut browser, CommandBarMode::NewTab);
+        browser.send(Command::Action(id));
+        assert_eq!(browser.window().overlay, None, "{id}");
+    }
+}
+
+#[test]
+fn a_shortcut_that_stays_there_leaves_the_bar_open() {
+    let mut browser = Browser::new();
+    browser.open("https://example.com/");
+    for id in [ids::NEW_TAB, ids::ZOOM_IN, ids::TOGGLE_SIDEBAR] {
+        open_bar(&mut browser, CommandBarMode::NewTab);
+        browser.send(CommandBarCommand::SetText("tea".into()));
+        browser.send(Command::Action(id));
+        assert!(browser.window().command_bar().is_some(), "{id}");
+    }
 }
 
 #[test]

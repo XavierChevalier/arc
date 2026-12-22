@@ -13,7 +13,7 @@ use solstice_domain::ids::ItemId;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::settings::Settings;
 use solstice_domain::shortcuts::ids;
-use solstice_domain::workspace::{ArchiveReason, Container, Destination, Section};
+use solstice_domain::workspace::{ArchiveReason, Container, Destination};
 
 pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
     on_address(here, id).or_else(|| match id {
@@ -52,15 +52,11 @@ fn close(here: &Situation<'_>) -> Option<Command> {
 /// About the row on screen.
 fn on_row(here: &Situation<'_>, id: &str) -> Option<Command> {
     let (tab, row) = (here.tab?, here.state.active_item(here.window)?);
-    let section = here.workspace.locate(row)?.section;
     Some(match id {
         ids::TOGGLE_PIN => TabCommand::TogglePin(row).into(),
         ids::TOGGLE_FAVORITE => TabCommand::ToggleFavorite(tab).into(),
         ids::DUPLICATE_TAB => TabCommand::Duplicate(row).into(),
-        // Favourites are tiles: there is no name to type over.
-        ids::RENAME_TAB if section != Section::Favorites => {
-            SidebarCommand::StartRenaming(Renaming::Item(row)).into()
-        }
+        ids::RENAME_TAB => SidebarCommand::StartRenaming(Renaming::Item(row)).into(),
         ids::RETURN_HOME => {
             let home = here.workspace.tab(tab)?.home_url.as_deref()?;
             let is_away = here.state.address(tab) != Some(home);

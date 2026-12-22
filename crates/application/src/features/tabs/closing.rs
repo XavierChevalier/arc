@@ -8,6 +8,7 @@ use super::{activate_tab, workspace_of};
 use crate::core::Context;
 use crate::features::toasts::{self, Message, Offer};
 use crate::features::windows;
+use crate::internal_page::InternalPage;
 use crate::ports::engine::{EngineEvent, EngineRequest};
 use crate::state::State;
 use solstice_domain::ids::{ItemId, TabId};
@@ -218,7 +219,8 @@ fn offer_undo(ctx: &mut Context<'_>, tabs: Vec<TabId>) {
     }
 }
 
-/// Blank pages and developer tools do not deserve a place in the archive. Returns the others.
+/// Blank pages, developer tools and what is always at hand do not deserve a place in the archive.
+/// Returns the others.
 pub(super) fn drop_worthless(workspace: &mut Workspace, tabs: Vec<TabId>) -> Vec<TabId> {
     let is_worthless = |tab: &TabId| {
         let archived = workspace
@@ -226,7 +228,10 @@ pub(super) fn drop_worthless(workspace: &mut Workspace, tabs: Vec<TabId>) -> Vec
             .iter()
             .find(|entry| entry.tab.id == *tab);
         archived.is_some_and(|entry| {
-            is_tools(&entry.tab.url) || Page::new(*tab, entry.tab.url.as_str()).is_blank()
+            let url = entry.tab.url.as_str();
+            is_tools(url)
+                || Page::new(*tab, url).is_blank()
+                || InternalPage::parse(url).is_some_and(InternalPage::is_always_at_hand)
         })
     };
     let (worthless, worthy): (Vec<_>, Vec<_>) = tabs.into_iter().partition(is_worthless);

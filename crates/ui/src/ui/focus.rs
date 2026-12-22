@@ -1,6 +1,7 @@
 //! Which element receives the keyboard.
 
 use super::Ui;
+use super::field::is_typed_in_place;
 use super::response::{Outcome, SurfaceEvent};
 use super::scroll::Reveal;
 use crate::element::{ElementId, ElementKey};
@@ -16,6 +17,8 @@ pub(super) struct Focus {
     pub requested: Option<ElementKey>,
     /// Open dialogs, the latest on top.
     traps: Vec<Trap>,
+    /// Who had the focus before a name was typed in place.
+    lender: Option<ElementId>,
 }
 
 #[derive(Debug)]
@@ -37,8 +40,16 @@ impl<M: Clone + 'static> Ui<M> {
     pub(super) fn settle_focus(&mut self, previous: &Tree<M>, out: &mut Outcome<M>) {
         let before = self.interaction.focus.current;
         let exists = |id: &ElementId| self.tree.contains(*id);
-        let heir = || before.and_then(|gone| self.heir(gone, previous));
-        let mut focus = before.filter(exists).or_else(heir);
+        let was_typed_in = |id: &ElementId| previous.find(*id).is_some_and(is_typed_in_place);
+        let successor = || {
+            let gone = before?;
+            // The neighbours of a name that was typed have nothing to do with it.
+            if was_typed_in(&gone) {
+                return self.interaction.focus.lender;
+            }
+            self.heir(gone, previous)
+        };
+        let mut focus = before.filter(exists).or_else(successor);
 
         let fallback = self.close_traps();
         focus = focus.or(fallback).filter(|id| self.tree.contains(*id));
@@ -53,8 +64,12 @@ impl<M: Clone + 'static> Ui<M> {
             });
             focus = self.first_focus(*index);
         }
-        let newcomer = self.newest_autofocus(previous);
-        focus = newcomer.or(focus);
+        if let Some(newcomer) = self.newest_autofocus(previous) {
+            if self.is_in_place(newcomer) {
+                self.interaction.focus.lender = focus;
+            }
+            focus = Some(newcomer);
+        }
         if focus.is_none() && before.is_some() {
             focus = self.trap().and_then(|trap| self.first_focus(trap));
         }

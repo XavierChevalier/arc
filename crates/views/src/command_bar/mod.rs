@@ -5,6 +5,7 @@ mod keys;
 mod legend;
 mod pictogram;
 mod rows;
+mod signs;
 
 use crate::Element;
 use crate::view::View;

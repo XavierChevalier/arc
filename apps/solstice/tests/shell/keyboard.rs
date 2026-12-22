@@ -175,3 +175,17 @@ fn the_keyboard_offered_to_a_page_does_not_take_it_from_the_command_bar() {
         bench.run(16 * frames);
     }
 }
+
+#[test]
+fn the_page_has_the_keyboard_back_once_its_tab_is_renamed() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    bench.settle();
+    bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Function(2))));
+    bench.settle();
+    assert!(!has_keyboard(&bench, tab), "the name has it");
+    type_text(&mut bench, "tea");
+    bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Enter)));
+    bench.settle();
+    assert!(has_keyboard(&bench, tab));
+}
