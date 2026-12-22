@@ -217,6 +217,17 @@ fn the_shell_can_take_the_keyboard_to_a_part_of_the_view() {
 }
 
 #[test]
+fn a_part_with_a_choice_is_entered_there() {
+    let mut screen = Harness::of(|| {
+        let rows = [action("A"), action("B").selected(true), action("C")];
+        column().key("part").children(rows)
+    });
+    assert!(screen.ui().enter("part").consumed);
+    screen.refresh();
+    assert!(screen.is_focused(key("B")));
+}
+
+#[test]
 fn an_open_dialog_keeps_the_keyboard() {
     let mut screen = Harness::of(|| {
         let page = column().key("page").child(action("A"));

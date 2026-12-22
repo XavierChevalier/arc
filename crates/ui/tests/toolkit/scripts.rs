@@ -152,25 +152,22 @@ proptest! {
         prop_assert!(caret(&screen).is_some(), "the caret is always somewhere");
     }
 
-    /// Whichever way a text is written, the arrows go through it and come back.
+    /// Whichever way a text is written, the arrows go through all of it.
     #[test]
     fn the_arrows_go_from_one_end_of_a_text_to_the_other(value in written()) {
-        let mut screen = line(&value);
-        let far = value.chars().count() + 1;
-        for (end, back) in [(Key::Home, Key::End), (Key::End, Key::Home)] {
-            screen.press_key(end.clone());
-            let start = caret(&screen);
-            screen.press_key(back.clone());
-            let other = caret(&screen);
-            let mut arrived = [false; 2];
-            for (arrived, arrow) in arrived.iter_mut().zip([Key::ArrowLeft, Key::ArrowRight]) {
-                screen.press_key(back.clone());
-                for _ in 0..far {
+        let steps = value.chars().count() + 1;
+        for (from, starts) in [(Key::End, true), (Key::Home, false)] {
+            let arrives = [Key::ArrowLeft, Key::ArrowRight].map(|arrow| {
+                let mut screen = line(&value);
+                screen.press_key(from.clone());
+                for _ in 0..steps {
                     screen.press_key(arrow.clone());
                 }
-                *arrived = caret(&screen) == start || start == other;
-            }
-            prop_assert!(arrived[0] || arrived[1], "{start:?} is never reached");
+                screen.type_text("|");
+                let text = screen.state();
+                if starts { text.starts_with('|') } else { text.ends_with('|') }
+            });
+            prop_assert!(arrives.contains(&true), "from {from:?}");
         }
     }
 }
