@@ -2,6 +2,7 @@ use crate::support::{RED, quad_filled, runs};
 use proptest::prelude::*;
 use solstice_ui::prelude::*;
 use solstice_ui::testing::{Harness, key};
+use std::iter::once;
 
 const LOREM: &str = "A quick brown fox jumps over the lazy dog, then has a nap in the sun";
 
@@ -105,7 +106,7 @@ fn no_separator_breaks_the_layout_or_adds_a_line() {
             let screen = Harness::of(move || {
                 let label = text(words.clone()).key("text").width(60.0);
                 let label = label.when(lines > 0, |label| label.max_lines(lines));
-                let label = label.when(highlighted, |label| label.highlight([0..1], strong));
+                let label = label.when(highlighted, |label| label.highlight(once(0..1), strong));
                 column::<()>().child(label)
             });
             let height = screen.bounds(key("text")).height;
