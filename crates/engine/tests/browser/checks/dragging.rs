@@ -1,6 +1,8 @@
 use super::checks;
-use crate::session::{Outcome, Session, title_of};
-use solstice_application::ports::engine::{Button, Buttons, Modifiers, PageInput};
+use crate::session::{Outcome, Session, ensure, title_of};
+use solstice_application::ports::engine::{
+    Button, Buttons, Cursor, EngineEvent, Modifiers, PageInput, WebEngine,
+};
 use solstice_domain::geometry::Point;
 use solstice_domain::ids::TabId;
 
@@ -8,6 +10,9 @@ checks![
     something_can_be_dragged_and_dropped_inside_the_page,
     a_drag_can_be_over_before_it_is_noticed,
     a_drag_can_be_abandoned,
+    files_of_another_application_can_be_dropped_on_the_page,
+    a_file_with_any_name_can_be_dropped,
+    files_the_page_does_not_want_change_nothing,
 ];
 
 const DRAG: &str = "<style>div { position: fixed; top: 0; width: 100px; height: 100px }</style>
@@ -133,4 +138,76 @@ fn a_drag_can_be_abandoned(session: &mut Session) -> Outcome {
     let tab = hold_over_target(session, "/drag-escape")?;
     session.press(tab, 0x1b, None, Modifiers::default());
     session.title(tab, "ended none")
+}
+
+/// Writes files in the directory of the checks and drops them on the page.
+fn drop_files(session: &mut Session, tab: TabId, x: f32, files: &[(&str, &str)]) -> Outcome {
+    let mut paths = Vec::new();
+    for (name, text) in files {
+        let path = session.directory.join(name);
+        std::fs::write(&path, text).map_err(|error| error.to_string())?;
+        paths.push(path);
+    }
+    let position = Point::new(x, 50.0);
+    session.input(tab, PageInput::DropFiles { position, paths });
+    Ok(())
+}
+
+/// Reads what is dropped on the blue square.
+fn reader() -> String {
+    format!(
+        "{DRAG}<script>b.ondrop = async event => {{
+            event.preventDefault();
+            const read = async file => `${{file.name}}=${{await file.text()}}`;
+            const files = await Promise.all([...event.dataTransfer.files].map(read));
+            say(`got ${{files.join(' ')}} ${{event.isTrusted}} ${{event.clientX}}`) }}</script>"
+    )
+}
+
+fn files_of_another_application_can_be_dropped_on_the_page(session: &mut Session) -> Outcome {
+    let tab = session.show("/drop-files", &reader())?;
+    session.point_at(tab, 20.0, 20.0);
+    // Again: the first drop must leave nothing behind.
+    for (index, name) in ["one", "two"].into_iter().enumerate() {
+        let name = format!("{name} & co.txt");
+        let text = format!("text {index}");
+        drop_files(session, tab, 350.0, &[(&name, &text), ("other.txt", "x")])?;
+        session.title(tab, &format!("got {name}={text} other.txt=x true 350"))?;
+    }
+    let cursor = session.engine.cursor(tab);
+    ensure!(cursor == Cursor::Default, "the pointer is {cursor:?}");
+    // What belongs to the page can still be dragged.
+    let tab = hold_over_target(session, "/drag-after-files")?;
+    session.press(tab, 0x1b, None, Modifiers::default());
+    session.title(tab, "ended none")
+}
+
+/// Whatever the locale these checks run in.
+fn a_file_with_any_name_can_be_dropped(session: &mut Session) -> Outcome {
+    let tab = session.show("/drop-accents", &reader())?;
+    drop_files(session, tab, 350.0, &[("été.txt", "1"), ("plain.txt", "2")])?;
+    let got = session.report(tab, "got ")?;
+    ensure!(got == "été.txt=1 plain.txt=2 true 350", "got {got}");
+    Ok(())
+}
+
+fn files_the_page_does_not_want_change_nothing(session: &mut Session) -> Outcome {
+    let html = "<h1>text</h1><script>onclick = () => document.title = 'still here'</script>";
+    let tab = session.show("/unwanted-files", html)?;
+    session.events.clear();
+    drop_files(
+        session,
+        tab,
+        50.0,
+        &[("unwanted.html", "<title>file</title>")],
+    )?;
+    session.never("a visit", |event| {
+        matches!(
+            event,
+            EngineEvent::Navigated { .. } | EngineEvent::LoadFailed { .. }
+        )
+        .then_some(())
+    })?;
+    session.click(tab, 300.0, 300.0);
+    session.title(tab, "still here")
 }

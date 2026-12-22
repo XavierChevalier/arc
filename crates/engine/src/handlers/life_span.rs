@@ -133,6 +133,7 @@ impl Page {
             let mut popup_view = lock(&popup.view);
             popup_view.size = view.size;
             popup_view.scale = view.scale;
+            popup_view.dark = view.dark;
             drop(popup_view);
             popup
         })

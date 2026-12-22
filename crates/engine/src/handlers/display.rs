@@ -1,6 +1,6 @@
 use crate::locks::lock;
 use crate::mapping::cursor::cursor;
-use crate::mapping::text::clean;
+use crate::mapping::text::{clean, one_line};
 use crate::page::Page;
 use crate::strings::{int, list, non_empty, string};
 use cef::{
@@ -18,6 +18,7 @@ type SystemCursor = std::os::raw::c_ulong;
 type SystemCursor = *mut u8;
 
 const LONGEST_TITLE: usize = 1024;
+const LONGEST_HELP: usize = 512;
 
 wrap_display_handler! {
     pub(crate) struct Display {
@@ -55,6 +56,17 @@ wrap_display_handler! {
         fn on_fullscreen_mode_change(&self, _browser: Option<&mut Browser>, fullscreen: c_int) {
             let fullscreen = fullscreen == 1;
             self.page.report(move |tab| EngineEvent::FullscreenChanged { tab, fullscreen });
+        }
+
+        /// Returning 1 tells that the text is shown by us.
+        fn on_tooltip(
+            &self,
+            _browser: Option<&mut Browser>,
+            text: Option<&mut CefString>,
+        ) -> c_int {
+            let text = non_empty(one_line(&string(text.as_deref()), LONGEST_HELP));
+            self.page.report(|tab| EngineEvent::TooltipChanged { tab, text });
+            1
         }
 
         /// The status text is the address of the link under the pointer.

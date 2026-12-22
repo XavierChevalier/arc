@@ -145,6 +145,9 @@ impl Page {
 
     /// The application gave this page a tab: it learns everything that happened so far.
     pub(crate) fn claim(&self, tab: TabId) {
+        // It looked like its opener so far. Every tab starts light: the application says so when
+        // this one does not.
+        lock(&self.view).dark = false;
         let before = std::mem::replace(&mut *lock(&self.audience), Audience::Tab(tab));
         if let Audience::Unclaimed(facts) = before {
             for fact in facts {

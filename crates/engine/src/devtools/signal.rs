@@ -16,6 +16,8 @@ const LONGEST_SELECTOR: usize = 2048;
 const LONGEST_TITLE: usize = 256;
 const LONGEST_NAME: usize = 128;
 const MOST_NAMES: usize = 2000;
+/// A video longer than this in one direction is cut to it.
+const STRANGEST_SHAPE: f32 = 8.0;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
@@ -32,6 +34,10 @@ pub(crate) enum Signal {
     /// No selector when the user gave up.
     Picked {
         selector: Option<String>,
+    },
+    /// The user followed a link out of the site the page is kept on.
+    Departure {
+        url: String,
     },
     /// The page called `print()`.
     Print {},
@@ -52,7 +58,18 @@ pub(crate) struct MediaReport {
     pub(crate) playing: bool,
     pub(crate) title: String,
     pub(crate) artist: String,
-    pub(crate) has_video: bool,
+    /// Width and height of the video, if there is one.
+    pub(crate) video: Option<(u32, u32)>,
+}
+
+impl MediaReport {
+    /// Width over height, within what a player can be given.
+    pub(crate) fn aspect_ratio(&self) -> Option<f32> {
+        let (width, height) = self
+            .video
+            .filter(|(width, height)| *width > 0 && *height > 0)?;
+        Some((width as f32 / height as f32).clamp(1.0 / STRANGEST_SHAPE, STRANGEST_SHAPE))
+    }
 }
 
 /// Reads a message, or drops it if it is not exactly what our script would send.
@@ -71,6 +88,8 @@ pub(crate) fn read(payload: &str) -> Option<Signal> {
     match signal {
         Signal::LoginForm {} => Some(Signal::LoginForm {}),
         Signal::Print {} => Some(Signal::Print {}),
+        // Judged like any address a page asks for.
+        Signal::Departure { url } => Some(Signal::Departure { url }),
         // Only ever shown to Chromium, in a page that cannot run anything.
         Signal::PrintFrame { html } => Some(Signal::PrintFrame { html }),
         // A password is kept as is or not at all: a trimmed one would be silently wrong.
@@ -198,7 +217,7 @@ mod tests {
         let message = serde_json::json!({
             "kind": "media",
             "audible": true,
-            "media": { "playing": true, "title": title, "artist": "B\nC", "hasVideo": false },
+            "media": { "playing": true, "title": title, "artist": "B\nC", "video": null },
         });
         let Some(Signal::Media {
             media: Some(media), ..
@@ -210,7 +229,28 @@ mod tests {
         assert_eq!(media.artist, "BC");
     }
 
+    #[test]
+    fn a_video_has_the_shape_of_its_picture() {
+        let shape = |video| {
+            MediaReport {
+                video,
+                ..MediaReport::default()
+            }
+            .aspect_ratio()
+        };
+        assert_eq!(shape(Some((1920, 1080))), Some(16.0 / 9.0));
+        assert_eq!(shape(Some((1, 0))), None);
+        assert_eq!(shape(None), None);
+    }
+
     proptest! {
+        #[test]
+        fn no_video_has_a_shape_that_breaks_a_player(width: u32, height: u32) {
+            let report = MediaReport { video: Some((width, height)), ..MediaReport::default() };
+            let ratio = report.aspect_ratio().unwrap_or(1.0);
+            prop_assert!((0.1..=10.0).contains(&ratio), "a ratio of {ratio}");
+        }
+
         #[test]
         fn no_message_makes_the_reader_panic(payload in ".*") {
             let _ = read(&payload);

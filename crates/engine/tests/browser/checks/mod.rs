@@ -1,8 +1,10 @@
+mod appearance;
 mod downloads;
 mod dragging;
 mod hosting;
 mod input;
 mod lifetime;
+mod links;
 mod logins;
 mod media;
 mod navigation;
@@ -11,6 +13,7 @@ mod paper;
 mod privacy;
 mod questions;
 mod scripts;
+mod theatre;
 mod windows;
 
 use crate::session::{Outcome, Session};
@@ -33,13 +36,16 @@ pub(crate) fn all() -> Vec<Check> {
         input::checks(),
         dragging::checks(),
         painting::checks(),
+        appearance::checks(),
         questions::checks(),
         windows::checks(),
+        links::checks(),
         downloads::checks(),
         scripts::checks(),
         logins::checks(),
         privacy::checks(),
         media::checks(),
+        theatre::checks(),
         paper::checks(),
         hosting::checks(),
         lifetime::checks(),

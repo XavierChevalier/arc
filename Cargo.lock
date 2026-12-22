@@ -4390,6 +4390,7 @@ dependencies = [
  "base64",
  "cef",
  "image",
+ "libc",
  "proptest",
  "rustls",
  "serde",

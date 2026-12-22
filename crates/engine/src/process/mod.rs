@@ -1,6 +1,8 @@
 //! Chromium runs each site in a process of its own. This module starts and recognises them.
 
 mod app;
+#[cfg(target_os = "linux")]
+mod locale;
 #[cfg(target_os = "macos")]
 mod macos;
 pub(crate) mod switches;
@@ -40,6 +42,8 @@ pub fn run_subprocess_if_needed() -> Option<ExitCode> {
     if !macos::prepare() {
         return Some(ExitCode::FAILURE);
     }
+    #[cfg(target_os = "linux")]
+    locale::write_every_name();
     declare_version();
     let args = Args::new();
     let code = cef::execute_process(Some(args.as_main_args()), None, std::ptr::null_mut());

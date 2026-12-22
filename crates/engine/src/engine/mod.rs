@@ -105,6 +105,7 @@ impl CefEngine {
     fn work(&mut self) {
         for page in self.everyone() {
             page.repaint_if_missed();
+            page.refresh_color_scheme();
         }
         let heard = process::turn();
         self.open_leaflets();

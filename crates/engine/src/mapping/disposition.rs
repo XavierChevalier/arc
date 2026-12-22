@@ -22,9 +22,10 @@ pub(crate) fn opening(wanted: WindowOpenDisposition) -> Opening {
         WindowOpenDisposition::NEW_POPUP | WindowOpenDisposition::NEW_PICTURE_IN_PICTURE => {
             Opening::Elsewhere(Disposition::MiniWindow)
         }
-        WindowOpenDisposition::NEW_WINDOW | WindowOpenDisposition::OFF_THE_RECORD => {
-            Opening::Elsewhere(Disposition::NewWindow)
-        }
+        // Only a click with Shift asks for a whole window. It opens above the page instead: a
+        // glance is what people want from it, and a preview is one step away from a tab.
+        WindowOpenDisposition::NEW_WINDOW => Opening::Elsewhere(Disposition::Preview),
+        WindowOpenDisposition::OFF_THE_RECORD => Opening::Elsewhere(Disposition::NewWindow),
         WindowOpenDisposition::NEW_SPLIT_VIEW => Opening::Elsewhere(Disposition::Split),
         WindowOpenDisposition::SAVE_TO_DISK => Opening::Download,
         _ => Opening::Nothing,
@@ -36,14 +37,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn middle_click_opens_behind_and_shift_click_in_a_window() {
+    fn middle_click_opens_behind_and_shift_click_above() {
         assert_eq!(
             opening(WindowOpenDisposition::NEW_BACKGROUND_TAB),
             Opening::Elsewhere(Disposition::BackgroundTab)
         );
         assert_eq!(
             opening(WindowOpenDisposition::NEW_WINDOW),
-            Opening::Elsewhere(Disposition::NewWindow)
+            Opening::Elsewhere(Disposition::Preview)
         );
     }
 

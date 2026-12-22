@@ -8,7 +8,7 @@ use cef::{
     ImplFocusHandler, ImplRenderHandler, PaintElementType, Range, Rect, RenderHandler, ScreenInfo,
     WrapFocusHandler, WrapRenderHandler, rc::Rc, wrap_focus_handler, wrap_render_handler,
 };
-use solstice_application::ports::engine::{Cursor, FrameLayer, PageFrame};
+use solstice_application::ports::engine::{FrameLayer, PageFrame};
 use solstice_domain::geometry as logical;
 use std::os::raw::c_int;
 use std::sync::Arc;
@@ -108,7 +108,7 @@ wrap_render_handler! {
             // Files from the page cannot be read back by it, but links and text can.
             let Some(data) = drag_data.and_then(|data| ImplDragData::clone(data)) else { return 0 };
             data.reset_file_contents();
-            *lock(&self.page.drag) = Some(Drag::new(data, allowed_ops));
+            *lock(&self.page.drag) = Some(Drag::of_page(data, allowed_ops));
             self.page.shared.outbox.request_collection();
             1
         }
@@ -118,10 +118,11 @@ wrap_render_handler! {
             _browser: Option<&mut Browser>,
             operation: DragOperationsMask,
         ) {
-            let accepted =
-                lock(&self.page.drag).as_mut().is_some_and(|drag| drag.offer(operation));
-            let cursor = if accepted { Cursor::Grabbing } else { Cursor::NotAllowed };
-            lock(&self.page.view).cursor = cursor;
+            let cursor =
+                lock(&self.page.drag).as_mut().and_then(|drag| drag.offer(operation));
+            if let Some(cursor) = cursor {
+                lock(&self.page.view).cursor = cursor;
+            }
         }
 
         fn on_ime_composition_range_changed(

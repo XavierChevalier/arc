@@ -31,6 +31,9 @@ pub(crate) fn target(request: &EngineRequest) -> Option<TabId> {
         | R::Focus { tab, .. }
         | R::SetZoom { tab, .. }
         | R::SetMuted { tab, .. }
+        | R::SetColorScheme { tab, .. }
+        | R::KeepOnSite { tab, .. }
+        | R::IsolateVideo { tab, .. }
         | R::Find { tab, .. }
         | R::StopFinding { tab }
         | R::Print { tab }
@@ -78,13 +81,16 @@ impl Page {
     }
 
     /// How the page is shown. Works before the browser exists.
-    fn present(&self, request: EngineRequest) -> Option<EngineRequest> {
+    fn present(self: &Arc<Self>, request: EngineRequest) -> Option<EngineRequest> {
         match request {
             EngineRequest::SetVisible { visible, .. } => self.set_visible(visible),
             EngineRequest::Resize { size, scale, .. } => self.resize(size, scale),
             EngineRequest::Focus { focused, .. } => self.set_focused(focused),
             EngineRequest::SetZoom { factor, .. } => self.set_zoom(factor),
             EngineRequest::SetMuted { muted, .. } => self.set_muted(muted),
+            EngineRequest::SetColorScheme { dark, .. } => self.set_color_scheme(dark),
+            EngineRequest::KeepOnSite { site, .. } => self.keep_on_site(site),
+            EngineRequest::IsolateVideo { isolated, .. } => self.isolate_video(isolated),
             other => return Some(other),
         }
         None

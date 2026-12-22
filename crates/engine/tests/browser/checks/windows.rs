@@ -52,7 +52,7 @@ fn each_way_to_follow_a_link_has_its_disposition(session: &mut Session) -> Outco
         (50.0, Button::Middle, none, Disposition::BackgroundTab),
         (50.0, Button::Left, control, Disposition::BackgroundTab),
         (50.0, Button::Left, both, Disposition::NewTab),
-        (50.0, Button::Left, shift, Disposition::NewWindow),
+        (50.0, Button::Left, shift, Disposition::Preview),
         (250.0, Button::Left, none, Disposition::NewTab),
     ];
     for (x, button, modifiers, expected) in cases {
