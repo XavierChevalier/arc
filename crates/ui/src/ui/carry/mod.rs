@@ -2,6 +2,7 @@
 
 mod edges;
 mod lifted;
+mod rest;
 
 pub use lifted::Lift;
 pub(super) use lifted::Lifted;
@@ -15,8 +16,10 @@ use crate::element::{
 };
 use crate::geometry::Point;
 use crate::motion::FADE;
+use crate::scene::Scene;
 use crate::time::Time;
 use crate::tree::Node;
+use rest::Resting;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -35,6 +38,7 @@ pub(super) struct Carrying<M> {
     lifted: Lifted,
     /// When the content under the pointer last moved because of its position near an edge.
     scrolled: Option<Time>,
+    resting: Option<Resting>,
 }
 
 impl<M: Clone + 'static> Ui<M> {
@@ -70,6 +74,7 @@ impl<M: Clone + 'static> Ui<M> {
             last: press.origin,
             lifted: self.lift_up(index, press.origin),
             scrolled: None,
+            resting: None,
         });
         self.landing = None;
         self.report_carry(DragPhase::Start, press.origin, out);
@@ -114,6 +119,7 @@ impl<M: Clone + 'static> Ui<M> {
         };
         let position = self.interaction.pointer.unwrap_or(carrying.last);
         let below = hit(&self.tree, position);
+        let resting = self.resting_place(carrying, below);
         let mut path = below.into_iter().flat_map(|index| self.tree.reach(index));
         let wants = |node: &&Node<M>| {
             let accepts = transfer(node).is_some_and(|t| t.accepts(carrying.payload.as_ref()));
@@ -121,7 +127,11 @@ impl<M: Clone + 'static> Ui<M> {
         };
         let target = path.find(wants).map(|node| node.id);
         drop(path);
-        if target == carrying.over {
+        let same = target == carrying.over;
+        if let Some(carrying) = &mut self.carrying {
+            carrying.resting = resting;
+        }
+        if same {
             return;
         }
         out.redraw = true;
@@ -149,36 +159,41 @@ impl<M: Clone + 'static> Ui<M> {
         let Some(carrying) = &self.carrying else {
             return false;
         };
-        let target = carrying.over.and_then(|id| self.tree.find(id));
-        let message = target
-            .zip(target.and_then(transfer))
-            .and_then(|(node, transfer)| {
-                message(
-                    transfer,
-                    carrying.payload.as_ref(),
-                    self.spot_over(node, carrying),
-                )
-            });
+        let message = self
+            .spot(carrying)
+            .and_then(|(_, transfer, spot)| message(transfer, carrying.payload.as_ref(), spot));
         let told = message.is_some();
         out.send(message);
         told
     }
 
-    fn spot_over(&self, node: &Node<M>, carrying: &Carrying<M>) -> Spot {
-        Spot {
+    /// Who would receive the payload, and where the pointer is over it.
+    fn spot(&self, carrying: &Carrying<M>) -> Option<(ElementId, &Transfer<M>, Spot)> {
+        let node = self.tree.find(carrying.over?)?;
+        let spot = Spot {
             position: self.interaction.pointer.unwrap_or(carrying.last),
             bounds: node.place.window_rect(),
             modifiers: self.interaction.modifiers,
-        }
+        };
+        Some((node.id, transfer(node)?, spot))
     }
 
     /// What to show in the element below while the payload is over it.
     pub(super) fn drop_hint(&self) -> Option<(ElementId, Element<M>)> {
         let carrying = self.carrying.as_ref()?;
-        let node = self.tree.find(carrying.over?)?;
-        let spot = self.spot_over(node, carrying);
-        let hint = transfer(node)?.hint(carrying.payload.as_ref(), spot)?;
-        Some((node.id, hint.ignore_pointer()))
+        let (id, transfer, spot) = self.spot(carrying)?;
+        let hint = transfer.hint(carrying.payload.as_ref(), spot)?;
+        Some((id, hint.ignore_pointer()))
+    }
+
+    pub(super) fn paint_drop_line(&self, scene: &mut Scene) {
+        let target = self.carrying.as_ref().and_then(|carrying| {
+            let (_, transfer, spot) = self.spot(carrying)?;
+            Some((carrying, transfer, spot))
+        });
+        if let Some((carrying, transfer, spot)) = target {
+            transfer.paint_line(carrying.payload.as_ref(), spot, scene);
+        }
     }
 
     /// The button is released: whoever is below receives the payload.
@@ -239,6 +254,7 @@ impl<M: Clone + 'static> Ui<M> {
         if self.carrying.is_some() {
             self.scroll_near_edges(pace);
             self.point_at_target(out);
+            self.tell_rested(out);
         }
         if let Some(carrying) = &self.carrying {
             self.moving |= !carrying.lifted.is_still(pace.now);

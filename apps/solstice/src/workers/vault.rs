@@ -6,7 +6,7 @@ use solstice_application::effect::VaultRequest;
 use solstice_application::event::StorageEvent;
 use solstice_application::ports::storage::{PasswordVault, StorageError, VaultError};
 use solstice_domain::ids::ProfileId;
-use solstice_storage::{Background, Vault};
+use solstice_storage::{Background, Vault, random_bytes};
 use std::fmt;
 use std::io;
 
@@ -90,6 +90,10 @@ fn perform(vault: &mut Vault, request: VaultRequest) -> Result<Option<StorageEve
                 credential,
                 password,
             }));
+        }
+        VaultRequest::DrawRandomBytes { ask, count } => {
+            let bytes = random_bytes(count)?;
+            return Ok(Some(StorageEvent::RandomBytesDrawn { ask, bytes }));
         }
         VaultRequest::Compare {
             ask,

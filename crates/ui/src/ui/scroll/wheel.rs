@@ -45,6 +45,9 @@ impl<M: Clone + 'static> Ui<M> {
         } else {
             delta
         };
+        if precise && self.swipe(target, delta, out) {
+            return;
+        }
         let wheel = Wheel {
             position: self.interaction.pointer.unwrap_or_default(),
             delta,
@@ -79,6 +82,12 @@ impl<M: Clone + 'static> Ui<M> {
                 return;
             }
         }
+    }
+
+    /// Something has just scrolled: what follows belongs to the same gesture.
+    pub(super) fn is_scrolling(&self) -> bool {
+        self.latch
+            .is_some_and(|latch| self.now.since(latch.at) < PAUSE)
     }
 
     fn latched(&self, path: &[ElementId], delta: Point) -> Option<ElementId> {
@@ -142,7 +151,7 @@ impl<M: Clone + 'static> Ui<M> {
     }
 }
 
-fn is_sideways(delta: Point) -> bool {
+pub(super) fn is_sideways(delta: Point) -> bool {
     delta.x.abs() > delta.y.abs()
 }
 

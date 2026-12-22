@@ -15,6 +15,8 @@ pub(super) struct Interaction {
     pub buttons: Buttons,
     /// The element under the pointer and its ancestors, from the inside out.
     pub hovered: Vec<ElementId>,
+    /// The elements that the user has come to; see `on_linger`.
+    pub lingering: Vec<ElementId>,
     pub press: Option<Press>,
     pub clicks: ClickCounter,
     /// The surface that receives the pointer until every button is released.
@@ -41,6 +43,7 @@ impl Default for Interaction {
             modifiers: Modifiers::NONE,
             buttons: Buttons::default(),
             hovered: Vec::new(),
+            lingering: Vec::new(),
             press: None,
             clicks: ClickCounter::default(),
             captured: None,

@@ -8,7 +8,7 @@ use solstice_application::ports::storage::Assets;
 use solstice_domain::geometry::Size;
 use solstice_domain::library::{sanitize_file_name, unique_file_name};
 use solstice_platform::{UserFolders, installed_browsers};
-use solstice_storage::{Background, FileAssets};
+use solstice_storage::{Background, FileAssets, names_in};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -81,6 +81,10 @@ impl Cabinet {
                 let stored = self.store(&bytes);
                 let event = |(name, size)| StorageEvent::AssetStored { ask, name, size };
                 (ask, stored.map(event))
+            }
+            FileRequest::ListDirectory { ask, path } => {
+                let names = names_in(&path);
+                return Some(StorageEvent::DirectoryListed { ask, names });
             }
             FileRequest::Delete(path) => {
                 if let Err(error) = fs::remove_file(path) {

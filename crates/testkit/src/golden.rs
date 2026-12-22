@@ -157,7 +157,7 @@ impl Golden {
                         <= 0.0
             });
         if !is_current {
-            std::fs::create_dir_all(&self.references).map_err(ImageError::IoError)?;
+            make_room(reference)?;
             actual.save(reference)?;
         }
         Ok(())
@@ -169,11 +169,17 @@ impl Golden {
         kind: &str,
         picture: &RgbaImage,
     ) -> Result<PathBuf, GoldenError> {
-        std::fs::create_dir_all(&self.outputs).map_err(ImageError::IoError)?;
         let path = self.outputs.join(format!("{name}.{kind}.png"));
+        make_room(&path)?;
         picture.save(&path)?;
         Ok(path)
     }
+}
+
+/// Names may hold a directory: `screens/page`.
+fn make_room(file: &Path) -> Result<(), ImageError> {
+    let directory = file.parent().unwrap_or(file);
+    std::fs::create_dir_all(directory).map_err(ImageError::IoError)
 }
 
 /// Fails the test when `actual` does not look like the reference `name`.

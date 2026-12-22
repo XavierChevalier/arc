@@ -1,4 +1,4 @@
-use super::events::{Click, Drag, FileDrop, Wheel};
+use super::events::{Click, Drag, FileDrop, Swipe, Wheel};
 use super::{Adjust, Send, Transfer};
 use crate::input::Chord;
 use std::fmt;
@@ -28,6 +28,13 @@ impl<M: Clone, E> Reaction<M, E> {
     }
 }
 
+/// Sent when the user comes to an element and when they are done with it.
+#[derive(Clone)]
+pub(crate) struct Linger<M> {
+    pub come: M,
+    pub go: M,
+}
+
 /// Every message an element may send.
 pub(crate) struct Handlers<M> {
     pub click: Option<Reaction<M, Click>>,
@@ -39,8 +46,10 @@ pub(crate) struct Handlers<M> {
     pub enter: Option<M>,
     pub leave: Option<M>,
     pub point: Option<M>,
+    pub linger: Option<Linger<M>>,
     pub drag: Option<Reaction<M, Drag>>,
     pub wheel: Option<Reaction<M, Wheel>>,
+    pub swipe: Option<Reaction<M, Swipe>>,
     pub files: Option<Reaction<M, FileDrop>>,
     pub transfer: Option<Box<Transfer<M>>>,
     pub adjust: Option<Adjust<M>>,
@@ -68,8 +77,10 @@ impl<M> Default for Handlers<M> {
             enter: None,
             leave: None,
             point: None,
+            linger: None,
             drag: None,
             wheel: None,
+            swipe: None,
             files: None,
             transfer: None,
             adjust: None,
@@ -107,7 +118,9 @@ impl<M> Handlers<M> {
             || self.enter.is_some()
             || self.leave.is_some()
             || self.point.is_some()
+            || self.linger.is_some()
             || self.wheel.is_some()
+            || self.swipe.is_some()
             || self.expiry.is_some()
             || self.files.is_some()
             || self
