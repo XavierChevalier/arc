@@ -5,17 +5,14 @@ use solstice_application::ports::vocabulary::Language;
 use solstice_domain::library::DayLabel;
 
 impl Words {
-    /// "Edited today at 14:32". The year is told when it is not the current one.
+    /// "Edited today at 14:32", or the date alone once the hour does not matter any more.
     pub fn edited(self, day: DayLabel, this_year: i32, time: &str) -> String {
-        let when = self.day(day, this_year);
-        let is_name = matches!(day, DayLabel::Date(..)) && self.language() == Language::English;
-        // Days have a capital in English only, and "today" in neither once inside a sentence.
-        let when = if is_name {
-            when.into_owned()
-        } else {
-            uncapitalized(&when)
-        };
-        self.edited_when(&when, time).into_owned()
+        match day {
+            DayLabel::Today => self.edited_today(time),
+            DayLabel::Yesterday => self.edited_yesterday(time),
+            DayLabel::Date(date, _) => self.edited_on(&self.date(date, this_year)),
+        }
+        .into_owned()
     }
 
     pub fn word_count(self, count: usize) -> String {
@@ -37,17 +34,23 @@ impl Words {
     }
 }
 
-fn uncapitalized(words: &str) -> String {
-    let mut letters = words.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_lowercase().chain(letters).collect()
-    })
-}
-
 words! {
-    edited_when(day: &str, time: &str) => "Edited {day} at {time}" | "Modifié {day} à {time}";
+    edited_today(time: &str) => "Edited today at {time}" | "Modifié aujourd’hui à {time}";
+    edited_yesterday(time: &str) => "Edited yesterday at {time}" | "Modifié hier à {time}";
+    edited_on(date: &str) => "Edited {date}" | "Modifié le {date}";
     one_word(count: usize) => "{count} word" | "{count} mot";
     many_words(count: usize) => "{count} words" | "{count} mots";
+
+    make_board => "New board" | "Nouveau tableau";
+    no_boards => "No boards yet" | "Pas encore de tableau";
+    boards_explained =>
+        "A board is a sheet without edges, for sketches, ideas and pictures of the pages you like."
+        | "Un tableau est une feuille sans bords, pour les croquis, les idées et les images des pages qui vous plaisent.";
+    make_note => "New note" | "Nouvelle note";
+    no_notes => "No notes yet" | "Pas encore de note";
+    notes_explained =>
+        "Lists, drafts, things to remember: notes stay on this computer, as plain text."
+        | "Listes, brouillons, choses à retenir\u{a0}: les notes restent sur cet ordinateur, en texte simple.";
 
     note_form => "How to show the note" | "Affichage de la note";
     note_write => "Write" | "Écrire";
@@ -55,7 +58,7 @@ words! {
     note_title => "Title" | "Titre";
     note_text => "Text of the note" | "Texte de la note";
     note_start => "Write something. Markdown works here: # title, - list, - [ ] task."
-        | "Écrivez quelque chose. Le Markdown fonctionne ici : # titre, - liste, - [ ] tâche.";
+        | "Écrivez quelque chose. Le Markdown fonctionne ici\u{a0}: # titre, - liste, - [ ] tâche.";
     note_is_blank => "Nothing to read yet" | "Rien à lire pour l’instant";
     note_is_blank_hint => "What you write shows up here, laid out." | "Ce que vous écrivez apparaît ici, mis en forme.";
     copy_note => "Copy the text" | "Copier le texte";
@@ -152,11 +155,11 @@ mod tests {
         );
         assert_eq!(
             english.edited(monday, 2025, "9:05"),
-            "Edited Monday, October 6 at 9:05"
+            "Edited October 6"
         );
         assert_eq!(
             french.edited(monday, 2025, "9:05"),
-            "Modifié lundi 6 octobre à 9:05"
+            "Modifié le 6 octobre"
         );
     }
 

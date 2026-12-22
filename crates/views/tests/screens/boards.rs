@@ -7,6 +7,7 @@
 
 mod drawing;
 mod pictures;
+mod shelf;
 mod writing;
 
 use crate::support::{Screen, screen};
@@ -52,7 +53,7 @@ fn text(id: ShapeId, words: &str, x: f32, y: f32, width: f32, lines: f32) -> Sha
 }
 
 /// One shape of each kind.
-fn garden() -> Board {
+pub(crate) fn garden() -> Board {
     let light = |colour| Some(brand::FROST.mix(colour, 0.26));
     let wave = (0..40_u8).map(f32::from).map(|step| {
         let height = (step * 0.5).sin();

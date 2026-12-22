@@ -90,17 +90,19 @@ pub(crate) fn view(view: &View<'_>, board: BoardId) -> Element {
 
 /// What a board holds, in a small frame.
 pub(crate) fn thumbnail(view: &View<'_>, board: &Board, size: Size) -> Element {
-    /// Between the content and the frame, compared with a whole canvas.
-    const AIR: f32 = 0.75;
+    /// Between the content and the frame.
+    const AIR: f32 = 16.0;
     let viewport = board.content().map_or_else(Viewport::default, |content| {
-        // Seen from far enough for the margins of a canvas to become those of a picture.
-        let far = Size::new(size.width / AIR, size.height / AIR);
-        let near = Viewport::showing(content, far);
-        near.zoomed(Spot::new(far.width / 2.0, far.height / 2.0), AIR)
-            .panned(Spot::new(
-                (size.width - far.width) / 2.0,
-                (size.height - far.height) / 2.0,
-            ))
+        let across = (size.width - 2.0 * AIR) / content.width.max(1.0);
+        let down = (size.height - 2.0 * AIR) / content.height.max(1.0);
+        // Never larger than life: a lone word is not a headline.
+        let zoom = across.min(down).min(1.0);
+        let middle = content.center();
+        let origin = Spot::new(
+            middle.x - size.width / 2.0 / zoom,
+            middle.y - size.height / 2.0 / zoom,
+        );
+        Viewport { origin, zoom }
     });
     row()
         .size(size.width, size.height)

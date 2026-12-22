@@ -5,6 +5,8 @@
     reason = "a test that goes wrong should stop at once"
 )]
 
+mod shelf;
+
 use crate::library::{at_night, card, in_french};
 use crate::support::{Screen, screen};
 use solstice_application::features::notes::NoteCommand;

@@ -4,14 +4,13 @@ mod lettering;
 mod reading;
 
 use crate::Element;
-use crate::library::days::time_of_day;
+use crate::library::cards::edited;
 use crate::library::parts::focus_ring;
 use crate::view::View;
 use solstice_application::Command;
 use solstice_application::features::notes::NoteCommand;
 use solstice_domain::canvas::Note;
 use solstice_domain::ids::NoteId;
-use solstice_domain::library::{CivilDate, day_of};
 use solstice_ui::controls::{icon_button, segmented};
 use solstice_ui::prelude::*;
 
@@ -105,9 +104,7 @@ fn sheet(view: &View<'_>, note: &Note) -> Element {
         .font(28.0, 36.0)
         .weight(650)
         .color(tokens.colors.text);
-    let day = day_of(note.updated_at, view.now, view.utc_offset_minutes);
-    let this_year = CivilDate::at(view.now, view.utc_offset_minutes).year;
-    let edited = words.edited(day, this_year, &time_of_day(view, note.updated_at));
+    let edited = edited(view, note.updated_at);
     let details = format!("{edited} · {}", words.word_count(note.word_count()));
     column()
         .key(("note", id.0))

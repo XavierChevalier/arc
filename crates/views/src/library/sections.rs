@@ -10,9 +10,9 @@ use solstice_ui::controls::{Tone, badge};
 use solstice_ui::prelude::*;
 use std::borrow::Cow;
 
-const WIDE: f32 = 212.0;
+pub(super) const WIDE: f32 = 212.0;
 /// Only icons.
-const NARROW: f32 = 58.0;
+pub(super) const NARROW: f32 = 58.0;
 const PADDING: f32 = 12.0;
 const GAP: f32 = 2.0;
 

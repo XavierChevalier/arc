@@ -71,7 +71,7 @@ pub(super) fn list<T: 'static>(
 }
 
 /// "14:32", for a clock on the wall.
-pub(crate) fn time_of_day(view: &View<'_>, at: Timestamp) -> String {
+pub(super) fn time_of_day(view: &View<'_>, at: Timestamp) -> String {
     let local = at.plus(i64::from(view.utc_offset_minutes) * MINUTE).0;
     let minutes = local.rem_euclid(DAY) / MINUTE;
     format!("{}:{:02}", minutes / 60, minutes % 60)

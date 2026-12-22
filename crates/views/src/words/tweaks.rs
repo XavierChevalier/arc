@@ -52,7 +52,7 @@ words! {
     picking_done => "Done" | "Terminé";
     nothing_hidden => "Nothing is hidden" | "Rien n’est masqué";
     nothing_hidden_hint => "Banners, sidebars, comments: point at what you never want to see here again."
-        | "Bannières, colonnes, commentaires : désignez ce que vous ne voulez plus voir ici.";
+        | "Bannières, colonnes, commentaires\u{a0}: désignez ce que vous ne voulez plus voir ici.";
     show_again => "Show it again" | "Réafficher";
 
     style_sheet => "Style sheet" | "Feuille de style";
@@ -66,19 +66,36 @@ words! {
     reset_tweak => "Start over" | "Repartir de zéro";
     copy_tweak => "Copy to share" | "Copier pour partager";
     delete_tweak => "Delete" | "Supprimer";
-    delete_tweak_question => "Delete this tweak?" | "Supprimer cette retouche ?";
+    delete_tweak_question => "Delete this tweak?" | "Supprimer cette retouche\u{202f}?";
     delete_tweak_hint(host: &str) => "{host} goes back to its own look." | "{host} retrouvera son apparence d’origine.";
 
     /// Someone shared a tweak.
-    add_tweaks_title(count: usize) => "Add {count} tweaks?" | "Ajouter {count} retouches ?";
-    add_tweak_title => "Add this tweak?" | "Ajouter cette retouche ?";
+    add_tweaks_title(count: usize) => "Add {count} tweaks?" | "Ajouter {count} retouches\u{202f}?";
+    add_tweak_title => "Add this tweak?" | "Ajouter cette retouche\u{202f}?";
     tweak_has_script => "It comes with a script" | "Elle contient un script";
     tweak_script_warning(host: &str) => "A script can read and change everything you do on {host}. Only run it if you trust who wrote it."
         | "Un script peut lire et modifier tout ce que vous faites sur {host}. Ne l’exécutez que si vous faites confiance à son auteur.";
     tweak_remote_warning => "It loads files from the web, whose owner will know when you visit the site."
-        | "Elle charge des fichiers du Web : leur propriétaire saura quand vous visitez le site.";
+        | "Elle charge des fichiers du Web\u{a0}: leur propriétaire saura quand vous visitez le site.";
     dont_add => "Cancel" | "Annuler";
     add_tweaks => "Add" | "Ajouter";
     add_without_scripts => "Add without the script" | "Ajouter sans le script";
     add_with_scripts => "Add and run the script" | "Ajouter et exécuter le script";
+
+    no_tweaks => "No tweaks yet" | "Pas encore de retouche";
+    tweaks_explained =>
+        "Change the colours and the text of a site, or hide what bothers you. Start from the site itself, with “New tweak for this site”."
+        | "Changez les couleurs et le texte d’un site, ou masquez ce qui vous gêne. Commencez depuis le site, avec «\u{a0}Nouvelle retouche pour ce site\u{a0}».";
+    paste_tweak => "Paste a tweak" | "Coller une retouche";
+    paste_tweak_hint => "Adds the tweak you copied. You see what it does first."
+        | "Ajoute la retouche que vous avez copiée. Vous voyez d’abord ce qu’elle fait.";
+    edit_tweak(name: &str) => "Edit {name}" | "Modifier {name}";
+    tweak_applies(name: &str) => "Apply {name}" | "Appliquer {name}";
+    changes_colours => "colours" | "couleurs";
+    changes_letters => "text" | "texte";
+    hides_one => "1 hidden element" | "1 élément masqué";
+    hides_many(count: usize) => "{count} hidden elements" | "{count} éléments masqués";
+    has_styles => "style sheet" | "feuille de style";
+    has_script => "script" | "script";
+    changes_nothing => "nothing changed yet" | "rien de modifié pour l’instant";
 }
