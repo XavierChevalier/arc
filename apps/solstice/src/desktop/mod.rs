@@ -225,12 +225,7 @@ impl ApplicationHandler<Signal> for Application {
         self.tell_news(event_loop);
         if let Some(shell) = &mut self.shell {
             shell.turn(&mut self.desktop.on(event_loop));
-            if self.desktop.windows.is_empty()
-                && let Some(failure) = shell.failure()
-            {
-                self.failure = Some(failure.to_string());
-                self.desktop.has_quit = true;
-            }
+            self.failure = shell.failure().map(ToString::to_string);
         }
         if self.desktop.has_quit {
             event_loop.exit();

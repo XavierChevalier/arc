@@ -227,12 +227,13 @@ fn moving_the_window_leaves_no_button_held_behind() {
 }
 
 #[test]
-fn closing_the_last_window_ends_the_program() {
+fn closing_the_last_window_ends_the_program_except_on_macos() {
     let mut bench = Bench::new();
     let window = bench.window_id();
     let browser = &mut bench.browser;
     let closed = WindowInput::CloseRequested;
     browser.shell.input(&mut browser.host, window, closed);
-    assert!(bench.browser.host.has_quit);
+    let outlives_its_windows = cfg!(target_os = "macos");
+    assert_eq!(bench.browser.host.has_quit, !outlives_its_windows);
     assert!(bench.browser.host.windows.is_empty());
 }

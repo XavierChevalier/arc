@@ -191,6 +191,21 @@ impl Shell {
             self.tick(host);
         }
         self.settle(host);
+        self.stop_without_window(host);
+    }
+
+    /// An application outlives its windows on macOS, but not when it could not open one: nothing
+    /// would say why there is none.
+    fn stop_without_window(&mut self, host: &mut dyn Host) {
+        if self.failure.is_none() {
+            return;
+        }
+        if self.core.state().windows.is_empty() {
+            host.quit();
+        } else {
+            // The others go on, and their end will be the choice of the user.
+            self.failure = None;
+        }
     }
 
     /// When to call [`Self::turn`] if nothing happens before.

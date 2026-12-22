@@ -1,6 +1,7 @@
 //! Keys, shortcuts, and who has the keyboard.
 
 use crate::support::Bench;
+use solstice_application::Command;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::ports::engine::{
     EditCommand, EngineEvent, EngineRequest, PageInput, RequestId,
@@ -8,6 +9,7 @@ use solstice_application::ports::engine::{
 use solstice_application::ports::system::{ClipboardContent, SystemEvent};
 use solstice_domain::ids::TabId;
 use solstice_domain::permissions::PermissionKind;
+use solstice_domain::shortcuts::ids;
 use solstice_ui::input::{Input, Key, KeyInput, Modifiers, NativeKey};
 
 const PAGE: &str = "https://example.com/";
@@ -189,7 +191,10 @@ fn the_page_has_the_keyboard_back_once_its_tab_is_renamed() {
     let mut bench = Bench::new();
     let tab = bench.open(PAGE);
     bench.settle();
-    bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Function(2))));
+    let window = bench.window_id();
+    let browser = &mut bench.browser;
+    let rename = Command::Action(ids::RENAME_TAB);
+    browser.shell.command(&mut browser.host, window, rename);
     bench.settle();
     assert!(!has_keyboard(&bench, tab), "the name has it");
     type_text(&mut bench, "tea");

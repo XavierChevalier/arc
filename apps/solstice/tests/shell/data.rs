@@ -2,6 +2,7 @@
 
 use crate::support::{Bench, START};
 use solstice_app::headless::Errand;
+use solstice_application::Command;
 use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::EngineEvent;
@@ -209,6 +210,21 @@ fn a_browser_that_cannot_open_a_window_says_why_and_stops() {
     let bench = Bench::start(root, None, |host| host.is_full = true);
     assert!(bench.browser.host.has_quit);
     assert!(bench.browser.shell.failure().is_some());
+}
+
+#[test]
+fn a_window_that_cannot_open_beside_another_is_no_reason_to_stop() {
+    let mut bench = Bench::new();
+    let window = bench.window_id();
+    let browser = &mut bench.browser;
+    browser.host.is_full = true;
+    let more = Command::from(WindowCommand::New);
+    browser.shell.command(&mut browser.host, window, more);
+    bench.settle();
+    let browser = &bench.browser;
+    assert_eq!(browser.host.windows.len(), 1);
+    assert!(!browser.host.has_quit);
+    assert!(browser.shell.failure().is_none(), "it would stop later");
 }
 
 #[test]
