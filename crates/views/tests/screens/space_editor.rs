@@ -1,5 +1,7 @@
 //! The editor of spaces: name, icon, colours, light and profile, all seen at once in the window.
 
+#![allow(clippy::panic, reason = "a helper that fails fails its test")]
+
 mod colors;
 mod pictures;
 

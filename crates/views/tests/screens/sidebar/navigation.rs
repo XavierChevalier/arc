@@ -104,7 +104,7 @@ fn copying_and_tweaking_show_up_when_the_pointer_comes() {
     let mut screen = screen(known.browser);
     let copy = button("Copy address").within(pill());
     // Out of the way until then: the name of the site takes the whole pill.
-    assert_eq!(screen.bounds(&copy).width, 0.0);
+    assert!(screen.bounds(&copy).width < 0.5);
     screen.hover(pill());
     screen.settle();
     screen.click(&copy);

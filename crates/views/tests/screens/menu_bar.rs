@@ -1,5 +1,7 @@
 //! The menus at the top of the screen on macOS.
 
+#![allow(clippy::panic, reason = "a helper that fails fails its test")]
+
 use crate::sidebar::furnished::Home;
 use solstice_application::features::actions;
 use solstice_application::ports::system::{Menu, MenuEntry, MenuRole};

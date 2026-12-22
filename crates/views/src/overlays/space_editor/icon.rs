@@ -34,7 +34,7 @@ pub(super) fn view(editor: &Editor<'_>) -> Element {
                 .transition(motion::TOUCH)
                 .when_hovered(|s| s.fill(colors.hover))
                 .when_focus_visible(|s| s.border(2.0, colors.accent))
-                .on_click(changed(&draft, |draft| draft.icon = icon.to_owned()))
+                .on_click(changed(&draft, |draft| icon.clone_into(&mut draft.icon)))
                 .dismisses()
                 .child(glyph(icon, 18.0))
         };

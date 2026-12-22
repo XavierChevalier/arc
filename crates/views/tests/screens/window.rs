@@ -113,7 +113,11 @@ fn whatever_is_empty_moves_the_window() {
     let next_to_the_buttons = (sidebar.x + 130.0, sidebar.y + 14.0);
     for (x, y) in [margin, under_the_rows, next_to_the_buttons] {
         screen.click_at(x, y);
-        assert_eq!(screen.take_messages(), [start.clone()], "at {x}, {y}");
+        assert_eq!(
+            screen.take_messages(),
+            std::slice::from_ref(&start),
+            "at {x}, {y}"
+        );
         screen.advance(1000.0);
     }
 }

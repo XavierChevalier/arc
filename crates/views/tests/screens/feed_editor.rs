@@ -1,5 +1,11 @@
 //! The address of a live folder.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "a helper that fails fails its test"
+)]
+
 use crate::sidebar::furnished::{Home, known};
 use crate::sidebar::scenes::{in_french, lived_in};
 use crate::sidebar::studio::{around, assert_part};
@@ -41,7 +47,7 @@ fn address() -> Query {
 }
 
 fn several_feeds(editor: &mut FeedEditor) {
-    editor.url = JOURNAL.to_owned();
+    JOURNAL.clone_into(&mut editor.url);
     editor.found = vec![
         ("Articles".to_owned(), format!("{JOURNAL}/articles.atom")),
         (String::new(), format!("{JOURNAL}/rss")),
@@ -63,7 +69,7 @@ fn an_address_is_typed_then_followed_with_enter() {
 #[test]
 fn while_the_address_is_read_the_editor_says_so_and_waits() {
     let browser = at_work(Browser::new(), |editor| {
-        editor.url = JOURNAL.to_owned();
+        JOURNAL.clone_into(&mut editor.url);
         editor.checking = true;
     });
     let screen = screen(browser);

@@ -1,5 +1,7 @@
 //! What a press with the secondary button offers.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::furnished::{Home, known, row, wake, with_sidebar};
 use crate::support::{Screen, screen, screen_with};
 use solstice_application::features::folders::{FeedStatus, FolderCommand};

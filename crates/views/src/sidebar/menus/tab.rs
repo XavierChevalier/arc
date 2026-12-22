@@ -1,7 +1,7 @@
 //! Tabs, splits, and several rows at once.
 
 use super::{Item, Menu, grouped, to_another_space};
-use crate::sidebar::face::Face;
+use crate::sidebar::face::{Face, Sound};
 use crate::sidebar::kit::Kit;
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
@@ -118,7 +118,7 @@ fn page(kit: &Kit, face: &Face) -> Vec<Item> {
             kit.action(ids::RELOAD, Command::Page(tab, reload))
                 .icon("reload"),
         );
-        let (icon, label) = if face.muted {
+        let (icon, label) = if face.sound == Some(Sound::Muted) {
             ("volume", kit.words.sidebar_unmute_tab())
         } else {
             ("volume-off", kit.words.sidebar_mute_tab())

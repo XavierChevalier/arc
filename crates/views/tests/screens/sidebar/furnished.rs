@@ -1,5 +1,7 @@
 //! A browser somebody has been living in: spaces, favourites, folders, tabs.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use solstice_application::Documents;
 use solstice_application::features::sidebar::Sidebar;
 use solstice_application::features::tabs::TabCommand;

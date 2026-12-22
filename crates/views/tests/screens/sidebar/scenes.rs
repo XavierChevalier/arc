@@ -1,5 +1,7 @@
 //! Sidebars worth a picture.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::furnished::{Home, wake};
 use solstice_application::features::folders::FeedStatus;
 use solstice_application::features::tabs::TabCommand;
