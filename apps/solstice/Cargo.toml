@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+default-run = "solstice"
 
 [lints]
 workspace = true
@@ -16,6 +17,11 @@ name = "solstice_app"
 [[bin]]
 name = "solstice"
 path = "src/main.rs"
+
+# Packaged on macOS only.
+[[bin]]
+name = "solstice-helper"
+path = "src/helper.rs"
 
 [[test]]
 name = "end_to_end"
