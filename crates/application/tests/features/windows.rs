@@ -19,6 +19,7 @@ use solstice_domain::ids::{DownloadId, ProfileId, TabId, WindowId};
 use solstice_domain::library::{Download, DownloadStatus};
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
 use solstice_domain::shortcuts::Platform;
+use solstice_domain::time::DAY;
 use solstice_testkit::browser::{Browser, START, boot_with};
 
 const PAGE: &str = "https://example.com/";
@@ -306,4 +307,18 @@ fn a_page_closing_in_a_window_that_left_is_harmless() {
     browser.report(EngineEvent::Closed { tab: TabId(9_999) });
     assert_eq!(browser.state().prompts, []);
     assert_eq!(browser.engine().open_pages(), []);
+}
+
+#[test]
+fn the_pages_of_a_window_nobody_sees_rest_until_it_is_seen_again() {
+    let mut browser = Browser::new();
+    let tab = browser.open(PAGE);
+    let window = browser.window_id();
+    assert_eq!(browser.engine().visible_pages(), [tab]);
+    browser.handle(Event::Window(window, WindowEvent::Covered(true)));
+    assert_eq!(browser.engine().visible_pages(), []);
+    browser.advance(10 * DAY);
+    assert_eq!(browser.engine().open_pages(), [tab], "it is still in use");
+    browser.handle(Event::Window(window, WindowEvent::Covered(false)));
+    assert_eq!(browser.engine().visible_pages(), [tab]);
 }

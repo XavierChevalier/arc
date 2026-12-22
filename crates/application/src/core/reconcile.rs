@@ -163,6 +163,11 @@ impl Mirror {
             .values()
             .map(|window| (window.id, state.wants_dark_pages(window)))
             .collect();
+        let covered: BTreeSet<_> = state
+            .windows
+            .values()
+            .filter_map(|window| window.covered.then_some(window.id))
+            .collect();
         let usually_dark = state.scheme() == solstice_domain::theme::Scheme::Dark;
         let sites = kept_sites(state);
         for (tab, page) in &mut state.pages {
@@ -192,7 +197,8 @@ impl Mirror {
             }
             if let Some(placement) = placement.filter(|placement| is_real(placement)) {
                 page.shown_at = now;
-                wanted.visible = true;
+                // A page nobody sees need not paint itself, wherever it is.
+                wanted.visible = !covered.contains(&placement.window);
                 wanted.size = Size::new(placement.rect.width, placement.rect.height);
                 wanted.scale = placement.scale;
                 wanted.video_only = placement.video_only;

@@ -32,6 +32,8 @@ pub enum WindowEvent {
         scale: f32,
     },
     Focused(bool),
+    /// Nobody can see the window any more, or somebody can again.
+    Covered(bool),
     /// Rare: once the window rests, not at every pixel.
     Placed(WindowPlacement),
     /// The user closed the window with the controls of the system.

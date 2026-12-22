@@ -23,6 +23,7 @@ pub(crate) fn on_event(ctx: &mut Context<'_>, fact: WindowEvent) {
                 ctx.state.focus_order.insert(0, id);
             }
         }
+        WindowEvent::Covered(covered) => window.covered = covered,
         WindowEvent::Placed(placement) => placed(ctx, placement),
         WindowEvent::CloseRequested => lifecycle::close(ctx, id),
         WindowEvent::PageFocused(tab) => {
