@@ -370,3 +370,18 @@ fn the_shell_knows_whether_an_input_was_used() {
     assert!(!screen.input(Input::PointerPressed(PointerButton::Primary)));
     assert!(screen.exists(role(Role::Group)) && !screen.exists(label("Row")));
 }
+
+#[test]
+fn an_element_that_comes_under_a_still_pointer_is_not_pointed_at() {
+    let mut screen = Harness::new(false, |listed: &bool| {
+        let rows = ["A", "B"].map(|name| cell(name).on_point(Msg::Enter(name)));
+        column().when(*listed, |list| list.children(rows))
+    });
+    screen.move_pointer(5.0, 5.0);
+    screen.set(|listed| *listed = true);
+    assert_eq!(screen.messages(), []);
+    screen.move_pointer(6.0, 5.0);
+    assert_eq!(screen.take_messages(), [Msg::Enter("A")]);
+    screen.move_pointer(6.0, 45.0);
+    assert_eq!(screen.messages(), [Msg::Enter("B")]);
+}

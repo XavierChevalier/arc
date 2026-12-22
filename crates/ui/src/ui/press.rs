@@ -23,6 +23,7 @@ impl<M: Clone + 'static> Ui<M> {
         }
         self.continue_drag(position, out);
         self.update_hover(out);
+        self.tell_pointed(out);
         self.hover_items(out);
         self.to_surface(out, |position, interaction| SurfaceEvent::PointerMoved {
             position,

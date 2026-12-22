@@ -38,6 +38,7 @@ pub(crate) struct Handlers<M> {
     pub press_outside: Option<M>,
     pub enter: Option<M>,
     pub leave: Option<M>,
+    pub point: Option<M>,
     pub drag: Option<Reaction<M, Drag>>,
     pub wheel: Option<Reaction<M, Wheel>>,
     pub files: Option<Reaction<M, FileDrop>>,
@@ -62,6 +63,7 @@ impl<M> Default for Handlers<M> {
             press_outside: None,
             enter: None,
             leave: None,
+            point: None,
             drag: None,
             wheel: None,
             files: None,
@@ -98,6 +100,7 @@ impl<M> Handlers<M> {
             || self.secondary_click.is_some()
             || self.enter.is_some()
             || self.leave.is_some()
+            || self.point.is_some()
             || self.wheel.is_some()
             || self.expiry.is_some()
             || self.files.is_some()
