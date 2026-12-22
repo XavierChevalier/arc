@@ -30,6 +30,19 @@ pub(crate) fn a_page_gets_the_answer_typed_in_its_dialog(directory: &Path) {
     session.quit();
 }
 
+/// The library that lays texts out panics on such letters, and pages choose their words.
+pub(crate) fn strange_words_of_a_page_do_not_harm_the_browser(directory: &Path) {
+    let script = "<div class=all onclick=\"document.title = 'a\\u2029\\u05d0';
+        document.title = confirm('b\\u2029\\u05d0') ? 'Survived' : 'Refused'\">ask</div>";
+    let site = Site::new().page("/", paper("Dune", DUNE, script));
+    let mut session = launch(directory, site);
+    session.visit("/", "Dune");
+    session.click_page(200.0, 200.0);
+    session.push("OK");
+    session.wait_for_page("Survived");
+    session.quit();
+}
+
 pub(crate) fn a_page_knows_whether_the_user_agreed(directory: &Path) {
     let script = "<div class=all onclick=\"document.title = confirm('Really?') ? 'yes' : 'no'\">
         ask</div>";
