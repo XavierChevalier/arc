@@ -55,6 +55,8 @@ pub struct KeyInput {
     pub native_key: u32,
     /// Text produced by the key, if any.
     pub text: Option<String>,
+    /// What is written on the key, with Shift and AltGr. A shortcut and a release have it too.
+    pub written: Option<String>,
     pub modifiers: Modifiers,
 }
 

@@ -31,7 +31,7 @@ words! {
     settings_keys_tweaks => "Tweaks" | "Retouches";
     settings_keys_application => "Solstice" | "Solstice";
 
-    settings_search_keys => "Search a name or keys" | "Chercher un nom ou des touches";
+    settings_search_keys => "Search a name or keys" | "Rechercher un nom ou des touches";
     settings_reset_keys => "Reset all" | "Tout rétablir";
     settings_no_keys_found => "No shortcut found" | "Aucun raccourci trouvé";
     settings_no_keys_found_hint =>

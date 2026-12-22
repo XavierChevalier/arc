@@ -43,15 +43,19 @@ fn a_full_split_takes_no_more() {
 }
 
 #[test]
-fn the_focus_goes_round_the_panes() {
+fn the_keyboard_can_always_leave_a_page_for_another_part_of_the_window() {
     let mut browser = Browser::new();
-    let right = browser.open("https://right.example/");
-    let left = browser.open("https://left.example/");
-    assert_eq!(command(&browser, ids::FOCUS_NEXT_PANE), None);
-    split(&mut browser, left, right);
-    let expected = Some(SplitCommand::FocusPane(right).into());
-    assert_eq!(command(&browser, ids::FOCUS_NEXT_PANE), expected);
-    assert_eq!(command(&browser, ids::FOCUS_PREVIOUS_PANE), expected);
+    browser.open("https://one.example/");
+    for (action, way) in [
+        (ids::FOCUS_NEXT_PANE, KeyboardMove::Next),
+        (ids::FOCUS_PREVIOUS_PANE, KeyboardMove::Previous),
+    ] {
+        browser.take_effects();
+        browser.send(Command::Action(action));
+        let window = browser.window_id();
+        let expected = Effect::Window(window, WindowRequest::MoveKeyboard(way));
+        assert_eq!(browser.take_effects(), [expected]);
+    }
 }
 
 #[test]

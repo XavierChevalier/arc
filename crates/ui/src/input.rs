@@ -121,6 +121,8 @@ pub enum Key {
     PageUp,
     PageDown,
     Function(u8),
+    /// Opens the menu of what has the focus.
+    ContextMenu,
     /// A key the toolkit has no use for.
     Other,
 }
@@ -159,7 +161,8 @@ impl From<(Modifiers, Key)> for Chord {
     }
 }
 
-/// Codes the toolkit does not read: they travel untouched to page surfaces.
+/// Codes for page surfaces, where they travel untouched. The toolkit only reads them to know a key
+/// whose layout has no Latin letters.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct NativeKey {
     pub virtual_key: u16,
@@ -198,8 +201,31 @@ impl KeyInput {
         }
     }
 
+    /// The character of the key, for shortcuts such as Ctrl and C: the one it types or else, for a
+    /// letter of another alphabet, the Latin letter of the same key on other keyboards.
+    pub(crate) fn shortcut_character(&self) -> Option<char> {
+        let Key::Character(text) = &self.key else {
+            return None;
+        };
+        let typed = text.chars().next()?;
+        Some(self.latin_letter().unwrap_or(typed).to_ascii_lowercase())
+    }
+
+    fn latin_letter(&self) -> Option<char> {
+        let Key::Character(text) = &self.key else {
+            return None;
+        };
+        let is_foreign = |typed: char| typed.is_alphabetic() && !typed.is_ascii();
+        let position = u8::try_from(self.native.virtual_key).ok()?;
+        let letter = char::from(position);
+        let concerned = text.chars().next().is_some_and(is_foreign) && letter.is_ascii_uppercase();
+        concerned.then(|| letter.to_ascii_lowercase())
+    }
+
     pub(crate) fn matches(&self, chord: &Chord) -> bool {
-        self.key == chord.key && self.modifiers == chord.modifiers
+        let latin = || self.latin_letter().map(Key::from);
+        let is_key = self.key == chord.key || latin().is_some_and(|key| key == chord.key);
+        is_key && self.modifiers == chord.modifiers
     }
 }
 

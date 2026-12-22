@@ -91,8 +91,12 @@ impl Shell {
     }
 
     pub(super) fn hear_engine(&mut self, host: &mut dyn Host, event: EngineEvent) {
-        if let EngineEvent::Closed { tab } = event {
-            self.pages.closed(tab, host.pictures());
+        match event {
+            EngineEvent::Closed { tab } => self.pages.closed(tab, host.pictures()),
+            EngineEvent::KeyboardReleased { tab, backwards } => {
+                self.leave_page(host, tab, backwards);
+            }
+            _ => {}
         }
         self.dispatch(host, Event::Engine(event));
     }
@@ -108,6 +112,10 @@ impl Shell {
             }
             WindowRequest::StartMoving => {
                 self.grip(id);
+                return;
+            }
+            WindowRequest::MoveKeyboard(way) => {
+                self.move_keyboard(host, id, *way);
                 return;
             }
             WindowRequest::SetTitle(title) => {

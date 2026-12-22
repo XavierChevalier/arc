@@ -1,4 +1,4 @@
-//! The keys of a board. Nothing here has to be known: everything can be done with the pointer.
+//! The keys of a board. Everything can also be done with the pointer.
 
 use super::Canvas;
 use crate::Element;
@@ -52,6 +52,8 @@ pub(super) fn everywhere(page: Element, canvas: Canvas<'_>, platform: Platform) 
         (Key::Delete.into(), CanvasCommand::DeleteSelection),
         (Key::Backspace.into(), CanvasCommand::DeleteSelection),
         ('d'.into(), CanvasCommand::DuplicateSelection),
+        ('n'.into(), choose(false)),
+        ((Modifiers::SHIFT, 'N'.into()).into(), choose(true)),
         (Key::Home.into(), CanvasCommand::ShowAll),
         (Key::PageUp.into(), reorder(Order::Forward)),
         (Key::PageDown.into(), reorder(Order::Backward)),
@@ -81,6 +83,10 @@ pub(super) fn everywhere(page: Element, canvas: Canvas<'_>, platform: Platform) 
     })
 }
 
+const fn choose(backwards: bool) -> CanvasCommand {
+    CanvasCommand::SelectNext { backwards }
+}
+
 const fn reorder(to: Order) -> CanvasCommand {
     CanvasCommand::Reorder(to)
 }
@@ -105,17 +111,23 @@ pub(super) fn on_sheet(sheet: Element, canvas: Canvas<'_>) -> Element {
                 CanvasCommand::Pan(Spot::new(x * far, y * far))
             })
         };
+        let pull = |far: f32| canvas.send(CanvasCommand::Stretch(Spot::new(x * far, y * far)));
+        let far = Modifiers {
+            shift: true,
+            ..Modifiers::CONTROL
+        };
         sheet
             .on_key(key.clone(), go(1.0))
-            .on_key((Modifiers::SHIFT, key), go(FAR))
+            .on_key((Modifiers::SHIFT, key.clone()), go(FAR))
+            .on_key((Modifiers::CONTROL, key.clone()), pull(1.0))
+            .on_key((far, key), pull(FAR))
     });
-    match text_chosen(canvas) {
-        Some(edit) => sheet.on_key(Key::Enter, edit),
-        None => sheet,
-    }
+    // Enter goes into the text that is chosen, or uses the tool.
+    let enter = text_chosen(canvas).unwrap_or_else(|| canvas.send(CanvasCommand::Place));
+    sheet.on_key(Key::Enter, enter)
 }
 
-/// Enter goes into the text that is chosen.
+/// Goes into the only text that is chosen.
 fn text_chosen(canvas: Canvas<'_>) -> Option<solstice_application::Command> {
     let session = canvas.session;
     if matches!(session.writing, Some(Writing::Shape(_))) || session.selection.len() != 1 {

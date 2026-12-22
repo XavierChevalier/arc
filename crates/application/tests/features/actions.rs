@@ -8,7 +8,7 @@ mod splits;
 mod tabs;
 mod windows;
 
-use solstice_application::effect::SystemRequest;
+use solstice_application::effect::{KeyboardMove, SystemRequest, WindowRequest};
 use solstice_application::features::actions::{command_for, is_available};
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
@@ -226,6 +226,9 @@ fn an_empty_window_offers_nothing_about_tabs_or_pages() {
         ids::SHOW_ACTIONS,
         ids::TOGGLE_SIDEBAR,
         ids::TOGGLE_TOOLBAR,
+        // The keyboard goes round what is left: the sidebar, and the commands of the empty stage.
+        ids::FOCUS_NEXT_PANE,
+        ids::FOCUS_PREVIOUS_PANE,
         ids::FULL_SCREEN,
         ids::NEW_WINDOW,
         ids::NEW_PRIVATE_WINDOW,

@@ -18,6 +18,8 @@ pub(crate) struct Semantics {
     pub position: Option<(usize, usize)>,
     /// Changes are announced without moving the focus.
     pub live: bool,
+    /// The keys act on it while something else keeps the focus.
+    pub active: bool,
     /// Decoration: skipped along with its descendants.
     pub hidden: bool,
 }

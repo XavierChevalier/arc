@@ -6,7 +6,7 @@ use crate::look::opaque;
 use crate::view::View;
 use paint::Place;
 use solstice_application::features::boards::{
-    BoardPointer, CanvasCommand, Gesture, PointerPhase, Tool, Writing,
+    BoardPointer, BoardSession, CanvasCommand, Gesture, PointerPhase, Tool, Writing,
 };
 use solstice_domain::canvas::{Handle, Shape, Viewport};
 use solstice_domain::geometry::Point as Spot;
@@ -41,8 +41,30 @@ pub(super) fn view(view: &View<'_>, canvas: Canvas<'_>) -> Element {
         .children(invitation(view, canvas))
         .children(shapes)
         .children(draft(canvas))
-        .children(marks::view(view, canvas));
+        .children(marks::view(view, canvas))
+        .child(chosen(view, session));
     keys::on_sheet(listen(sheet, canvas), canvas)
+}
+
+/// Says what is chosen to those who do not see it.
+fn chosen(view: &View<'_>, session: &BoardSession) -> Element {
+    let shapes = &session.board().shapes;
+    let mut chosen = shapes.iter().zip(1..);
+    let mut chosen = chosen
+        .by_ref()
+        .filter(|(shape, _)| session.selection.contains(&shape.id));
+    let words = match (chosen.next(), chosen.count()) {
+        (None, _) => String::new(),
+        (Some((shape, rank)), 0) => view.words.shape_chosen(&shape.kind, rank, shapes.len()),
+        (Some(_), others) => view.words.shapes_chosen(others + 1).into(),
+    };
+    row()
+        .key("chosen")
+        .absolute()
+        .square(1.0)
+        .role(Role::Status)
+        .label(words)
+        .live()
 }
 
 /// Where to start, on a blank sheet.

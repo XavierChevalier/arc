@@ -2,6 +2,7 @@
 
 use super::{Words, words};
 use solstice_application::ports::vocabulary::Language;
+use solstice_domain::canvas::ShapeKind;
 use solstice_domain::library::DayLabel;
 
 impl Words {
@@ -22,6 +23,19 @@ impl Words {
             _ => self.many_words(count),
         }
         .into_owned()
+    }
+
+    /// "Rectangle, 2 of 5", or "Text: Tomatoes, 3 of 5".
+    pub fn shape_chosen(self, kind: &ShapeKind, rank: usize, count: usize) -> String {
+        let name = match kind {
+            ShapeKind::Pen { .. } => self.shape_stroke(),
+            ShapeKind::Rectangle { .. } => self.tool_rectangle(),
+            ShapeKind::Ellipse { .. } => self.tool_ellipse(),
+            ShapeKind::Arrow => self.tool_arrow(),
+            ShapeKind::Text { text, .. } => self.shape_text(text.trim()),
+            ShapeKind::Image { .. } => self.shape_picture(),
+        };
+        self.shape_of(&name, rank, count).into_owned()
     }
 
     pub fn shapes_on_board(self, count: usize) -> String {
@@ -81,6 +95,12 @@ words! {
     board_name => "Name of the board" | "Nom du tableau";
     no_shape => "Nothing on it yet" | "Rien dessus pour l’instant";
     one_shape => "1 shape" | "1 forme";
+    shape_stroke => "Stroke" | "Trait au stylo";
+    shape_picture => "Picture" | "Image";
+    shape_text(text: &str) => "Text: {text}" | "Texte\u{a0}: {text}";
+    /// What it is, and its place from the bottom to the top.
+    shape_of(name: &str, rank: usize, count: usize) => "{name}, {rank} of {count}" | "{name}, {rank} sur {count}";
+    shapes_chosen(count: usize) => "{count} shapes selected" | "{count} formes sélectionnées";
     many_shapes(count: usize) => "{count} shapes" | "{count} formes";
     blank_board => "A blank sheet" | "Une feuille blanche";
     blank_board_hint => "Pick a tool below, double-click to write, or drop pictures here."

@@ -1,7 +1,7 @@
 //! Everything can be done from the keyboard.
 
 use super::{CommandBarMode, Disposition, bar, highlighted, submit, typed};
-use crate::support::screen;
+use crate::support::{read_out, screen};
 use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_ui::prelude::{Key, Modifiers, Role};
 use solstice_ui::testing::role;
@@ -104,4 +104,18 @@ fn shift_and_delete_forget_a_page_of_the_history() {
     let mut screen = screen(browser);
     screen.press_key((Modifiers::SHIFT, Key::Delete));
     assert_eq!(screen.messages(), [CommandBarCommand::Forget(at).into()]);
+}
+
+#[test]
+fn a_screen_reader_says_the_suggestion_the_arrows_come_to() {
+    let mut screen = screen(typed(bar(CommandBarMode::NewTab), "sol"));
+    let field = read_out(&mut screen);
+    screen.press_key(Key::ArrowDown);
+    assert_eq!(Some(read_out(&mut screen)), highlighted(&screen));
+    screen.press_key(Key::ArrowUp);
+    assert_eq!(
+        read_out(&mut screen),
+        field,
+        "what is typed is the first choice"
+    );
 }

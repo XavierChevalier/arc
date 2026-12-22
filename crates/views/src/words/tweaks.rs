@@ -76,7 +76,7 @@ words! {
     tweak_script_warning(host: &str) => "A script can read and change everything you do on {host}. Only run it if you trust who wrote it."
         | "Un script peut lire et modifier tout ce que vous faites sur {host}. Ne l’exécutez que si vous faites confiance à son auteur.";
     tweak_remote_warning => "It loads files from the web, whose owner will know when you visit the site."
-        | "Elle charge des fichiers du Web\u{a0}: leur propriétaire saura quand vous visitez le site.";
+        | "Elle charge des fichiers du web\u{a0}: leur propriétaire saura quand vous visitez le site.";
     dont_add => "Cancel" | "Annuler";
     add_tweaks => "Add" | "Ajouter";
     add_without_scripts => "Add without the script" | "Ajouter sans le script";

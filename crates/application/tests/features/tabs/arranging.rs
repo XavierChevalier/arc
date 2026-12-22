@@ -1,9 +1,10 @@
 //! Moving, pinning, copying and sorting rows.
 
 use super::{PAGE, add_space, items, pinned, today};
+use solstice_application::features::folders::FolderCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::{Message, Offer, Problem, ToastCommand};
-use solstice_domain::ids::{ItemId, TabId};
+use solstice_domain::ids::{FolderId, ItemId, TabId};
 use solstice_domain::workspace::{Destination, MAX_FAVORITES};
 use solstice_testkit::browser::Browser;
 
@@ -222,4 +223,68 @@ fn sorting_what_is_sorted_says_nothing() {
     browser.send(TabCommand::SortBySite);
     assert_eq!(browser.window().toasts, []);
     assert_eq!(browser.take_effects(), []);
+}
+
+fn folder_of(browser: &Browser) -> FolderId {
+    let mut folders = pinned(browser).into_iter().filter_map(|row| match row {
+        ItemId::Folder(folder) => Some(folder),
+        _ => None,
+    });
+    folders.next().expect("a folder")
+}
+
+#[test]
+fn a_row_goes_through_an_open_folder_one_step_at_a_time() {
+    let mut browser = Browser::new();
+    let [inside, moving] = [PAGE, "https://moving.example/"].map(|url| browser.open(url));
+    browser.send(TabCommand::TogglePin(inside.into()));
+    browser.send(FolderCommand::Wrap(vec![inside.into()]));
+    browser.send(TabCommand::TogglePin(moving.into()));
+    let folder = folder_of(&browser);
+    let first = Destination::Pinned {
+        space: browser.window().space,
+        index: 0,
+    };
+    let items = vec![moving.into()];
+    browser.send(TabCommand::Move { items, to: first });
+    let rows = |browser: &Browser| {
+        let workspace = &browser.state().workspace;
+        let children = workspace.folder(folder).unwrap().children.clone();
+        (pinned(browser), children)
+    };
+    let [tab, other, folder_row] = [moving.into(), inside.into(), ItemId::from(folder)];
+    let places = [
+        (vec![tab, folder_row], vec![other]),
+        (vec![folder_row], vec![tab, other]),
+        (vec![folder_row], vec![other, tab]),
+        (vec![folder_row, tab], vec![other]),
+    ];
+    for expected in &places {
+        assert_eq!(&rows(&browser), expected);
+        let item = tab;
+        browser.send(TabCommand::Step { item, down: true });
+    }
+    // The last step went nowhere: a section ends there.
+    for expected in places.iter().rev() {
+        assert_eq!(&rows(&browser), expected);
+        let item = tab;
+        browser.send(TabCommand::Step { item, down: false });
+    }
+}
+
+#[test]
+fn a_row_goes_past_a_closed_folder() {
+    let mut browser = Browser::new();
+    let [inside, moving] = [PAGE, "https://moving.example/"].map(|url| browser.open(url));
+    browser.send(TabCommand::TogglePin(inside.into()));
+    browser.send(FolderCommand::Wrap(vec![inside.into()]));
+    browser.send(TabCommand::TogglePin(moving.into()));
+    let folder = folder_of(&browser);
+    browser.send(FolderCommand::Toggle(folder));
+    let before = pinned(&browser);
+    let down = before[0] == moving.into();
+    let item = moving.into();
+    browser.send(TabCommand::Step { item, down });
+    let after: Vec<_> = before.into_iter().rev().collect();
+    assert_eq!(pinned(&browser), after);
 }

@@ -94,16 +94,12 @@ fn a_row_moves_one_place_at_a_time_and_stops_at_the_ends() {
         let space = browser.state().workspace.space(space).unwrap();
         space.today.clone()
     };
-    // Applies the command as the tabs feature is expected to.
     let shift = |browser: &mut Browser, id: &str| match command(browser, id) {
-        Some(Command::Tab(TabCommand::Move { items, to })) => {
-            browser.arrange(|state| state.workspace.move_item(items[0], to).unwrap());
+        Some(step) => {
+            browser.send(step);
             true
         }
-        other => {
-            assert_eq!(other, None);
-            false
-        }
+        None => false,
     };
     assert!(shift(&mut browser, ids::MOVE_TAB_DOWN));
     let expected: [ItemId; 3] = [top.into(), bottom.into(), middle.into()];

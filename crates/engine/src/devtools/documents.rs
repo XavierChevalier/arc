@@ -3,6 +3,7 @@
 use super::media::Change;
 use super::protocol::evaluate;
 use super::scripts;
+use super::session::Slot;
 use super::signal::{self, Signal};
 use super::worlds::{Announcement, Document, Session};
 use crate::filter::hiding;
@@ -26,7 +27,19 @@ impl Page {
                 self.tell_site(&document);
             }
             self.hide_elements(&document);
+            self.follow_scrolls_of(&document);
         }
+    }
+
+    /// A page opened by another one may keep its globals when it leaves its first, empty document.
+    /// Chromium then does not run our scripts again. They notice, but only once the document is
+    /// complete, which would show.
+    pub(crate) fn move_scripts_in(self: &Arc<Self>) {
+        let documents: Vec<_> = lock(&self.tools.state).worlds.all().cloned().collect();
+        for document in documents {
+            self.run(&document, &scripts::ask("moveIn", &[]));
+        }
+        self.refresh_script(Slot::Tweaks);
     }
 
     pub(super) fn documents_gone(self: &Arc<Self>) {
@@ -72,6 +85,7 @@ impl Page {
             Signal::Departure { url } => self.departs(url),
             Signal::Names { classes, ids } => self.hide_named(&sender, &classes, &ids),
             Signal::Print {} => self.asks_for_paper(),
+            Signal::Scrolled { x, y } => self.scrolled(&sender, x, y),
             Signal::PrintFrame { html } => self.sends_leaflet(&sender.origin, html),
             // The rest concerns the page itself, never a frame of another site.
             _ if sender.session != Session::Page => {}
@@ -95,6 +109,18 @@ impl Page {
                 self.report(|tab| EngineEvent::ElementPicked { tab, selector });
             }
         }
+    }
+
+    /// Who answers for a frame, once its document is there.
+    pub(crate) fn session_of(&self, frame: &str) -> Option<Session> {
+        let state = lock(&self.tools.state);
+        let mut documents = state
+            .worlds
+            .all()
+            .filter(|document| document.frame == frame);
+        documents
+            .next_back()
+            .map(|document| document.session.clone())
     }
 
     /// The origin a login belongs to, as Chromium's browser process knows it. The one announced

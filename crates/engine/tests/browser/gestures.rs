@@ -91,6 +91,7 @@ impl Session {
                 virtual_key,
                 native_key: 0,
                 text: text.filter(|_| pressed).map(str::to_owned),
+                written: None,
                 modifiers,
             };
             self.input(tab, PageInput::Key(key));

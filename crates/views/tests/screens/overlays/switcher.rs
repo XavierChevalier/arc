@@ -2,7 +2,7 @@
 
 use super::{is_inside, pictures_of};
 use crate::stage::situations::{STORY, open};
-use crate::support::{Screen, screen};
+use crate::support::{Screen, read_out, screen};
 use solstice_application::Command;
 use solstice_application::features::switcher::SwitcherCommand;
 use solstice_domain::ids::TabId;
@@ -133,4 +133,13 @@ fn many_tabs_stay_in_the_window() {
     for card in screen.find_all(role(Role::ListBoxOption)) {
         assert!(is_inside(card.bounds, board), "{:?}", card.bounds);
     }
+}
+
+#[test]
+fn a_screen_reader_says_the_tab_the_keys_come_to() {
+    let (mut screen, _) = switching();
+    let [first, second, _] = TITLES;
+    assert_eq!(read_out(&mut screen), second);
+    screen.press_key(Key::ArrowRight);
+    assert_eq!(read_out(&mut screen), first);
 }

@@ -6,7 +6,7 @@ words! {
     // Toolbar.
     page_back => "Back" | "Page précédente";
     page_forward => "Forward" | "Page suivante";
-    page_reload => "Reload" | "Recharger";
+    page_reload => "Reload" | "Actualiser";
     page_stop_loading => "Stop loading" | "Arrêter le chargement";
     page_edit_address => "Edit address" | "Modifier l’adresse";
     page_no_address => "Search or enter an address" | "Rechercher ou saisir une adresse";
@@ -115,6 +115,6 @@ words! {
     page_menu_copy_address => "Copy address of page" | "Copier l’adresse de la page";
     page_menu_print => "Print" | "Imprimer";
     page_menu_pdf => "Save as PDF" | "Enregistrer en PDF";
-    page_menu_source => "View source" | "Voir le code source";
+    page_menu_source => "View source" | "Afficher le code source";
     page_menu_inspect => "Inspect" | "Inspecter";
 }

@@ -36,7 +36,7 @@ pub(super) fn view(view: &View<'_>) -> Element {
         .children(hint)
         .child(invitation(view).margin_top(18.0));
     let card = column()
-        .key("vacant")
+        .key(crate::VACANT_KEY)
         .centered()
         .padding(24.0)
         .radius(view.layout.card_radius)
@@ -79,7 +79,9 @@ fn invitation(view: &View<'_>) -> Element {
     let colors = tokens.colors;
     let shortcuts = view.state.keymap.shortcuts_of(ids::NEW_TAB);
     let platform = view.state.environment.platform;
-    let keys = shortcuts.first().map(|keys| keys.label(platform));
+    let keys = shortcuts
+        .first()
+        .map(|keys| view.words.keys(*keys, platform));
     row()
         .role(Role::Button)
         .label(view.words.page_no_address())

@@ -1,6 +1,6 @@
 //! Tabs changing place or name.
 
-use super::TabCommand;
+use super::{TabCommand, next_place};
 use crate::core::Context;
 use crate::features::toasts::{self, Message, Offer};
 use crate::state::{State, Window};
@@ -115,6 +115,12 @@ pub(super) fn move_all(ctx: &mut Context<'_>, items: &[ItemId], to: Destination)
         place = after
             .and_then(|location| location.container.at(location.index + 1))
             .unwrap_or(place);
+    }
+}
+
+pub(super) fn step(ctx: &mut Context<'_>, item: ItemId, down: bool) {
+    if let Some(to) = next_place(ctx.workspace(), item, down) {
+        move_all(ctx, &[item], to);
     }
 }
 

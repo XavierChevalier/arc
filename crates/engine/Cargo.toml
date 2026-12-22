@@ -10,6 +10,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+# Only its vocabulary: what a page says to assistive technologies.
+accesskit.workspace = true
 adblock.workspace = true
 base64.workspace = true
 cef.workspace = true
@@ -36,6 +38,8 @@ objc2 = "0.6"
 objc2-app-kit = "0.3"
 
 [dev-dependencies]
+# Reads what pages say, as assistive technologies do.
+accesskit_consumer = "0.39"
 proptest.workspace = true
 rustls.workspace = true
 tempfile.workspace = true

@@ -15,8 +15,8 @@ words! {
     bar_hint_engine(engine: &str) => "Search with {engine}" | "Rechercher avec {engine}";
 
     /// Next to the key that picks an engine, whose keyword was typed.
-    bar_offer_engine(engine: &str) => "search with {engine}" | "chercher avec {engine}";
-    bar_drop_engine(engine: &str) => "Stop searching with {engine}" | "Ne plus chercher avec {engine}";
+    bar_offer_engine(engine: &str) => "search with {engine}" | "rechercher avec {engine}";
+    bar_drop_engine(engine: &str) => "Stop searching with {engine}" | "Ne plus rechercher avec {engine}";
 
     bar_suggestions => "Suggestions" | "Suggestions";
     bar_no_action => "No action goes by that name" | "Aucune action ne porte ce nom";

@@ -1,5 +1,7 @@
 //! What the loop remembers about a window.
 
+use super::access::Audience;
+use super::areas::Area;
 use solstice_application::Command;
 use solstice_domain::ids::TabId;
 use solstice_ui::accesskit::TreeUpdate;
@@ -46,11 +48,14 @@ pub(super) struct WindowView {
     pub(super) subject: Option<TabId>,
     /// The page the keyboard was offered to, until something takes it.
     pub(super) offered: Option<TabId>,
+    /// A part of the window that takes the keyboard as soon as it is there.
+    pub(super) awaited: Option<Area>,
     /// What the core knows.
     pub(super) reported_focus: Option<TabId>,
     /// What the host knows.
     pub(super) shown_cursor: Cursor,
     pub(super) told_text_area: Option<TextInputArea>,
+    pub(super) audience: Audience,
 }
 
 impl std::fmt::Debug for WindowView {
@@ -85,13 +90,16 @@ impl WindowView {
             switching: None,
             subject: None,
             offered: None,
+            awaited: None,
             reported_focus: None,
             shown_cursor: Cursor::Default,
             told_text_area: None,
+            audience: Audience::default(),
         }
     }
 
-    /// The window for assistive technologies, which say its name when the user comes to it.
+    /// The interface for assistive technologies, which say the name of the window when the user
+    /// comes to it.
     pub(super) fn describe(&self) -> TreeUpdate {
         let mut description = self.ui.accessibility_tree();
         let root = description.tree.as_ref().map(|tree| tree.root);

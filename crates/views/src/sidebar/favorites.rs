@@ -4,7 +4,7 @@ use super::drag::{DraggedItems, aimed, in_hand};
 use super::face::{Face, Sound};
 use super::kit::Kit;
 use super::menus;
-use super::parts::rename_field;
+use super::parts::{rename_field, step};
 use crate::Element;
 use crate::view::View;
 use solstice_application::features::sidebar::Renaming;
@@ -155,6 +155,8 @@ fn pebble(kit: &Kit, face: &Face) -> Element {
         .on_click(TabCommand::Activate(item).into())
         .on_middle_click(TabCommand::Close(item).into())
         .on_key(Key::Delete, TabCommand::Close(item).into())
+        .on_key((Modifiers::ALT, Key::ArrowUp), step(item, false))
+        .on_key((Modifiers::ALT, Key::ArrowDown), step(item, true))
         .draggable(DraggedItems(vec![item]))
         .lift(in_hand(&kit.tokens))
         .context_menu(move || menu.open())

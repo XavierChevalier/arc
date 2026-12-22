@@ -14,6 +14,7 @@ pub(crate) use view::View;
 pub(crate) use visit::Visit;
 
 use self::threshold::Threshold;
+use crate::access::Access;
 use crate::devtools::{DevTools, FRONT_END_ORIGIN, Worlds};
 use crate::engine::drag::Drag;
 use crate::engine::leaflet::Leaflet;
@@ -71,6 +72,7 @@ pub(crate) struct Page {
     pub(crate) requests: Mutex<Attribution>,
     pub(crate) drag: Mutex<Option<Drag>>,
     pub(crate) tools: DevTools,
+    pub(crate) access: Mutex<Access>,
     pub(crate) debut: Mutex<Debut>,
     pub(crate) threshold: Threshold,
     pub(crate) paperwork: Mutex<Paperwork>,
@@ -108,6 +110,7 @@ impl Page {
                 Role::DevTools => Worlds::of_origin(FRONT_END_ORIGIN),
                 Role::Content | Role::Errand => Worlds::new(&shared.names.world),
             }),
+            access: Mutex::default(),
             debut: Mutex::default(),
             threshold: Threshold::default(),
             paperwork: Mutex::default(),

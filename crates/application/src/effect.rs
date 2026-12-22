@@ -170,6 +170,16 @@ pub enum WindowRequest {
     ToggleMaximized,
     SetFullscreen(bool),
     StartMoving,
+    /// Takes the keyboard to another part of the window: a pane, the toolbar or the sidebar. Who
+    /// has the keyboard is known outside of the core.
+    MoveKeyboard(KeyboardMove),
+}
+
+/// Parts of a window follow each other in a circle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyboardMove {
+    Next,
+    Previous,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

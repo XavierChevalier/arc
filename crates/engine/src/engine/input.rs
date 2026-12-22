@@ -174,6 +174,11 @@ impl Page {
         }
         let Some(host) = self.host() else { return };
         let stroke = stroke(key);
+        if let Some(foreign) = stroke.foreign
+            && self.strike(foreign)
+        {
+            return;
+        }
         for event in &stroke.events {
             host.send_key_event(Some(event));
         }

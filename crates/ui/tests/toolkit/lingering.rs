@@ -70,3 +70,20 @@ fn the_user_is_still_there_with_something_in_hand() {
     screen.move_pointer(400.0, 200.0);
     assert_eq!(screen.take_messages(), [Msg::Go]);
 }
+
+#[test]
+fn the_user_is_there_as_long_as_the_keyboard_is() {
+    let view = |_: &()| {
+        let outside = row().key("outside").size(50.0, 30.0).on_click(Msg::Chosen);
+        row().child(view(&())).child(outside)
+    };
+    let mut screen = Harness::new((), view).size(600.0, 400.0);
+    screen.press_key(Key::Tab);
+    assert_eq!(screen.take_messages(), [Msg::Come]);
+    screen.move_pointer(300.0, 200.0);
+    screen.move_pointer(500.0, 300.0);
+    assert_eq!(screen.take_messages(), [], "the keyboard is still inside");
+    screen.press_key(Key::Tab);
+    assert!(screen.is_focused(key("outside")));
+    assert_eq!(screen.take_messages(), [Msg::Go]);
+}

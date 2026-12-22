@@ -1,3 +1,4 @@
+mod access;
 mod appearance;
 mod downloads;
 mod dragging;
@@ -38,6 +39,7 @@ pub(crate) fn all() -> Vec<Check> {
         input::checks(),
         dragging::checks(),
         painting::checks(),
+        access::checks(),
         appearance::checks(),
         questions::checks(),
         files::checks(),

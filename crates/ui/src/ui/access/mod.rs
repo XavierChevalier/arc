@@ -16,6 +16,7 @@ impl<M: Clone + 'static> Ui<M> {
     pub fn accessibility_tree(&self) -> TreeUpdate {
         let mut nodes = Vec::new();
         let mut pending = vec![0];
+        let mut active = None;
         if self.tree.nodes.is_empty() {
             // Asked before the first view: a tree without its root would be refused.
             nodes.push((node_id(ElementId::ROOT), self.describe_window()));
@@ -25,18 +26,41 @@ impl<M: Clone + 'static> Ui<M> {
             let children = exposed_children(&self.tree, index);
             let mut node = self.describe(index);
             node.set_children(self.ids(&children));
+            let semantics = self.tree.nodes[index].semantics.as_ref();
             let id = self.tree.nodes[index].id;
+            if semantics.is_some_and(|semantics| semantics.active) {
+                active = Some(node_id(id));
+            }
             nodes.extend(self.describe_field(id, &mut node));
             nodes.push((node_id(id), node));
             pending.extend(children);
         }
-        let focus = self.focused_id().filter(|id| self.is_exposed(*id));
+        let focus = self.focus_node();
+        if let Some(active) = active
+            && let Some((_, focused)) = nodes.iter_mut().find(|(id, _)| *id == focus)
+            && chooses(focused.role())
+        {
+            focused.set_active_descendant(active);
+        }
         TreeUpdate {
             nodes,
             tree: Some(TreeInfo::new(node_id(ElementId::ROOT))),
             tree_id: TreeId::ROOT,
-            focus: node_id(focus.unwrap_or(ElementId::ROOT)),
+            focus,
         }
+    }
+
+    /// The node that has the keyboard: the window when nothing in it has.
+    pub fn focus_node(&self) -> NodeId {
+        let focus = self.focused_id().filter(|id| self.is_exposed(*id));
+        node_id(focus.unwrap_or(ElementId::ROOT))
+    }
+
+    /// The node that stands for a page, for the shell to put its content there.
+    pub fn surface_node(&self, surface: u64) -> Option<NodeId> {
+        let mut nodes = self.tree.nodes.iter();
+        let node = nodes.find(|node| matches!(node.content, Content::Surface(id) if id == surface));
+        node.map(|node| node_id(node.id))
     }
 
     fn ids(&self, children: &[Index]) -> Vec<NodeId> {
@@ -78,6 +102,14 @@ impl<M: Clone + 'static> Ui<M> {
         }
         access
     }
+}
+
+/// Whether the keys go through choices without the focus.
+const fn chooses(role: Role) -> bool {
+    matches!(
+        role,
+        Role::TextInput | Role::SearchInput | Role::UrlInput | Role::ComboBox | Role::ListBox
+    )
 }
 
 fn node_id(id: ElementId) -> NodeId {

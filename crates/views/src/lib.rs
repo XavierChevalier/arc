@@ -28,7 +28,7 @@ pub use images::{ImageKey, Images, NoImages, Picture};
 pub use look::Look;
 pub use menu_bar::menu_bar;
 pub use sidebar::DraggedItems;
-pub use view::{SURFACE_KEY, View};
+pub use view::{PANE_KEY, ROWS_KEY, SIDEBAR_KEY, SURFACE_KEY, TOOLBAR_KEY, VACANT_KEY, View};
 pub use words::{Catalogue, Words};
 
 /// What the views produce.

@@ -155,7 +155,7 @@ words! {
     problem_not_a_tweak => "What you copied is not a tweak." | "Ce que vous avez copié n’est pas une retouche.";
     problem_image_unreadable => "This picture cannot be read. Try a PNG or a JPEG." | "Cette image est illisible. Essayez un PNG ou un JPEG.";
     problem_capture_failed => "The capture did not work. Try again once the page is loaded." | "La capture a échoué. Réessayez une fois la page chargée.";
-    problem_nothing_to_capture => "Only web pages can be captured. This one belongs to the browser." | "Seules les pages Web peuvent être capturées. Celle-ci fait partie du navigateur.";
+    problem_nothing_to_capture => "Only web pages can be captured. This one belongs to the browser." | "Seules les pages web peuvent être capturées. Celle-ci fait partie du navigateur.";
     problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
     problem_vault_locked => "Your passwords are locked. Unlock them, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez-les, puis réessayez.";
     problem_no_keychain => "The keyring of your system does not answer. Unlock it, then try again." | "Le trousseau de votre système ne répond pas. Déverrouillez-le, puis réessayez.";

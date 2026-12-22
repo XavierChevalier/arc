@@ -84,7 +84,7 @@ words! {
     row_remove => "Remove from the sidebar" | "Retirer de la barre latérale";
     row_split_side_by_side => "Side by side" | "Côte à côte";
     row_split_stacked => "One above the other" | "L’un au-dessus de l’autre";
-    row_take_out => "Take out" | "Sortir du groupe";
+    row_take_out => "Take out of the split" | "Sortir de la vue partagée";
     row_selected(count: usize) => "{count} selected" | "{count} sélectionnés";
     row_close_selected => "Close them" | "Les fermer";
     row_clear_selection => "Clear the selection" | "Annuler la sélection";

@@ -79,6 +79,13 @@ impl<M> Element<M> {
         self
     }
 
+    /// The choice the keys act on while a field, or the list itself, keeps the focus. Assistive
+    /// technologies read it as if it had the focus.
+    pub fn active(mut self, active: bool) -> Self {
+        self.semantics().active = active;
+        self
+    }
+
     /// Hides decoration from assistive technologies.
     pub fn decorative(mut self) -> Self {
         self.semantics().hidden = true;

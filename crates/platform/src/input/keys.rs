@@ -66,6 +66,7 @@ fn named_key(name: NamedKey) -> Key {
         NamedKey::End => Key::End,
         NamedKey::PageUp => Key::PageUp,
         NamedKey::PageDown => Key::PageDown,
+        NamedKey::ContextMenu => Key::ContextMenu,
         other => function_key(other).map_or(Key::Other, Key::Function),
     }
 }
@@ -126,7 +127,7 @@ fn shortcut_key(key: &Key) -> Option<shortcuts::Key> {
         Key::PageUp => shortcuts::Key::PageUp,
         Key::PageDown => shortcuts::Key::PageDown,
         Key::Function(number) => shortcuts::Key::Function(*number),
-        Key::Insert | Key::Other => return None,
+        Key::Insert | Key::ContextMenu | Key::Other => return None,
     })
 }
 
@@ -141,6 +142,10 @@ pub fn page_key(input: &KeyInput, pressed: bool) -> engine::KeyInput {
         text: match input.key {
             Key::Enter => Some("\r".into()),
             _ => input.text.clone(),
+        },
+        written: match &input.key {
+            Key::Character(written) => Some(written.clone()),
+            _ => None,
         },
         modifiers: page_modifiers(input.modifiers),
     }
@@ -212,6 +217,14 @@ mod tests {
     fn a_modifier_alone_is_not_a_shortcut() {
         let press = pressed(Key::Other, KeyCode::ControlLeft, Modifiers::CONTROL);
         assert_eq!(shortcut_press(&press), None);
+    }
+
+    #[test]
+    fn a_page_hears_what_is_written_on_the_key_even_in_a_shortcut() {
+        let press = pressed(Key::from('é'), KeyCode::Digit2, Modifiers::CONTROL);
+        for is_pressed in [true, false] {
+            assert_eq!(page_key(&press, is_pressed).written.as_deref(), Some("é"));
+        }
     }
 
     #[test]

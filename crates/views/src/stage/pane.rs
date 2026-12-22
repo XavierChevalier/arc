@@ -20,7 +20,7 @@ pub(super) fn view(view: &View<'_>, pane: &Pane, tab: TabId) -> Element {
     let focused = view.state.active_tab(view.window) == Some(tab);
     let find = view.window.preview.is_none() && focused;
     let element = sheet(view, tab, pane.rect.width, find)
-        .key(("pane", tab.0))
+        .key((crate::PANE_KEY, tab.0))
         .glide(motion::SIDEBAR)
         .when(!covers, |pane| pane.shadow(shadow(view)))
         .when_some(split, |pane, split| {

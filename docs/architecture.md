@@ -63,7 +63,14 @@ A window held by an empty area follows the pointer only once it has moved a litt
 the pointer from then on, and would keep the second press of a double click.
 
 Each window describes itself to assistive technologies through AccessKit, only while one listens.
-They may ask before the first frame. The content of pages is not described yet.
+They may ask before the first frame. Chromium then describes the content of pages too:
+`engine::access` puts the documents of a page together, frames included, and tells what changed;
+the shell hangs each page under the element that shows it. What is asked of a node of a page goes
+back through the developer tools. The consumers of AccessKit stop the program when a node is missing
+or has two parents, whatever Chromium said: property tests feed them.
+
+F6 takes the keyboard from one part of a window to the next (`shell::areas`), and the Tab key goes
+out of a page at its ends.
 
 The program ends when the core says so, or when the system asks (`SIGTERM`, the end of the session):
 documents are flushed, threads finish their jobs, and Chromium closes its pages.

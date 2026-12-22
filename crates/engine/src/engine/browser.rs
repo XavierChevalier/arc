@@ -1,5 +1,6 @@
 //! Creating and presenting Chromium's browsers, always off screen.
 
+use crate::access::Access;
 use crate::handlers::PageClient;
 use crate::locks::lock;
 use crate::page::{Life, Page, Role};
@@ -90,6 +91,24 @@ impl Page {
         }
         host.was_hidden(crate::strings::int(!view.visible));
         host.set_focus(crate::strings::int(view.focused));
+        if self.shared.are_described() {
+            self.describe(true);
+        }
+    }
+
+    /// Has the page say to assistive technologies what it shows, or stop.
+    pub(crate) fn describe(&self, described: bool) {
+        let state = if described {
+            State::ENABLED
+        } else {
+            State::DISABLED
+        };
+        if let Some(host) = self.host().filter(|_| self.role != Role::Errand) {
+            host.set_accessibility_state(state);
+        }
+        if !described {
+            *lock(&self.access) = Access::default();
+        }
     }
 
     /// The document of another site lives in another process, which does not know that the page

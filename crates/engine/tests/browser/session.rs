@@ -312,5 +312,6 @@ impl Session {
         }
         self.events.clear();
         self.pictures.0.clear();
+        self.engine.describe_pages(false);
     }
 }

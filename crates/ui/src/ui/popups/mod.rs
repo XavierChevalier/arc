@@ -252,7 +252,8 @@ impl<M: Clone + 'static> Ui<M> {
     pub(super) fn popup_key(&mut self, input: &KeyInput, out: &mut Outcome<M>) -> bool {
         let focused = self.focused_id();
         let plain = input.modifiers == Modifiers::NONE;
-        if input.key == Key::Function(10) && input.modifiers == Modifiers::SHIFT {
+        let by_function = input.key == Key::Function(10) && input.modifiers == Modifiers::SHIFT;
+        if by_function || (input.key == Key::ContextMenu && plain) {
             return focused.is_some_and(|id| self.open_context_menu(id, out));
         }
         if !plain {

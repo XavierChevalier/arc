@@ -1,4 +1,5 @@
 use solstice_application::ports::vocabulary::{Language, Text, Vocabulary};
+use solstice_domain::shortcuts::{Platform, Shortcut};
 
 /// Short words that read well in assertions. Actions are named by their key.
 #[derive(Clone, Copy, Debug, Default)]
@@ -22,5 +23,9 @@ impl Vocabulary for TestWords {
             (Language::English, Text::NewFolder) => "New folder".into(),
             (Language::English, _) => format!("{text:?}"),
         }
+    }
+
+    fn keys(&self, _language: Language, shortcut: Shortcut, platform: Platform) -> String {
+        shortcut.label(platform)
     }
 }

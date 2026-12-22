@@ -10,7 +10,7 @@ use solstice_domain::ids::{TabId, WindowId};
 use solstice_platform::page_cursor;
 use solstice_ui::TextInputArea;
 use solstice_ui::scene::Rect;
-use solstice_views::SURFACE_KEY;
+use solstice_views::{SIDEBAR_KEY, SURFACE_KEY};
 
 impl Shell {
     /// After a frame: gives the keyboard to the page when nothing of the interface has it, and
@@ -51,6 +51,7 @@ impl Shell {
         self.release_switcher_if_closed();
         self.show_menus(host);
         self.show_cursors(host);
+        self.publish(host);
         self.request_frames(host);
     }
 
@@ -126,7 +127,10 @@ impl Shell {
             return;
         }
         let pointer = view.pointer.map(|point| Point::new(point.x, point.y));
-        if let Some(shown) = wanted_peek(self.core.state(), id, pointer) {
+        // The keyboard is still in there.
+        let is_used = view.ui.holds_focus(SIDEBAR_KEY);
+        let wanted = wanted_peek(self.core.state(), id, pointer);
+        if let Some(shown) = wanted.filter(|shown| *shown || !is_used) {
             let command = solstice_application::features::sidebar::SidebarCommand::Peek(shown);
             self.dispatch(host, Event::Command(id, command.into()));
         }

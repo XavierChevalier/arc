@@ -109,7 +109,7 @@ words! {
         "Solstice keeps there the key that encrypts your passwords. You can do without it, and protect them with a passphrase of your own."
         | "Solstice y garde la clé qui chiffre vos mots de passe. Vous pouvez vous en passer, et les protéger avec une phrase secrète à vous.";
     vault_no_keychain_full =>
-        "Your passwords are still here, but the key that opens them is in there. Unlock the keyring, then try again."
+        "Your passwords are still here, but the key that opens them is in the keyring. Unlock it, then try again."
         | "Vos mots de passe sont toujours là, mais la clé qui les ouvre s’y trouve. Déverrouillez le trousseau, puis réessayez.";
     vault_try_again => "Try again" | "Réessayer";
     vault_key_lost => "The key to your passwords is gone" | "La clé de vos mots de passe a disparu";

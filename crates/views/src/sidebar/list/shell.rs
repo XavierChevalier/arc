@@ -5,7 +5,7 @@ use crate::Element;
 use crate::sidebar::drag::{DraggedItems, in_hand};
 use crate::sidebar::kit::Kit;
 use crate::sidebar::menus::Menu;
-use crate::sidebar::parts::{raised, rename_field};
+use crate::sidebar::parts::{raised, rename_field, step};
 use solstice_application::Command;
 use solstice_application::features::sidebar::{Renaming, SidebarCommand};
 use solstice_application::features::tabs::TabCommand;
@@ -71,6 +71,8 @@ pub(super) fn surface(kit: &Kit, line: &Line, item: ItemId, menu: Menu) -> Eleme
                 SidebarCommand::StartRenaming(Renaming::Item(item)).into(),
             )
             .on_key(Key::Delete, TabCommand::Close(item).into())
+            .on_key((Modifiers::ALT, Key::ArrowUp), step(item, false))
+            .on_key((Modifiers::ALT, Key::ArrowDown), step(item, true))
     })
 }
 

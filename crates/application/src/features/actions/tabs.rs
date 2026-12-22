@@ -7,13 +7,13 @@ use crate::features::preview::PreviewCommand;
 use crate::features::settings::SettingsCommand;
 use crate::features::sidebar::{Renaming, SidebarCommand};
 use crate::features::switcher::{self, SwitcherCommand};
-use crate::features::tabs::TabCommand;
+use crate::features::tabs::{self, TabCommand};
 use crate::features::windows::WindowCommand;
 use solstice_domain::ids::ItemId;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::settings::Settings;
 use solstice_domain::shortcuts::ids;
-use solstice_domain::workspace::{ArchiveReason, Container, Destination};
+use solstice_domain::workspace::ArchiveReason;
 
 pub(super) fn command(here: &Situation<'_>, id: &str) -> Option<Command> {
     on_address(here, id).or_else(|| match id {
@@ -62,35 +62,15 @@ fn on_row(here: &Situation<'_>, id: &str) -> Option<Command> {
             let is_away = here.state.address(tab) != Some(home);
             return is_away.then(|| TabCommand::ReturnHome(tab).into());
         }
-        ids::MOVE_TAB_UP => shift(here, row, -1)?,
-        ids::MOVE_TAB_DOWN => shift(here, row, 1)?,
+        ids::MOVE_TAB_UP => moved(here, row, false)?,
+        ids::MOVE_TAB_DOWN => moved(here, row, true)?,
         _ => return None,
     })
 }
 
-/// Moves a row by one place among its neighbours.
-fn shift(here: &Situation<'_>, row: ItemId, by: isize) -> Option<Command> {
-    let location = here.workspace.locate(row)?;
-    let place = location.index.checked_add_signed(by)?;
-    if place >= length(here, location.container)? {
-        return None;
-    }
-    // Destinations are counted before the row leaves its place.
-    let index = if by > 0 { place + 1 } else { place };
-    let to: Destination = location.container.at(index)?;
-    let items = vec![row];
-    Some(TabCommand::Move { items, to }.into())
-}
-
-fn length(here: &Situation<'_>, container: Container) -> Option<usize> {
-    let workspace = here.workspace;
-    Some(match container {
-        Container::Favorites(profile) => workspace.profile(profile)?.favorites.len(),
-        Container::Pinned(space) => workspace.space(space)?.pinned.len(),
-        Container::Today(space) => workspace.space(space)?.today.len(),
-        Container::Folder(folder) => workspace.folder(folder)?.children.len(),
-        Container::Split(_) => return None,
-    })
+fn moved(here: &Situation<'_>, item: ItemId, down: bool) -> Option<Command> {
+    tabs::next_place(here.workspace, item, down)?;
+    Some(TabCommand::Step { item, down }.into())
 }
 
 /// About the other rows, even when nothing is on screen.

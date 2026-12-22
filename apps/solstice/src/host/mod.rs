@@ -10,12 +10,12 @@ use solstice_application::ports::system::{
     Clipboard, Desktop, Fetcher, FileDialogs, MenuBar, Notifier, SystemEvent, WindowPlacement,
 };
 use solstice_domain::geometry::Size;
-use solstice_domain::ids::WindowId;
+use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::time::Timestamp;
-use solstice_engine::{CefEngine, RequestFilter};
+use solstice_engine::{CefEngine, PageDescription, RequestFilter, Telling};
 use solstice_platform::AccessibilityRequest;
 use solstice_render::Pictures;
-use solstice_ui::accesskit::TreeUpdate;
+use solstice_ui::accesskit::{ActionRequest, NodeId, TreeUpdate};
 use solstice_ui::input::{Cursor, Input};
 use solstice_ui::scene::Scene;
 use solstice_ui::{Fonts, TextInputArea, Time};
@@ -122,10 +122,45 @@ pub trait Printer {
 pub trait Engine: WebEngine {
     /// Judges the requests of every page from now on.
     fn set_filter(&mut self, filter: Arc<dyn RequestFilter>);
+
+    /// Whether pages say what they show to assistive technologies. Only while someone listens: it
+    /// slows them down.
+    fn describe_pages(&mut self, wanted: bool);
+
+    /// Whether [`Self::page_description`] has something to say.
+    fn has_news(&self, tab: TabId) -> bool;
+
+    /// The content of a page, or what changed in it since the last time.
+    fn page_description(&mut self, tab: TabId, telling: Telling) -> Option<PageDescription>;
+
+    fn is_in_page(&self, tab: TabId, node: NodeId) -> bool;
+
+    /// Does to a node of a page what an assistive technology asks.
+    fn act_on_page(&mut self, tab: TabId, request: &ActionRequest);
 }
 
 impl Engine for CefEngine {
     fn set_filter(&mut self, filter: Arc<dyn RequestFilter>) {
         self.set_request_filter(Some(filter));
+    }
+
+    fn describe_pages(&mut self, wanted: bool) {
+        Self::describe_pages(self, wanted);
+    }
+
+    fn has_news(&self, tab: TabId) -> bool {
+        Self::has_news(self, tab)
+    }
+
+    fn page_description(&mut self, tab: TabId, telling: Telling) -> Option<PageDescription> {
+        Self::page_description(self, tab, telling)
+    }
+
+    fn is_in_page(&self, tab: TabId, node: NodeId) -> bool {
+        Self::is_in_page(self, tab, node)
+    }
+
+    fn act_on_page(&mut self, tab: TabId, request: &ActionRequest) {
+        Self::act_on_page(self, tab, request);
     }
 }

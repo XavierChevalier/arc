@@ -1,14 +1,16 @@
+use super::access::Narrator;
 use crate::engine::drag::Drag;
 use crate::engine::sink::deliver;
 use crate::locks::lock;
 use crate::page::Page;
 use crate::strings::int;
 use cef::{
-    Browser, DragData, DragOperationsMask, FocusHandler, FocusSource, ImplDragData,
-    ImplFocusHandler, ImplRenderHandler, PaintElementType, Range, Rect, RenderHandler, ScreenInfo,
-    WrapFocusHandler, WrapRenderHandler, rc::Rc, wrap_focus_handler, wrap_render_handler,
+    AccessibilityHandler, Browser, DragData, DragOperationsMask, FocusHandler, FocusSource,
+    ImplDragData, ImplFocusHandler, ImplRenderHandler, PaintElementType, Range, Rect,
+    RenderHandler, ScreenInfo, WrapFocusHandler, WrapRenderHandler, rc::Rc, wrap_focus_handler,
+    wrap_render_handler,
 };
-use solstice_application::ports::engine::{FrameLayer, PageFrame};
+use solstice_application::ports::engine::{EngineEvent, FrameLayer, PageFrame};
 use solstice_domain::geometry as logical;
 use std::os::raw::c_int;
 use std::sync::Arc;
@@ -56,6 +58,10 @@ wrap_render_handler! {
             info.rect = view.area();
             info.available_rect = view.area();
             1
+        }
+
+        fn accessibility_handler(&self) -> Option<AccessibilityHandler> {
+            Some(Narrator::new(self.page.clone()))
         }
 
         fn on_popup_show(&self, _browser: Option<&mut Browser>, show: c_int) {
@@ -149,6 +155,11 @@ wrap_focus_handler! {
         /// Returning 1 refuses the focus: a page that loads in the background must not take it.
         fn on_set_focus(&self, _browser: Option<&mut Browser>, _source: FocusSource) -> c_int {
             int(!lock(&self.page.view).focused)
+        }
+
+        fn on_take_focus(&self, _browser: Option<&mut Browser>, next: c_int) {
+            let backwards = next == 0;
+            self.page.report(move |tab| EngineEvent::KeyboardReleased { tab, backwards });
         }
     }
 }

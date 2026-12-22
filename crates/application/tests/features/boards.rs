@@ -8,6 +8,7 @@
 
 mod commands;
 mod drawing;
+mod keyboard;
 mod pictures;
 mod selecting;
 mod shelf;

@@ -45,6 +45,11 @@ pub(crate) enum Signal {
     PrintFrame {
         html: String,
     },
+    /// Something went that far, in pixels of the screen.
+    Scrolled {
+        x: i32,
+        y: i32,
+    },
     /// Classes and identifiers seen in the document, for generic cosmetic filters.
     Names {
         classes: Vec<String>,
@@ -88,6 +93,7 @@ pub(crate) fn read(payload: &str) -> Option<Signal> {
     match signal {
         Signal::LoginForm {} => Some(Signal::LoginForm {}),
         Signal::Print {} => Some(Signal::Print {}),
+        Signal::Scrolled { x, y } => Some(Signal::Scrolled { x, y }),
         // Judged like any address a page asks for.
         Signal::Departure { url } => Some(Signal::Departure { url }),
         // Only ever shown to Chromium, in a page that cannot run anything.

@@ -199,6 +199,8 @@ impl Host for Stage<'_> {
                 window.set_fullscreen(fullscreen.then_some(Fullscreen::Borderless(None)));
             }
             WindowRequest::StartMoving => window.start_moving(),
+            // The loop does it by itself.
+            WindowRequest::MoveKeyboard(_) => {}
         }
         Ok(())
     }

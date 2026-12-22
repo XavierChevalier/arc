@@ -3,6 +3,8 @@
 use crate::Element;
 use solstice_application::Command;
 use solstice_application::features::sidebar::SidebarCommand;
+use solstice_application::features::tabs::TabCommand;
+use solstice_domain::ids::ItemId;
 use solstice_ui::controls::Tokens;
 use solstice_ui::prelude::*;
 use std::borrow::Cow;
@@ -93,4 +95,9 @@ pub(super) fn rename_field(
         .fill(colors.surface)
         .border(1.5, colors.accent)
         .color(colors.text)
+}
+
+/// What carrying a row to the next place would do.
+pub(super) fn step(item: ItemId, down: bool) -> Command {
+    TabCommand::Step { item, down }.into()
 }

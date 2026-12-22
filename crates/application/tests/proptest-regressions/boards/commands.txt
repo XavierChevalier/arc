@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 0e900359680608e9d9a1bbca5b2228b2062f8cf4ec6d4201a0da7fc61544514b # shrinks to commands = [Pointer(BoardPointer { phase: Up, position: Point { x: 0.0, y: 0.0 }, constrain: false, double_click: true }), SetText(" "), Pointer(BoardPointer { phase: Up, position: Point { x: 0.0, y: 0.0 }, constrain: false, double_click: true })]
+cc e31704b17a7aa9497780a8a13bc4a8574afb04a8ef42f244fddef6e5ba7e7818 # shrinks to commands = [Pointer(BoardPointer { phase: Up, position: Point { x: 0.0, y: 0.0 }, constrain: false, double_click: true }), SetText(" "), Pointer(BoardPointer { phase: Up, position: Point { x: 0.0, y: 0.0 }, constrain: false, double_click: true })]

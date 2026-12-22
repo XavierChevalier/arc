@@ -326,3 +326,29 @@ fn a_window_that_was_never_drawn_is_described_as_empty() {
     let tree = accesskit_consumer::Tree::new(ui.accessibility_tree(), true);
     assert_eq!(tree.state().root().children().count(), 0);
 }
+
+#[test]
+fn the_choice_of_a_field_is_read_as_if_it_had_the_focus() {
+    let mut screen = Harness::new(None, |chosen: &Option<usize>| {
+        let choices = ["Harbor", "Orchard"].into_iter().enumerate();
+        let choices = choices.map(|(index, name)| {
+            let option = row().role(Role::ListBoxOption).label(name);
+            option.active(*chosen == Some(index)).height(20.0)
+        });
+        let field = text_field::<()>("").element().key("field").label("Address");
+        column()
+            .child(field)
+            .child(column().role(Role::ListBox).children(choices))
+            .child(row().key("button").label("Other").focusable())
+    });
+    screen.request_focus("field");
+    let mut read = |chosen, focus: &'static str| {
+        screen.set(|state| *state = chosen);
+        screen.request_focus(focus);
+        let tree = accesskit_consumer::Tree::new(screen.ui().accessibility_tree(), true);
+        tree.state().focus().and_then(|node| node.label())
+    };
+    assert_eq!(read(None, "field").as_deref(), Some("Address"));
+    assert_eq!(read(Some(1), "field").as_deref(), Some("Orchard"));
+    assert_eq!(read(Some(1), "button").as_deref(), Some("Other"));
+}
