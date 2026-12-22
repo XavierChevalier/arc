@@ -9,8 +9,8 @@ words! {
     bar_title_actions => "Actions" | "Actions";
 
     bar_hint_new_tab => "Search, or type an address" | "Rechercher ou saisir une adresse";
-    bar_hint_add_split => "Which page goes next to this one?" | "Quelle page mettre à côté de celle-ci ?";
-    bar_hint_actions => "What do you want to do?" | "Que voulez-vous faire ?";
+    bar_hint_add_split => "Which page goes next to this one?" | "Quelle page mettre à côté de celle-ci ?";
+    bar_hint_actions => "What do you want to do?" | "Que voulez-vous faire ?";
     /// Shown in the empty field once an engine is picked.
     bar_hint_engine(engine: &str) => "Search with {engine}" | "Rechercher avec {engine}";
 
