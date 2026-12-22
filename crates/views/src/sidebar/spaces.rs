@@ -1,0 +1,48 @@
+//! The spaces, side by side: the window looks at one, fingers slide them.
+
+use super::kit::Kit;
+use super::strip::Strip;
+use super::{heading, list};
+use crate::Element;
+use crate::view::View;
+use solstice_ui::prelude::*;
+
+/// Between two neighbours, when both are in sight.
+const GAP: f32 = 8.0;
+
+pub(super) fn view(view: &View<'_>, kit: &Kit, strip: Strip, width: f32) -> Element {
+    let spaces = view.state.workspace_of(view.window).spaces();
+    let panels = spaces.iter().enumerate().map(|(index, space)| {
+        // Out of sight, a space is an empty place: it only says where it would come from.
+        let content = (strip.nearness(index) > 0.0).then(|| {
+            column()
+                .key("content")
+                .full()
+                .gap(4.0)
+                .presence(Presence::fade(), motion::FADE)
+                .child(heading::view(view, kit, space, width))
+                .child(list::view(view, kit, space, width))
+        });
+        let panel = column()
+            .key(("space", space.id.0))
+            .absolute()
+            .top(0.0)
+            .bottom(0.0)
+            .left(0.0)
+            .width(width)
+            .offset(strip.distance(index) * (width + GAP), 0.0)
+            .children(content);
+        // Under the fingers, it is already where it has to be.
+        panel.when(!strip.held, |panel| {
+            panel.transition_of([Property::Offset], motion::SIDEBAR)
+        })
+    });
+    column()
+        .key("spaces")
+        .full_width()
+        .grow(1.0)
+        .basis(0.0)
+        .min_height(0.0)
+        .clip()
+        .children(panels)
+}

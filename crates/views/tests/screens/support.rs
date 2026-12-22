@@ -41,7 +41,10 @@ fn screen_with(fonts: Fonts, browser: Browser) -> Screen {
 pub(crate) fn picture(browser: Browser, scale: f32) -> RgbaImage {
     let fonts = Fonts::embedded();
     let pages = browser.engine().open_pages();
+    let still = browser.state().reduced_motion();
     let mut screen = screen_with(fonts.clone(), browser).scale(scale);
+    // What never stops turning cannot come to rest.
+    screen.ui().set_reduced_motion(still);
     screen.settle();
     draw(&screen, &fonts, &pages, scale)
 }

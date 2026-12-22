@@ -12,6 +12,7 @@
 mod actions;
 mod boards;
 mod command_bar;
+mod glyphs;
 mod library;
 mod menus;
 mod messages;

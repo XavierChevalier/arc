@@ -1,11 +1,17 @@
 //! The whole window.
 
+mod controls;
+
+pub(crate) use controls::window_controls;
+
 use crate::images::Images;
 use crate::look::Look;
+use crate::sidebar::Strip;
 use crate::view::View;
 use crate::words::Words;
 use crate::{Element, overlays, sidebar, stage};
 use solstice_application::State;
+use solstice_application::features::windows::WindowCommand;
 use solstice_application::state::WindowKind;
 use solstice_domain::ids::WindowId;
 use solstice_domain::time::Timestamp;
@@ -22,8 +28,9 @@ pub fn window(
     let Some(window) = state.window(id) else {
         return column();
     };
-    let look = Look::new(state.palette(window));
     let layout = state.layout(window);
+    let strip = Strip::of(state, window, &layout);
+    let look = Look::new(strip.palette(state, window));
     let view = View {
         state,
         window,
@@ -37,11 +44,29 @@ pub fn window(
     column()
         .key("window")
         .full()
-        .fill(look.sky())
-        .grain(look.palette.sky.grain)
+        .color(look.tokens.colors.text)
+        .child(sky(&look, strip))
         .child(stage::view(&view))
-        .when(window.kind != WindowKind::Mini, |frame| {
-            frame.child(sidebar::view(&view))
+        .child(match window.kind {
+            WindowKind::Mini => controls::of_mini_window(&view),
+            WindowKind::Main | WindowKind::Private => sidebar::view(&view, strip),
         })
         .child(overlays::view(&view))
+}
+
+/// The ground of the window, which moves the window like a title bar would. It lies behind the
+/// rest instead of around it: a press on a page of the browser must not move anything.
+fn sky(look: &Look, strip: Strip) -> Element {
+    let sky = column()
+        .key("sky")
+        .absolute()
+        .inset(0.0)
+        .fill(look.sky())
+        .grain(look.palette.sky.grain)
+        .on_press(WindowCommand::StartMoving.into())
+        .on_double_click(WindowCommand::ToggleMaximized.into());
+    // Under the fingers, the colours are already on their way.
+    sky.when(!strip.held, |sky| {
+        sky.transition_of([Property::Fill, Property::Grain], motion::SIDEBAR)
+    })
 }

@@ -28,7 +28,6 @@ pub(crate) fn view(view: &View<'_>) -> Element {
         .key("overlays")
         .absolute()
         .inset(0.0)
-        .ignore_pointer()
         .child(mini_player::view(view))
         .children(overlay)
         .child(toasts::view(view))
