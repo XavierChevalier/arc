@@ -46,7 +46,8 @@ your data.
     cargo deny check
 
 On Linux, `xvfb-run -a -s "-screen 0 1440x900x24"` in front of the tests runs them without a screen;
-the few that need one are skipped otherwise. `CONTEXT.md` gives the vocabulary,
+the few that need one are skipped otherwise. Those that make sure Chromium opens no window of its own
+also need `xdotool`, and say so when it is missing. `CONTEXT.md` gives the vocabulary,
 `docs/architecture.md` the structure, `docs/design.md` the looks, `docs/adr` the decisions.
 
 ## Measure
