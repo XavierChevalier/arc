@@ -31,7 +31,14 @@ pub(super) fn group(kit: &Kit, line: &Line, folder: &FolderLine, now: Timestamp)
         .label(folder.name.clone())
         .when_some(state, Element::description)
         .expanded(folder.open)
-        .when(!line.renaming, |row| row.on_click_with(go))
+        .when(!line.renaming, |row| {
+            let towards = if folder.open {
+                Key::ArrowLeft
+            } else {
+                Key::ArrowRight
+            };
+            row.on_click_with(go).on_key(towards, toggle.clone().into())
+        })
         .child(picture(folder))
         .child(title(kit, line, item, &folder.name).weight(500))
         .when(!line.renaming, |row| {

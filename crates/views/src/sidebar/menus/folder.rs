@@ -14,7 +14,7 @@ use solstice_ui::controls::{MenuItem, menu};
 use solstice_ui::prelude::*;
 
 /// Icons on a line of the choice.
-const COLUMNS: usize = 8;
+const COLUMNS: usize = 10;
 
 pub(in crate::sidebar) fn of_folder(
     kit: &Kit,

@@ -64,7 +64,7 @@ fn page_buttons(view: &View<'_>, kit: &Kit) -> [Element; 3] {
     let back = page.is_some_and(|page| page.can_go_back);
     let forward = page.is_some_and(|page| page.can_go_forward);
     let last = if page.is_some_and(|page| page.loading) {
-        button("stop", ids::STOP, command(PageCommand::Stop))
+        button("close", ids::STOP, command(PageCommand::Stop))
     } else {
         let reload = PageCommand::Reload {
             ignore_cache: false,

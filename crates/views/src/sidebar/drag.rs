@@ -9,6 +9,8 @@ use solstice_domain::ids::ItemId;
 use solstice_domain::layout::{
     Indicator, ROW_RADIUS, SidebarDrop, SidebarRow, SidebarZones, sidebar_drop,
 };
+use solstice_ui::Lift;
+use solstice_ui::controls::Tokens;
 use solstice_ui::prelude::*;
 use solstice_ui::scene::{Border, Command as Paint, Fill, Quad, Scene};
 use std::rc::Rc;
@@ -29,6 +31,23 @@ impl DraggedItems {
 
     fn first(&self) -> Option<ItemId> {
         self.0.first().copied()
+    }
+}
+
+/// Most rows have no surface of their own: in the hand, they lie on a panel to stay readable over
+/// the others.
+pub(super) fn in_hand(tokens: &Tokens) -> Lift {
+    let shadow = Shadow {
+        color: tokens.colors.shadow,
+        blur: 18.0,
+        spread: 0.0,
+        offset: [0.0, 6.0],
+    };
+    Lift {
+        opacity: 0.96,
+        // Clear of the line that shows where it would land.
+        hang: Point::new(12.0, 24.0),
+        ..Lift::new(tokens.colors.panel, shadow)
     }
 }
 

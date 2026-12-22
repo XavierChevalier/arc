@@ -4,6 +4,7 @@ use super::Element;
 use crate::geometry::Point;
 use crate::input::Modifiers;
 use crate::scene::{Rect, Scene};
+use crate::ui::Lift;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -79,6 +80,7 @@ pub(crate) struct Rest<M> {
 /// What an element does with things carried by the pointer.
 pub(crate) struct Transfer<M> {
     pub payload: Option<Payload>,
+    pub lift: Option<Lift>,
     over: Vec<Acceptor<M>>,
     drop: Vec<Acceptor<M>>,
     lines: Vec<PaintLine>,
@@ -92,6 +94,7 @@ impl<M> Default for Transfer<M> {
     fn default() -> Self {
         Self {
             payload: None,
+            lift: None,
             over: Vec::new(),
             drop: Vec::new(),
             lines: Vec::new(),
@@ -157,6 +160,13 @@ impl<M> Element<M> {
     /// [`Self::on_drop`]; the element itself may follow the gesture with [`Self::on_drag`].
     pub fn draggable<T: 'static>(mut self, payload: T) -> Self {
         self.transfer().payload = Some(Rc::new(payload));
+        self
+    }
+
+    /// What the lifted copy looks like, when it should not be like the others: see
+    /// [`Ui::set_lift`](crate::Ui::set_lift).
+    pub fn lift(mut self, lift: Lift) -> Self {
+        self.transfer().lift = Some(lift);
         self
     }
 

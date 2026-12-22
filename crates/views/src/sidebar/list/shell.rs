@@ -2,7 +2,7 @@
 
 use super::plan::{Line, SLOT};
 use crate::Element;
-use crate::sidebar::drag::DraggedItems;
+use crate::sidebar::drag::{DraggedItems, in_hand};
 use crate::sidebar::kit::Kit;
 use crate::sidebar::menus::Menu;
 use crate::sidebar::parts::{raised, rename_field};
@@ -60,6 +60,7 @@ pub(super) fn surface(kit: &Kit, line: &Line, item: ItemId, menu: Menu) -> Eleme
         .when_dragged(|s| s.opacity(0.35))
         .when_focus_visible(|s| s.border(2.0, colors.accent))
         .draggable(DraggedItems::with(kit, item))
+        .lift(in_hand(&kit.tokens))
         .context_menu(move || menu.open())
         .children(bar);
     // Letters belong to the name while it is being typed.

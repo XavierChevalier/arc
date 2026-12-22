@@ -34,6 +34,74 @@ fn a_group_is_a_single_stop_that_arrows_go_through() {
     assert_eq!(screen.messages(), [] as [u64; 0]);
 }
 
+/// Rows that can be opened, each with two buttons of its own.
+fn furnished_rows() -> Harness<(), String> {
+    Harness::of(|| {
+        let rows = (0..3).map(|id| {
+            let tool = |name: &str| {
+                let name = format!("{name} {id}");
+                row().label(name.clone()).square(10.0).on_click(name)
+            };
+            row()
+                .key(("row", id))
+                .label(format!("{id}"))
+                .on_click(format!("open {id}"))
+                .children([tool("mute").skip_tab(true), tool("close").skip_tab(true)])
+        });
+        column().arrow_keys(ArrowKeys::VERTICAL).children(rows)
+    })
+}
+
+#[test]
+fn arrows_go_from_row_to_row_without_stopping_at_the_buttons_inside() {
+    let mut screen = furnished_rows();
+    screen.press_key(Key::Tab);
+    screen.press_key(Key::ArrowDown);
+    assert!(screen.is_focused(button("1")));
+    screen.press_key(Key::End);
+    assert!(screen.is_focused(button("2")));
+    screen.press_key(Key::ArrowUp);
+    assert!(screen.is_focused(button("1")));
+}
+
+#[test]
+fn the_buttons_of_a_row_are_reached_from_the_side() {
+    let mut screen = furnished_rows();
+    screen.press_key(Key::Tab);
+    screen.press_key(Key::ArrowRight);
+    screen.press_key(Key::ArrowRight);
+    assert!(screen.is_focused(button("close 0")));
+    screen.press_key(Key::ArrowRight);
+    assert!(screen.is_focused(button("close 0")), "nothing further");
+    screen.press_key(Key::ArrowLeft);
+    screen.press_key(Key::Enter);
+    assert_eq!(screen.messages(), ["mute 0"]);
+    screen.press_key(Key::ArrowDown);
+    assert!(screen.is_focused(button("1")), "the next row, from inside");
+}
+
+#[test]
+fn a_row_that_goes_away_leaves_the_keyboard_to_its_neighbour() {
+    let rows = |rows: &Vec<u64>| {
+        let rows = rows.iter().map(|id| {
+            let row = row().key(("row", *id)).label(format!("{id}"));
+            row.on_click(*id).on_key(Key::Delete, *id)
+        });
+        column().arrow_keys(ArrowKeys::VERTICAL).children(rows)
+    };
+    let mut screen = Harness::new(vec![0, 1, 2], rows)
+        .on_message(|rows, gone: u64| rows.retain(|id| *id != gone));
+    screen.press_key(Key::Tab);
+    screen.press_key(Key::ArrowDown);
+    screen.press_key(Key::Delete);
+    assert!(screen.is_focused(button("2")));
+    screen.press_key(Key::Delete);
+    assert!(
+        screen.is_focused(button("0")),
+        "the last one leaves it to the one before"
+    );
+}
+
 #[test]
 fn an_exclusive_choice_is_made_by_moving() {
     let mut screen = choices(4, ArrowKeys::HORIZONTAL.choosing(), 20.0);

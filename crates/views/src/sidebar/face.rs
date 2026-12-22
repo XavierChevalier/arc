@@ -18,6 +18,13 @@ pub(super) enum Trouble {
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Sound {
+    Heard,
+    /// Whether the page makes any or not: it may at any time.
+    Muted,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Emblem {
     Favicon(TextureId),
@@ -37,8 +44,7 @@ pub(super) struct Face {
     pub shown: bool,
     pub loaded: bool,
     pub loading: bool,
-    pub audible: bool,
-    pub muted: bool,
+    pub sound: Option<Sound>,
     pub trouble: Option<Trouble>,
     /// For a kept tab that wandered off: where it returns to.
     pub away_from: Option<String>,
@@ -54,6 +60,11 @@ impl Face {
             (false, true) => Some(Trouble::Failed),
             _ => None,
         });
+        let sound = page.and_then(|page| match (page.muted, page.audible) {
+            (true, _) => Some(Sound::Muted),
+            (false, true) => Some(Sound::Heard),
+            _ => None,
+        });
         let home = tab.home_url.as_deref();
         let home = home.filter(|_| tab.is_away_from_home());
         Some(Self {
@@ -63,8 +74,7 @@ impl Face {
             shown: shown.contains(&id),
             loaded: page.is_some() || internal.is_some(),
             loading: page.is_some_and(|page| page.loading),
-            audible: page.is_some_and(|page| page.audible),
-            muted: page.is_some_and(|page| page.muted),
+            sound,
             trouble,
             away_from: home.map(|home| brief_address(home).into_owned()),
         })

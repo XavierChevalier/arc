@@ -1,7 +1,13 @@
 //! The sidebar.
 
+mod favorites;
+mod foot;
 pub(crate) mod furnished;
+mod menus;
+mod moving;
 mod navigation;
-mod preview;
+mod pictures;
 mod rows;
-mod scenes;
+pub(crate) mod scenes;
+mod spaces;
+pub(crate) mod studio;

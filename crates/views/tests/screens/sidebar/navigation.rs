@@ -26,8 +26,8 @@ fn back_and_forward_are_off_until_the_page_has_somewhere_to_go() {
     } = known();
     wake(&mut browser, &[talk], |page| page.can_go_back = true);
     let mut screen = screen(browser);
-    assert!(screen.find(button("Go forward")).disabled);
-    screen.click(button("Go back"));
+    assert!(screen.find(button("Forward")).disabled);
+    screen.click(button("Back"));
     assert_eq!(screen.messages(), [Command::Page(talk, PageCommand::Back)]);
 }
 
@@ -62,7 +62,7 @@ fn the_sidebar_can_be_put_away_with_its_own_button() {
 fn the_pill_names_the_site_and_opens_the_command_bar_on_the_address() {
     let mut screen = screen(known().browser);
     let pill = pill();
-    assert_eq!(screen.find(&pill).name, "Address: talks.example.com/");
+    assert_eq!(screen.find(&pill).name, "Address: talks.example.com");
     screen.click(&pill);
     let mode = CommandBarMode::EditAddress;
     assert_eq!(screen.messages(), [CommandBarCommand::Open(mode).into()]);
@@ -103,7 +103,8 @@ fn copying_and_tweaking_show_up_when_the_pointer_comes() {
     let known = known();
     let mut screen = screen(known.browser);
     let copy = button("Copy address").within(pill());
-    assert!(!screen.find(&copy).visible);
+    // Out of the way until then: the name of the site takes the whole pill.
+    assert!(screen.bounds(&copy).width < 0.5);
     screen.hover(pill());
     screen.settle();
     screen.click(&copy);

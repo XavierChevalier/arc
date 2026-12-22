@@ -1,7 +1,7 @@
 //! The favourites: pebbles shared by every space of a profile.
 
-use super::drag::{DraggedItems, aimed};
-use super::face::Face;
+use super::drag::{DraggedItems, aimed, in_hand};
+use super::face::{Face, Sound};
 use super::kit::Kit;
 use super::menus;
 use crate::Element;
@@ -125,6 +125,7 @@ fn pebble(kit: &Kit, face: &Face) -> Element {
         .on_middle_click(TabCommand::Close(item).into())
         .on_key(Key::Delete, TabCommand::Close(item).into())
         .draggable(DraggedItems(vec![item]))
+        .lift(in_hand(&kit.tokens))
         .context_menu(move || menu.open())
         .child(face.picture(&kit.tokens, 20.0))
         .children(badge(kit, face))
@@ -133,16 +134,12 @@ fn pebble(kit: &Kit, face: &Face) -> Element {
 /// A small disc at the foot of the pebble: what goes on in there.
 fn badge(kit: &Kit, face: &Face) -> Option<Element> {
     let colors = kit.tokens.colors;
-    let (name, color) = if face.trouble.is_some() {
-        ("warning", colors.danger)
-    } else if face.muted {
-        ("volume-off", colors.text_muted)
-    } else if face.audible {
-        ("volume", colors.text)
-    } else if face.away_from.is_some() {
-        ("arrow-up-right", colors.text_muted)
-    } else {
-        return None;
+    let (name, color) = match (face.trouble, face.sound) {
+        (Some(_), _) => ("warning", colors.danger),
+        (None, Some(Sound::Muted)) => ("volume-off", colors.text_muted),
+        (None, Some(Sound::Heard)) => ("volume", colors.text),
+        (None, None) if face.away_from.is_some() => ("arrow-up-right", colors.text_muted),
+        (None, None) => return None,
     };
     Some(
         row()

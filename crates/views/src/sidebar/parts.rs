@@ -11,7 +11,7 @@ use std::borrow::Cow;
 pub(super) const SMALL: f32 = 22.0;
 
 /// A round button that fits in a row. The label is its name and its tooltip.
-pub(super) fn small_button(
+pub(crate) fn small_button(
     tokens: &Tokens,
     name: &'static str,
     label: impl Into<Cow<'static, str>>,

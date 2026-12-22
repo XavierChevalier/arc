@@ -67,6 +67,18 @@ pub(crate) fn accessible_value<M>(node: &Node<M>) -> Option<Cow<'_, str>> {
     })
 }
 
+/// What to say of an element after its name. A tooltip that only repeats the name is for the eyes.
+pub(crate) fn accessible_description<M>(node: &Node<M>) -> Option<&str> {
+    let semantics = node.semantics.as_ref();
+    let label = semantics.and_then(|semantics| semantics.label.as_deref());
+    let tooltip = node
+        .tooltip
+        .as_deref()
+        .filter(|words| Some(*words) != label);
+    let description = semantics.and_then(|semantics| semantics.description.as_deref());
+    description.or(tooltip)
+}
+
 /// Whether something that unfolds is unfolded.
 pub(crate) fn is_expanded<M>(node: &Node<M>) -> Option<bool> {
     let told = node

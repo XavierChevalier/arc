@@ -1,7 +1,7 @@
 //! Tabs, splits, and several rows at once.
 
 use super::{Item, Menu, grouped, to_another_space};
-use crate::sidebar::face::Face;
+use crate::sidebar::face::{Face, Sound};
 use crate::sidebar::kit::Kit;
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
@@ -24,7 +24,7 @@ pub(in crate::sidebar) fn of_tab(kit: &Kit, face: &Face, section: Section) -> Me
         grouped([
             page(kit, &face),
             place(kit, &face, section),
-            arrange(kit, item, Some(face.tab)),
+            arrange(kit, item, Some(face.tab), section),
             closing(kit, item, section),
         ])
     })
@@ -70,7 +70,7 @@ pub(in crate::sidebar) fn of_split(
             shapes,
             vec![take_out, separate],
             kept,
-            arrange(kit, item, None),
+            arrange(kit, item, None, section),
             closing(kit, item, section),
         ])
     })
@@ -118,7 +118,7 @@ fn page(kit: &Kit, face: &Face) -> Vec<Item> {
             kit.action(ids::RELOAD, Command::Page(tab, reload))
                 .icon("reload"),
         );
-        let (icon, label) = if face.muted {
+        let (icon, label) = if face.sound == Some(Sound::Muted) {
             ("volume", kit.words.sidebar_unmute_tab())
         } else {
             ("volume-off", kit.words.sidebar_mute_tab())
@@ -175,12 +175,16 @@ fn pin(kit: &Kit, item: ItemId, section: Section) -> Item {
 }
 
 /// How the row is laid out among the others.
-fn arrange(kit: &Kit, item: ItemId, tab: Option<TabId>) -> Vec<Item> {
+fn arrange(kit: &Kit, item: ItemId, tab: Option<TabId>, section: Section) -> Vec<Item> {
     let words = kit.words;
-    let rename = SidebarCommand::StartRenaming(Renaming::Item(item));
-    let mut items = vec![
-        kit.entry(ids::RENAME_TAB, words.row_rename(), rename)
-            .icon("edit"),
+    let mut items = Vec::new();
+    // A pebble shows no name to type over.
+    if section != Section::Favorites {
+        let rename = SidebarCommand::StartRenaming(Renaming::Item(item));
+        let rename = kit.entry(ids::RENAME_TAB, words.row_rename(), rename);
+        items.push(rename.icon("edit"));
+    }
+    items.extend([
         kit.entry(
             ids::DUPLICATE_TAB,
             words.row_duplicate(),
@@ -191,7 +195,7 @@ fn arrange(kit: &Kit, item: ItemId, tab: Option<TabId>) -> Vec<Item> {
             FolderCommand::Wrap(vec![item]).into(),
         )
         .icon("folder-plus"),
-    ];
+    ]);
     let target = kit.beside.filter(|target| *target != item);
     if let Some((target, tab)) = target.zip(tab) {
         let show = move |side| Command::from(SplitCommand::With { target, tab, side });

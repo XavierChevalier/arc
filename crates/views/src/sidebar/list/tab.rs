@@ -3,7 +3,7 @@
 use super::plan::Line;
 use super::shell::{indented, pick, surface, title};
 use crate::Element;
-use crate::sidebar::face::{Face, Trouble};
+use crate::sidebar::face::{Face, Sound, Trouble};
 use crate::sidebar::kit::Kit;
 use crate::sidebar::menus;
 use crate::sidebar::parts::{on_approach, small_button};
@@ -83,10 +83,9 @@ fn signs(kit: &Kit, face: &Face) -> Element {
 
 /// A speaker while something is heard, or could be.
 pub(in crate::sidebar) fn sound(kit: &Kit, face: &Face) -> Option<Element> {
-    let (icon, label) = match (face.muted, face.audible) {
-        (true, _) => ("volume-off", kit.words.sidebar_unmute_tab()),
-        (false, true) => ("volume", kit.words.sidebar_mute_tab()),
-        (false, false) => return None,
+    let (icon, label) = match face.sound? {
+        Sound::Muted => ("volume-off", kit.words.sidebar_unmute_tab()),
+        Sound::Heard => ("volume", kit.words.sidebar_mute_tab()),
     };
     let command = Command::Page(face.tab, PageCommand::ToggleMute);
     Some(

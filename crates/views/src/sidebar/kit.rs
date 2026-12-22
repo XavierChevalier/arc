@@ -3,16 +3,17 @@
 use crate::view::View;
 use crate::words::Words;
 use solstice_application::Command;
+use solstice_application::features::actions;
 use solstice_domain::ids::{ItemId, SpaceId};
 use solstice_domain::shortcuts::{Platform, action, ids};
 use solstice_domain::workspace::MAX_PANES;
 use solstice_ui::controls::{MenuItem, Tokens};
 use solstice_ui::prelude::Modifiers;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 /// The actions that have an entry in a menu of the sidebar.
-const IN_MENUS: [&str; 22] = [
+const IN_MENUS: [&str; 20] = [
     ids::NEW_TAB,
     ids::REOPEN_TAB,
     ids::CLOSE_TAB,
@@ -25,8 +26,6 @@ const IN_MENUS: [&str; 22] = [
     ids::COPY_ADDRESS_AS_MARKDOWN,
     ids::TOGGLE_MUTE,
     ids::RELOAD,
-    ids::SPLIT_RIGHT,
-    ids::SPLIT_BELOW,
     ids::SEPARATE_SPLIT,
     ids::CLEAR_TODAY,
     ids::NEW_FOLDER,
@@ -50,6 +49,8 @@ pub(super) struct Kit {
     /// The row on screen, if there is room for one more pane next to it.
     pub beside: Option<ItemId>,
     shortcuts: Rc<BTreeMap<&'static str, String>>,
+    /// Those of [`IN_MENUS`] that would do nothing now.
+    unavailable: Rc<BTreeSet<&'static str>>,
 }
 
 /// A space where things can be sent.
@@ -66,6 +67,7 @@ impl Kit {
             let shortcut = view.state.keymap.shortcuts_of(id).first()?;
             Some((id, shortcut.label(platform)))
         };
+        let is_unavailable = |id: &&str| !actions::is_available(view.state, view.window, id);
         let workspace = view.state.workspace_of(view.window);
         let spaces = workspace.spaces().iter();
         let selected = &view.window.sidebar.selection;
@@ -91,6 +93,7 @@ impl Kit {
             selection: selection.into(),
             beside: view.state.active_item(view.window).filter(|_| !full),
             shortcuts: Rc::new(IN_MENUS.into_iter().filter_map(label).collect()),
+            unavailable: Rc::new(IN_MENUS.into_iter().filter(is_unavailable).collect()),
         }
     }
 
@@ -116,6 +119,16 @@ impl Kit {
             Some(keys) => item.keys(keys.to_owned()),
             None => item,
         }
+    }
+
+    /// An action about the space on screen. `None` when it would do nothing: nothing was closed
+    /// that could be opened again, or the window is private and nobody edits its space.
+    pub(super) fn available(
+        &self,
+        id: &str,
+        command: impl Into<Command>,
+    ) -> Option<MenuItem<Command>> {
+        (!self.unavailable.contains(id)).then(|| self.action(id, command))
     }
 
     pub(super) fn selects(&self, item: ItemId) -> bool {

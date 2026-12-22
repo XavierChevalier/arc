@@ -1,5 +1,7 @@
 //! Sidebars worth a picture.
 
+#![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
+
 use super::furnished::{Home, wake};
 use solstice_application::features::folders::FeedStatus;
 use solstice_application::features::tabs::TabCommand;
@@ -17,7 +19,7 @@ pub(crate) fn lived_in(preset: &str) -> Browser {
     home.theme(space, preset);
     home.add_space("Atelier", "flask", "after-rain");
     home.add_space("Voyages", "plane", "clear-noon");
-    home.add_space("Lecture", "\u{1f4da}", "slow-dusk");
+    home.add_space("Lecture", "book", "slow-dusk");
     let mail = home.favorite("https://mail.example.com/", "Mail");
     let agenda = home.favorite("https://agenda.example.org/", "Agenda");
     home.favorite("https://music.example.net/", "Radio");
@@ -65,6 +67,25 @@ pub(crate) fn lived_in(preset: &str) -> Browser {
     wake(&mut browser, &[long], |page| {
         page.can_go_back = true;
     });
+    browser
+}
+
+/// A favourite in each state: on screen, playing, muted, elsewhere than its home, crashed, asleep.
+pub(crate) fn pebbles(preset: &str) -> Browser {
+    let mut home = Home::new();
+    let space = home.space();
+    home.theme(space, preset);
+    let tabs = ["mail", "radio", "talks", "docs", "map", "photos"]
+        .map(|name| home.favorite(&format!("https://{name}.example.com/"), name));
+    let [mail, radio, talks, docs, map, _asleep] = tabs;
+    let elsewhere = "https://docs.example.com/deep/page";
+    home.workspace.set_url(docs, elsewhere).unwrap();
+    let mut browser = home.browser();
+    browser.send(TabCommand::Activate(mail.into()));
+    wake(&mut browser, &[mail, docs], |_| {});
+    wake(&mut browser, &[radio], |page| page.audible = true);
+    wake(&mut browser, &[talks], |page| page.muted = true);
+    wake(&mut browser, &[map], |page| page.crashed = true);
     browser
 }
 

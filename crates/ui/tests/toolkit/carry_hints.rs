@@ -64,6 +64,16 @@ fn a_hint_shows_where_the_thing_would_land() {
 }
 
 #[test]
+fn a_hint_is_seen_over_the_copy_that_is_carried() {
+    let screen = carry("tab", 50.0, 150.0);
+    let hint =
+        |command: &Command| matches!(command, Command::Quad(quad) if quad.fill == Fill::Solid(RED));
+    let commands = &screen.scene().commands;
+    let copy = commands.iter().rposition(|it| matches!(it, Command::Pop));
+    assert!(commands.iter().position(hint) > copy);
+}
+
+#[test]
 fn a_hint_vanishes_once_the_thing_is_dropped() {
     let mut screen = carry("tab", 50.0, 150.0);
     screen.release_button(PointerButton::Primary);

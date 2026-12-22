@@ -20,6 +20,8 @@ pub struct Lift {
     pub shadow: Option<Shadow>,
     pub scale: f32,
     pub opacity: f32,
+    /// How far it hangs from the pointer, for a copy that would hide where it is aimed.
+    pub hang: Point,
 }
 
 impl Default for Lift {
@@ -29,6 +31,7 @@ impl Default for Lift {
             shadow: None,
             scale: 1.03,
             opacity: 0.92,
+            hang: Point::default(),
         }
     }
 }
@@ -106,13 +109,15 @@ impl Lifted {
     pub(in crate::ui) fn paint(&self, now: Time, scene: &mut Scene) {
         let [height] = self.height.values(now);
         let [opacity] = self.opacity.values(now);
+        let [x, y] = self.offset.values(now);
+        let hang = self.lift.hang;
         let between = |low: f32, high: f32| low + (high - low) * height;
         scene.push(Command::Push(Layer {
             clip: None,
             opacity: opacity * between(1.0, self.lift.opacity).clamp(0.0, 1.0),
             scale: between(1.0, self.lift.scale),
             origin: [self.grip.x, self.grip.y],
-            offset: self.offset.values(now),
+            offset: [x + hang.x * height, y + hang.y * height],
         }));
         let share = height.clamp(0.0, 1.0);
         let shadow = self.lift.shadow.map(|shadow| Shadow {
@@ -147,11 +152,12 @@ impl<M: Clone + 'static> Ui<M> {
         };
         paint_alone(&mut self.tree, index, canvas);
         let node = &self.tree.nodes[index];
+        let own = super::transfer(node).and_then(|transfer| transfer.lift);
         Lifted {
             commands: scene.commands,
             bounds: node.place.window_rect(),
             corners: node.style.look.corners,
-            lift: self.lift,
+            lift: own.unwrap_or(self.lift),
             grip,
             offset: Track::at_rest([0.0; 2], 0.1),
             height: Track::at_rest([0.0], 0.005),

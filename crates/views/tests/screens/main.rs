@@ -7,7 +7,7 @@ mod command_bar;
 mod feed_editor;
 mod golden;
 mod library;
-//mod menu_bar;
+mod menu_bar;
 mod notes;
 mod overlays;
 mod passwords;
