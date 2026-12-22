@@ -45,7 +45,9 @@
     const decide = () => {
       const isLast = event.cancelBubble || event.currentTarget === self;
       if (!isLast || event.defaultPrevented) return;
-      if (link.hasAttribute("download") || !concernsPage(link) || !leaves(link)) return;
+      // Clicking on a link that is being written only places the cursor.
+      if (link.isContentEditable || link.hasAttribute("download")) return;
+      if (!concernsPage(link) || !leaves(link)) return;
       event.preventDefault();
       send({ kind: "departure", url: link.href });
     };

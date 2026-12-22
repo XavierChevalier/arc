@@ -29,4 +29,6 @@ pub use filter::{
     AdblockFilter, Cosmetics, FilterCacheError, FilterRequest, Judgement, RequestFilter,
     ResourceKind,
 };
+#[cfg(target_os = "macos")]
+pub use process::prepare_application;
 pub use process::{StartError, run_subprocess_if_needed};

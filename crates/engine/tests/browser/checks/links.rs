@@ -12,6 +12,8 @@ checks![
     a_link_out_of_a_kept_page_is_offered_wherever_its_click_is_stopped,
     a_link_of_the_same_site_replaces_the_page,
     a_link_the_page_deals_with_is_left_to_it,
+    a_link_that_is_being_written_is_not_followed,
+    a_frame_cannot_take_a_kept_page_away,
     going_elsewhere_without_a_link_replaces_a_kept_page,
     signing_in_elsewhere_replaces_a_kept_page,
     a_page_already_elsewhere_moves_freely,
@@ -138,6 +140,51 @@ fn a_link_the_page_deals_with_is_left_to_it(session: &mut Session) -> Outcome {
     session.click(tab, 50.0, 50.0);
     session.title(tab, "handled")?;
     session.never("an offer or a visit", |event| {
+        matches!(event, EngineEvent::OpenRequested { .. }).then_some(())
+    })
+}
+
+fn a_link_that_is_being_written_is_not_followed(session: &mut Session) -> Outcome {
+    let url = away(session, "/written");
+    let html = format!(
+        "<div contenteditable>{}</div>
+        <script>onclick = () => document.title = 'cursor'</script>",
+        link(&url)
+    );
+    let tab = keep(session, "/kept-writes", &html)?;
+    session.click(tab, 50.0, 50.0);
+    session.title(tab, "cursor")?;
+    session.never("an offer", |event| {
+        matches!(event, EngineEvent::OpenRequested { .. }).then_some(())
+    })
+}
+
+/// Links inside of a frame only change that frame, unless they say otherwise.
+fn a_frame_cannot_take_a_kept_page_away(session: &mut Session) -> Outcome {
+    let url = away(session, "/from-frame");
+    let ready = "<script>onload = () => requestAnimationFrame(() => requestAnimationFrame(
+        () => top.postMessage('ready', '*')))</script>";
+    let inside = format!(
+        "<style>a {{ position: fixed; top: 0; width: 100px; height: 100px }}</style>
+        <a href='{url}' style='left:0'>a</a>
+        <a href='{url}' target=_top style='left:200px'>b</a>{ready}"
+    );
+    session.server.page("/widget", &inside);
+    let widget = session.server.address("widget.test", "/widget");
+    let html = format!(
+        "<script>onmessage = event => document.title = event.data</script>
+        <iframe src='{widget}' style='position:fixed;inset:0;width:100%;height:100%;border:0'>
+        </iframe>"
+    );
+    let tab = keep(session, "/kept-frames", &html)?;
+    session.title(tab, "ready")?;
+    session.click(tab, 250.0, 50.0);
+    is_previewed(session, &url)?;
+    session.click(tab, 50.0, 50.0);
+    session.wait("a visit in the frame", |session| {
+        (!session.server.requests("/from-frame").is_empty()).then_some(())
+    })?;
+    session.never("an offer", |event| {
         matches!(event, EngineEvent::OpenRequested { .. }).then_some(())
     })
 }

@@ -1,6 +1,8 @@
 //! Chromium runs each site in a process of its own. This module starts and recognises them.
 
 mod app;
+#[cfg(target_os = "macos")]
+mod application;
 #[cfg(target_os = "linux")]
 mod locale;
 #[cfg(target_os = "macos")]
@@ -17,6 +19,8 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+#[cfg(target_os = "macos")]
+pub use application::prepare_application;
 pub(crate) use turn::{Conversation, turn};
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -31,6 +35,11 @@ pub enum StartError {
     Refused(i32),
     #[error("Chromium's library could not be loaded")]
     LibraryNotFound,
+    #[error("the application must be prepared on the main thread")]
+    NotOnMainThread,
+    /// Something created an application object that does not suit Chromium.
+    #[error("another application object was created before ours")]
+    ApplicationTaken,
 }
 
 /// Must be the first thing `main` does. Chromium starts this same program again for its other
