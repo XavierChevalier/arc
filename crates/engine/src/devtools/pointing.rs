@@ -6,6 +6,7 @@ use super::protocol::Command;
 use super::worlds::Session;
 use crate::locks::lock;
 use crate::mapping::address::devtools_address;
+use crate::mapping::zoom::factor;
 use crate::page::{Page, Role};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -88,7 +89,7 @@ impl Page {
             return;
         };
         self.want(None);
-        let zoom = lock(&self.view).zoom;
+        let zoom = factor(lock(&self.view).zoom_level);
         let place = Place {
             x: f64::from(position.x) / zoom,
             y: f64::from(position.y) / zoom,

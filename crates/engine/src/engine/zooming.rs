@@ -24,7 +24,7 @@ impl Page {
         };
         let profile = self.storage.profile();
         let wanted = level(self.shared.zoom(profile, &self.known_as(&address)));
-        lock(&self.view).zoom = wanted;
+        lock(&self.view).zoom_level = wanted;
         if differ(host.zoom_level(), wanted) {
             host.set_zoom_level(wanted);
         }
@@ -39,7 +39,7 @@ impl Page {
     pub(crate) fn report_zoom(&self) {
         let (is_watched, told) = {
             let view = lock(&self.view);
-            (view.wheel_zooms, view.zoom)
+            (view.wheel_zooms, view.zoom_level)
         };
         if !is_watched || !lock(&self.visit).shows_the_site() {
             return;
@@ -47,7 +47,7 @@ impl Page {
         let Some(host) = self.host() else { return };
         let now = host.zoom_level();
         if differ(now, told) {
-            lock(&self.view).zoom = now;
+            lock(&self.view).zoom_level = now;
             let factor = factor(now);
             self.report(move |tab| EngineEvent::ZoomChanged { tab, factor });
         }
