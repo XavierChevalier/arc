@@ -1,6 +1,7 @@
 //! Creating, changing and moving spaces.
 
 use super::*;
+use solstice_application::features::settings::SettingsCommand;
 
 #[test]
 fn a_new_space_is_suggested_ready_to_be_saved() {
@@ -13,6 +14,17 @@ fn a_new_space_is_suggested_ready_to_be_saved() {
     assert_ne!(suggested.theme, current(&browser).theme);
     assert_ne!(suggested.icon, current(&browser).icon);
     assert_eq!(spaces(&browser), ["Home"]);
+}
+
+#[test]
+fn a_new_space_uses_the_profile_chosen_for_them() {
+    let mut browser = Browser::new();
+    let work = add_profile(&mut browser, "Work");
+    let mut settings = (*browser.state().settings).clone();
+    settings.default_profile = Some(work);
+    browser.send(SettingsCommand::Replace(Box::new(settings)));
+    browser.send(SpaceCommand::StartCreating);
+    assert_eq!(draft(&browser).profile, work);
 }
 
 #[test]

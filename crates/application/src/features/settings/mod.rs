@@ -129,6 +129,13 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: SettingsCommand) {
     }
 }
 
+/// What follows from what is on screen, however it came there.
+pub(crate) fn settle(ctx: &mut Context<'_>) {
+    if ctx.state.settings_form.recording.is_some() {
+        shortcuts::settle(ctx);
+    }
+}
+
 /// Changes a copy of the settings, then makes them the current ones.
 fn change(ctx: &mut Context<'_>, change: impl FnOnce(&mut Settings)) {
     let mut wanted = (*ctx.state.settings).clone();

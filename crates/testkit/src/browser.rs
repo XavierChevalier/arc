@@ -326,6 +326,7 @@ pub fn boot_with(documents: Documents) -> Boot {
             home: Some("/home/ada".into()),
             downloads: "/home/ada/Downloads".into(),
             version: "0.0.0".into(),
+            engine_version: "100.0.0.0".into(),
         },
         system: SystemPreferences::default(),
         documents,

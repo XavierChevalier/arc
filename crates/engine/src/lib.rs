@@ -29,4 +29,4 @@ pub use filter::{
     AdblockFilter, Cosmetics, FilterCacheError, FilterRequest, Judgement, RequestFilter,
     ResourceKind,
 };
-pub use process::{StartError, run_subprocess_if_needed};
+pub use process::{StartError, chromium_version, run_subprocess_if_needed};
