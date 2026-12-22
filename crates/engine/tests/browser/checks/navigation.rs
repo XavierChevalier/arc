@@ -19,6 +19,7 @@ checks![
     another_application_is_never_started,
     the_source_opens_as_a_page_of_its_own,
     a_crash_is_reported_and_the_page_can_be_reloaded,
+    the_memory_of_pages_is_never_written_down,
 ];
 
 fn navigated(
@@ -278,4 +279,27 @@ fn a_crash_is_reported_and_the_page_can_be_reloaded(session: &mut Session) -> Ou
     let url = session.server.address("127.0.0.1", "/fragile");
     session.request(EngineRequest::Navigate { tab, url });
     session.title(tab, "fragile")
+}
+
+/// The system may otherwise keep an image of a process that crashes, with all it knew.
+fn the_memory_of_pages_is_never_written_down(session: &mut Session) -> Outcome {
+    session.show("/secrets", "<title>secrets</title>")?;
+    let processes = std::fs::read_dir("/proc").map_err(|error| error.to_string())?;
+    let read = |path: std::path::PathBuf| std::fs::read(path).unwrap_or_default();
+    let own = session.directory.to_string_lossy().into_owned();
+    let mut limits = Vec::new();
+    for process in processes.flatten().map(|entry| entry.path()) {
+        let command = String::from_utf8_lossy(&read(process.join("cmdline"))).into_owned();
+        // The other processes of this browser, and not those of another one.
+        if !command.contains("--type=") || !command.contains(&own) {
+            continue;
+        }
+        let of_process = String::from_utf8_lossy(&read(process.join("limits"))).into_owned();
+        let line = of_process.lines().find(|it| it.starts_with("Max core"));
+        limits.extend(line.map(|line| line.split_whitespace().nth(4).map(str::to_owned)));
+    }
+    ensure!(!limits.is_empty(), "no other process was found");
+    let safe = limits.iter().all(|limit| limit.as_deref() == Some("1"));
+    ensure!(safe, "images of these sizes may be written: {limits:?}");
+    Ok(())
 }

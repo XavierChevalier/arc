@@ -9,6 +9,8 @@ mod desktop;
 mod locale;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "linux")]
+mod memory;
 pub(crate) mod switches;
 
 use crate::engine::options::{EngineOptions, Sandbox};
@@ -44,7 +46,7 @@ pub enum StartError {
     ApplicationTaken,
 }
 
-/// The version of Chromium this program was built with, as people know it: `151.0.7922.109`.
+/// The version of Chromium this program was built with, as people know it: `158.0.8127.108`.
 pub fn chromium_version() -> String {
     use cef::sys::{
         CHROME_VERSION_BUILD, CHROME_VERSION_MAJOR, CHROME_VERSION_MINOR, CHROME_VERSION_PATCH,
@@ -64,7 +66,13 @@ pub fn run_subprocess_if_needed() -> Option<ExitCode> {
         return Some(ExitCode::FAILURE);
     }
     #[cfg(target_os = "linux")]
-    locale::write_every_name();
+    {
+        locale::write_every_name();
+        // Not this program itself: what it starts, such as the viewer of a file, would inherit it.
+        if std::env::args().any(|argument| argument.starts_with("--type=")) {
+            memory::never_write_down();
+        }
+    }
     declare_version();
     let args = Args::new();
     let code = cef::execute_process(Some(args.as_main_args()), None, std::ptr::null_mut());
