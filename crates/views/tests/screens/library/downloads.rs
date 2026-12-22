@@ -1,6 +1,10 @@
+//! The files that came from the web, and those on their way.
+
 use super::*;
 use solstice_application::effect::{Effect, FileRequest};
-use solstice_application::event::StorageEvent;
+use solstice_application::event::{Event, StorageEvent, WindowEvent};
+use solstice_application::features::downloads::DownloadCommand;
+use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, TransferState};
 use solstice_domain::ids::DownloadId;
 use solstice_domain::library::Download;
@@ -108,4 +112,95 @@ fn download(browser: &mut Browser, name: &str, total_bytes: Option<u64>) {
             state: TransferState::Running,
         });
     }
+}
+
+fn files() -> Screen {
+    let mut browser = Browser::new();
+    fill(&mut browser);
+    visit(&mut browser, "solstice://library/downloads");
+    screen(browser)
+}
+
+fn row(name: &str) -> Query {
+    role(Role::ListItem).containing(name)
+}
+
+fn file(rank: u64) -> DownloadId {
+    DownloadId(700 + rank)
+}
+
+/// Clicks a button of a row, and tells what it asks for.
+fn press(name: &str, control: &str) -> Vec<Command> {
+    let mut screen = files();
+    screen.hover(row(name));
+    screen.click(button(control).within(row(name)));
+    screen.take_messages()
+}
+
+#[test]
+fn a_file_on_its_way_tells_its_speed_and_the_time_left() {
+    let screen = files();
+    let row = row("harbour-at-dawn-original.tiff");
+    let progress = role(Role::ProgressIndicator).within(row.clone());
+    assert!(screen.exists(progress));
+    let told = screen.find(row).description.unwrap();
+    // The spaces before the units do not break.
+    let told = told.replace('\u{a0}', " ");
+    assert_eq!(told, "6 MB of 84 MB · 2 MB/s · 39 s left");
+}
+
+#[test]
+fn each_file_offers_what_makes_sense_for_it() {
+    use DownloadCommand as C;
+    let cases: [(&str, &str, C); 8] = [
+        ("night-train.mp4", "Pause", C::Pause(file(0))),
+        ("night-train.mp4", "Cancel the download", C::Cancel(file(0))),
+        ("tide-tables-2026.pdf", "Resume", C::Resume(file(1))),
+        ("interview.flac", "Show in its folder", C::Reveal(file(3))),
+        ("interview.flac", "Open interview.flac", C::Open(file(3))),
+        ("interview.flac", "Remove from the list", C::Remove(file(3))),
+        ("coastline-1693.zip", "Download again", C::Retry(file(4))),
+        ("accounts.xlsx", "Download again", C::Retry(file(5))),
+    ];
+    for (name, control, expected) in cases {
+        assert_eq!(press(name, control), [expected.into()], "{control}, {name}");
+    }
+}
+
+#[test]
+fn a_file_that_can_run_code_is_marked_and_asks_before_it_opens() {
+    let mut screen = files();
+    let row = row("solstice-setup.deb");
+    assert!(screen.exists(role(Role::Image).named("Can run code").within(row.clone())));
+    screen.click(button("Open solstice-setup.deb").within(row));
+    assert!(screen.exists(role(Role::Dialog)));
+}
+
+#[test]
+fn clearing_the_list_keeps_the_files_on_their_way() {
+    let mut screen = files();
+    screen.click(button("Clear the list"));
+    screen.settle();
+    assert!(!screen.exists(row("interview.flac")));
+    assert!(screen.exists(row("night-train.mp4")));
+    assert!(screen.find(button("Clear the list")).disabled);
+}
+
+#[test]
+fn files_of_private_windows_are_listed_in_those_only() {
+    const SECRET: &str = "secret-garden.png";
+    let mut browser = Browser::new();
+    let open = browser.window_id();
+    browser.send(WindowCommand::NewPrivate);
+    download(&mut browser, SECRET, Some(8_000_000));
+    visit(&mut browser, "solstice://library/downloads");
+    let mut screen = screen(browser);
+    assert!(screen.exists(row(SECRET)));
+    screen.set(|browser| {
+        browser.handle(Event::Window(open, WindowEvent::Focused(true)));
+        visit(browser, "solstice://library/downloads");
+        assert_eq!(browser.window_id(), open);
+    });
+    screen.settle();
+    assert!(!screen.exists(row(SECRET)));
 }

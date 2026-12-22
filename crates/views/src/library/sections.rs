@@ -89,10 +89,11 @@ fn tab(
     let running = running
         .filter(|download| download.status == DownloadStatus::InProgress)
         .count();
-    let count = (section == LibrarySection::Downloads && running > 0 && !is_narrow).then(|| {
+    let counts = section == LibrarySection::Downloads && running > 0;
+    let count = (counts && !is_narrow).then(|| {
         badge(tokens, Tone::Neutral, running.to_string())
             .key("count")
-            .description(view.words.downloads_running(running))
+            .decorative()
             .presence(Presence::fade().scale(0.7), motion::ROWS)
     });
     let color = if is_current {
@@ -110,6 +111,9 @@ fn tab(
         .key(picto)
         .role(Role::Tab)
         .label(name.clone())
+        .when(counts, |tab| {
+            tab.description(view.words.downloads_running(running))
+        })
         .selected(is_current)
         .height(tokens.shapes.row_height)
         .gap(10.0)

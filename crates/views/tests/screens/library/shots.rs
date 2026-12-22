@@ -5,7 +5,10 @@ use std::path::PathBuf;
 
 pub(crate) fn wanted(name: &str) -> Option<PathBuf> {
     let wanted = std::env::var("SHOTS").ok()?;
-    wanted.split(',').any(|it| name.starts_with(it)).then(|| PathBuf::from("/tmp/claude-0/s/204572816370/scratchpad/library"))
+    wanted
+        .split(',')
+        .any(|it| name.starts_with(it))
+        .then(|| PathBuf::from("/tmp/claude-0/s/204572816370/scratchpad/library"))
 }
 
 /// Draws a page in every light.
@@ -20,11 +23,19 @@ pub(crate) fn shoot(name: &str, make: impl Fn() -> Browser) {
         ("fr2", true, false, 2.0),
         ("endark2", false, true, 2.0),
     ] {
-        if !kinds.split(',').any(|it| it == kind) { continue; }
+        if !kinds.split(',').any(|it| it == kind) {
+            continue;
+        }
         let mut browser = make();
-        if french { in_french(&mut browser); }
-        if dark { at_night(&mut browser); }
-        card(browser, scale).save(folder.join(format!("{name}-{kind}.png"))).unwrap();
+        if french {
+            in_french(&mut browser);
+        }
+        if dark {
+            at_night(&mut browser);
+        }
+        card(browser, scale)
+            .save(folder.join(format!("{name}-{kind}.png")))
+            .unwrap();
     }
 }
 
@@ -37,8 +48,11 @@ fn shots_library() {
                 let mut browser = Browser::new();
                 if full {
                     archive::fill(&mut browser);
-                    history::fill(&mut browser);
                     downloads::fill(&mut browser);
+                }
+                if section == "history" {
+                    history::open(&mut browser, if full { 12 } else { 0 }, false);
+                    return browser;
                 }
                 visit(&mut browser, &format!("solstice://library/{section}"));
                 browser

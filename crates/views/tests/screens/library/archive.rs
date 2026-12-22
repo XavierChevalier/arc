@@ -1,4 +1,7 @@
+//! The tabs that were closed.
+
 use super::*;
+use solstice_application::state::{Overlay, Question};
 use solstice_domain::ids::TabId;
 use solstice_domain::workspace::{ArchiveReason, Destination, Tab};
 
@@ -81,4 +84,94 @@ pub(super) fn fill(browser: &mut Browser) {
             state.workspace.archive_item(id, *reason, at).unwrap();
         }
     });
+}
+
+fn archive() -> Screen {
+    let mut browser = Browser::new();
+    fill(&mut browser);
+    visit(&mut browser, "solstice://library/archive");
+    screen(browser)
+}
+
+fn closed(title: &str) -> Query {
+    role(Role::Link).named(title)
+}
+
+fn row(title: &str) -> Query {
+    role(Role::ListItem).containing(title)
+}
+
+fn is_archived(screen: &Screen, tab: TabId) -> bool {
+    let workspace = &screen.state().state().workspace;
+    workspace.archive().iter().any(|entry| entry.tab.id == tab)
+}
+
+#[test]
+fn closed_tabs_are_listed_by_day() {
+    let screen = archive();
+    let today = screen.bounds(heading("Today")).y;
+    let yesterday = screen.bounds(heading("Yesterday")).y;
+    let lighthouses = screen
+        .bounds(closed("How lighthouses found their rhythm"))
+        .y;
+    let orion = screen.bounds(closed("Orion rising over the Alps")).y;
+    assert!(today < lighthouses && lighthouses < yesterday && yesterday < orion);
+}
+
+#[test]
+fn a_tab_put_away_by_itself_says_so() {
+    let screen = archive();
+    let told = screen.find_all(role(Role::Image).named("Put away after a while without use"));
+    let expired = TABS
+        .iter()
+        .filter(|(.., reason)| *reason == ArchiveReason::Expired);
+    assert_eq!(told.len(), expired.count());
+}
+
+#[test]
+fn a_closed_tab_comes_back_with_a_click() {
+    let mut screen = archive();
+    screen.click(closed("How lighthouses found their rhythm"));
+    let tab = TabId(5_001);
+    assert_eq!(screen.messages(), [LibraryCommand::Restore(tab).into()]);
+    assert_eq!(screen.state().active_tab(), Some(tab));
+}
+
+#[test]
+fn a_closed_tab_can_be_forgotten() {
+    let mut screen = archive();
+    screen.hover(closed("Weather in Brest"));
+    screen.click(button("Remove from the archive").within(row("Weather in Brest")));
+    screen.settle();
+    assert!(!screen.exists(closed("Weather in Brest")));
+    assert!(!is_archived(&screen, TabId(5_002)));
+    assert!(is_archived(&screen, TabId(5_001)));
+}
+
+#[test]
+fn searching_the_archive_keeps_what_matches() {
+    let mut screen = archive();
+    screen.click(role(Role::SearchInput).named("Search the archive"));
+    screen.type_text("rhythm");
+    assert!(screen.exists(closed("How lighthouses found their rhythm")));
+    assert!(!screen.exists(closed("Weather in Brest")));
+    screen.type_text(" zebra");
+    assert!(screen.exists(label("Nothing found")));
+    screen.click(button("Clear the search"));
+    screen.settle();
+    assert!(screen.exists(closed("Weather in Brest")));
+}
+
+#[test]
+fn emptying_the_archive_waits_for_an_answer() {
+    let mut screen = archive();
+    screen.click(button("Empty the archive…"));
+    let Some(Overlay::Confirm(confirmation)) = &screen.state().window().overlay else {
+        panic!("a question");
+    };
+    assert_eq!(confirmation.question, Question::ClearArchive);
+    assert!(is_archived(&screen, TabId(5_001)));
+    screen.set(|browser| browser.send(Command::Confirm(true)));
+    screen.settle();
+    assert!(screen.exists(label("Nothing in the archive yet")));
 }

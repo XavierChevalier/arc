@@ -5,7 +5,7 @@ mod downloads;
 mod history;
 pub(crate) mod shots;
 
-use crate::support::{crop, picture, screen};
+use crate::support::{Screen, crop, picture, screen};
 use image::RgbaImage;
 use solstice_application::Command;
 use solstice_application::features::library::LibraryCommand;
@@ -17,8 +17,9 @@ use solstice_domain::page::Disposition;
 use solstice_domain::settings::LanguagePreference;
 use solstice_domain::time::{HOUR, MINUTE, Timestamp};
 use solstice_testkit::browser::{Browser, START};
+use solstice_testkit::golden::assert_golden;
 use solstice_ui::Role;
-use solstice_ui::testing::{label, role};
+use solstice_ui::testing::{Query, button, key, label, role};
 
 /// Opens a page of the browser in a new tab.
 pub(crate) fn visit(browser: &mut Browser, address: &str) {
@@ -55,6 +56,10 @@ pub(crate) fn section_of_card(browser: Browser) -> RgbaImage {
     crop(&card, place, 1.0)
 }
 
+fn heading(words: &str) -> Query {
+    role(Role::Heading).named(words).within(key("list"))
+}
+
 fn ago(hours: i64, minutes: i64) -> Timestamp {
     START.plus(-hours * HOUR - minutes * MINUTE)
 }
@@ -85,13 +90,11 @@ fn the_section_on_screen_is_the_chosen_one() {
     let mut browser = Browser::new();
     visit(&mut browser, "solstice://library/history");
     let screen = screen(browser);
-    let dump = screen.dump();
-    let chosen: Vec<_> = dump
-        .lines()
-        .filter(|line| line.contains("selected"))
-        .collect();
-    assert_eq!(chosen.len(), 1, "{dump}");
-    assert!(chosen[0].contains("History"), "{dump}");
+    let sections = role(Role::TabList).named("Sections of the library");
+    let sections = screen.find_all(role(Role::Tab).within(sections));
+    let chosen = sections.iter().filter(|section| section.selected);
+    let names: Vec<_> = chosen.map(|section| section.name.as_str()).collect();
+    assert_eq!(names, ["History"]);
 }
 
 #[test]
@@ -116,7 +119,42 @@ fn the_files_on_their_way_are_counted_beside_the_name_of_their_section() {
     visit(&mut browser, "solstice://library/archive");
     let running = browser.state().downloads.iter();
     let running = running.filter(|file| file.status == DownloadStatus::InProgress);
-    let count = running.count().to_string();
+    let count = running.count();
     let screen = screen(browser);
-    assert!(screen.exists(label(count).within(role(Role::Tab).named("Downloads"))));
+    let section = screen.find(role(Role::Tab).named("Downloads"));
+    let told = format!("{count} in progress");
+    assert_eq!(section.description, Some(told));
+}
+
+#[test]
+fn the_archive_looks_like_its_reference() {
+    let mut browser = Browser::new();
+    archive::fill(&mut browser);
+    visit(&mut browser, "solstice://library/archive");
+    assert_golden("screens/library-archive", &card(browser, 1.0));
+}
+
+#[test]
+fn the_history_at_night_looks_like_its_reference() {
+    let mut browser = Browser::new();
+    in_french(&mut browser);
+    at_night(&mut browser);
+    history::open(&mut browser, 12, false);
+    assert_golden("screens/library-history", &card(browser, 1.0));
+}
+
+#[test]
+fn the_downloads_look_like_their_reference() {
+    let mut browser = Browser::new();
+    downloads::fill(&mut browser);
+    visit(&mut browser, "solstice://library/downloads");
+    assert_golden("screens/library-downloads", &card(browser, 1.0));
+}
+
+#[test]
+fn a_page_with_nothing_looks_like_its_reference() {
+    let mut browser = Browser::new();
+    at_night(&mut browser);
+    visit(&mut browser, "solstice://library/downloads");
+    assert_golden("screens/library-empty", &card(browser, 1.0));
 }
