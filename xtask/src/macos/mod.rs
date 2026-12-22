@@ -5,7 +5,7 @@ mod signing;
 
 use crate::cargo::{self, Build};
 use crate::chromium::Chromium;
-use crate::failure::{Failure, Result, output, run};
+use crate::failure::{Failure, Result, insist, output, run};
 use crate::icons::Icon;
 use crate::licences;
 use crate::product::{NAME, VERSION};
@@ -16,6 +16,16 @@ use std::env::consts::ARCH;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::thread;
+use std::time::Duration;
+
+/// How long to leave the system alone each time it holds the volume of the disk image.
+const PAUSES: [Duration; 4] = [
+    Duration::from_secs(5),
+    Duration::from_secs(10),
+    Duration::from_secs(20),
+    Duration::from_secs(40),
+];
 
 /// Names of the programs for cargo.
 const PROGRAM: &str = "solstice";
@@ -98,7 +108,9 @@ fn make_image(shown: &Path, image: &Path, signature: &Signature) -> Result<()> {
         NAME,
         "-srcfolder",
     ]);
-    run(hdiutil.arg(shown).arg(image))?;
+    hdiutil.arg(shown).arg(image);
+    // It mounts a volume, which macOS inspects: "Resource busy" when that is not over in time.
+    insist(&PAUSES, thread::sleep, || run(&mut hdiutil))?;
     if let Some(identity) = &signature.identity {
         let mut codesign = Command::new("codesign");
         run(codesign
