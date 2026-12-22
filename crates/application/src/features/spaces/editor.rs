@@ -36,6 +36,8 @@ pub(super) fn start_creating(ctx: &mut Context<'_>) {
     if window.kind != WindowKind::Main {
         return;
     }
+    let preferred = ctx.state.settings.default_profile;
+    let preferred = preferred.filter(|id| ctx.state.workspace.profile(*id).is_some());
     let suggested = ctx.text(&Text::NewSpace);
     let workspace = &ctx.state.workspace;
     let names = workspace.spaces().iter().map(|space| space.name.as_str());
@@ -44,7 +46,7 @@ pub(super) fn start_creating(ctx: &mut Context<'_>) {
         name: unused_name(&suggested, names),
         icon: unused_icon(workspace),
         theme: unused_theme(workspace),
-        profile,
+        profile: preferred.unwrap_or(profile),
     };
     open(ctx, draft);
 }

@@ -12,6 +12,7 @@ mod shortcuts;
 mod values;
 
 use solstice_application::features::settings::SettingsCommand;
+use solstice_application::internal_page::SettingsSection;
 use solstice_domain::settings::Settings;
 use solstice_testkit::browser::Browser;
 

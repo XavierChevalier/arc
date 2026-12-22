@@ -2,6 +2,7 @@
 
 use super::{Recording, RecordingProblem, change};
 use crate::core::Context;
+use crate::internal_page::{InternalPage, SettingsSection};
 use crate::state::State;
 use solstice_domain::settings::Settings;
 use solstice_domain::shortcuts::{
@@ -14,6 +15,18 @@ pub(super) fn record(ctx: &mut Context<'_>, id: &'static str) {
         keys: None,
         problem: None,
     });
+}
+
+/// The shell gives every key to the recording: it ends as soon as the window in use shows
+/// something else than the shortcuts.
+pub(super) fn settle(ctx: &mut Context<'_>) {
+    let shown = InternalPage::Settings(SettingsSection::Shortcuts);
+    let state = &*ctx.state;
+    let front = state.front_window().and_then(|id| state.windows.get(&id));
+    let mut panes = front.into_iter().flat_map(|it| state.active_panes(it));
+    if !panes.any(|tab| state.internal_page(tab) == Some(shown)) {
+        ctx.state.settings_form.recording = None;
+    }
 }
 
 /// Takes the keys if they are free, or says why not and goes on waiting.

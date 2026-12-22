@@ -1,6 +1,7 @@
 use super::*;
 use proptest::prelude::*;
 use solstice_application::features::settings::{Recording, RecordingProblem};
+use solstice_application::features::windows::WindowCommand;
 use solstice_domain::shortcuts::{Key, KeyPress, Modifiers, Platform, Shortcut, ids};
 
 /// The press of a key on a US keyboard.
@@ -13,8 +14,13 @@ fn press(text: &str) -> KeyPress {
     }
 }
 
-fn record(browser: &mut Browser, action: &'static str, keys: &str) {
+fn start(browser: &mut Browser, action: &'static str) {
+    browser.send(SettingsCommand::Open(SettingsSection::Shortcuts));
     browser.send(SettingsCommand::RecordShortcut(action));
+}
+
+fn record(browser: &mut Browser, action: &'static str, keys: &str) {
+    start(browser, action);
     browser.send(SettingsCommand::KeysPressed(press(keys)));
 }
 
@@ -101,9 +107,32 @@ fn escape_gives_up() {
     record(&mut browser, ids::NEW_NOTE, "Escape");
     assert_eq!(recording(&browser), None);
     assert!(labels(&browser, ids::NEW_NOTE).is_empty());
-    browser.send(SettingsCommand::RecordShortcut(ids::NEW_NOTE));
+    start(&mut browser, ids::NEW_NOTE);
     browser.send(SettingsCommand::CancelRecording);
     assert_eq!(recording(&browser), None);
+}
+
+/// The shell gives every key to the recording: elsewhere, none of them would work any more.
+#[test]
+fn the_browser_stops_listening_when_the_shortcuts_leave_the_screen() {
+    let leave: [(&str, fn(&mut Browser)); 3] = [
+        ("another section", |browser| {
+            browser.send(SettingsCommand::Open(SettingsSection::General));
+        }),
+        ("another tab", |browser| {
+            browser.open("https://example.com/");
+        }),
+        ("another window", |browser| {
+            browser.send(WindowCommand::NewPrivate);
+        }),
+    ];
+    for (place, leave) in leave {
+        let mut browser = Browser::new();
+        start(&mut browser, ids::NEW_TAB);
+        assert!(recording(&browser).is_some());
+        leave(&mut browser);
+        assert_eq!(recording(&browser), None, "{place}");
+    }
 }
 
 #[test]
@@ -118,7 +147,7 @@ fn keys_pressed_when_nothing_is_recorded_change_nothing() {
 #[test]
 fn a_symbol_reached_with_shift_is_written_as_its_key() {
     let mut browser = Browser::new();
-    browser.send(SettingsCommand::RecordShortcut(ids::NEW_NOTE));
+    start(&mut browser, ids::NEW_NOTE);
     let press = KeyPress {
         modifiers: Modifiers {
             control: true,
@@ -182,7 +211,7 @@ proptest! {
     fn accepted_keys_run_the_action(presses in proptest::collection::vec(any_press(), 1..4)) {
         let mut browser = Browser::new();
         for press in presses {
-            browser.send(SettingsCommand::RecordShortcut(ids::NEW_NOTE));
+            start(&mut browser, ids::NEW_NOTE);
             browser.send(SettingsCommand::KeysPressed(press));
             browser.send(SettingsCommand::TakeShortcut);
             if recording(&browser).is_none() {

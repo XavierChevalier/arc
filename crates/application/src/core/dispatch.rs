@@ -62,6 +62,7 @@ fn settle(ctx: &mut Context<'_>) {
     prompts::settle(ctx);
     passwords::settle(ctx);
     downloads::settle(ctx);
+    settings::settle(ctx);
 }
 
 pub(super) fn command(ctx: &mut Context<'_>, command: Command) {
