@@ -61,6 +61,8 @@ fn authentication(request: u64, tab: TabId) -> EngineEvent {
     EngineEvent::AuthenticationAsked {
         request: RequestId(request),
         tab,
+        url: PAGE.into(),
+        embedded: false,
         host: "shop.example:443".into(),
         realm: "Staff".into(),
         proxy: false,

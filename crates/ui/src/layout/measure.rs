@@ -40,7 +40,7 @@ pub(super) fn measure_text(
     });
     let one_line = matches!(
         style.lines,
-        LineMode::Single | LineMode::Middle | LineMode::Clamp(1)
+        LineMode::Single | LineMode::Middle | LineMode::Start | LineMode::Clamp(1)
     );
     let (width, height) = if natural.width <= limit || style.lines == LineMode::Single {
         (natural.width, natural.height)

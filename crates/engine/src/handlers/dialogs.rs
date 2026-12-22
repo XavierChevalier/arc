@@ -41,8 +41,8 @@ wrap_jsdialog_handler! {
                 _ => DialogKind::Alert,
             };
             let origin = site_origin(&string(origin_url)).unwrap_or_default();
-            let message = string(message_text).chars().take(LONGEST_MESSAGE).collect();
-            let default_text = string(default_prompt_text);
+            let cut = |text| string(text).chars().take(LONGEST_MESSAGE).collect();
+            let (message, default_text) = (cut(message_text), cut(default_prompt_text));
             self.page.report(move |tab| EngineEvent::DialogAsked {
                 request,
                 tab,

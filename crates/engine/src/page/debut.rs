@@ -12,7 +12,7 @@ use serde_json::json;
 use std::sync::Arc;
 use std::time::Duration;
 
-const EMPTY: &str = "about:blank";
+pub(crate) const EMPTY: &str = "about:blank";
 /// A page without our scripts is better than none.
 const PATIENCE: Duration = Duration::from_secs(2);
 

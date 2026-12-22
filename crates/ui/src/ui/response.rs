@@ -151,6 +151,8 @@ pub struct Stats {
     pub measured: u64,
     /// Texts whose glyphs had to be found.
     pub shaped: u64,
+    /// How long these texts were together, in bytes.
+    pub shaped_bytes: u64,
     /// Texts broken into lines again at another width.
     pub wrapped: u64,
 }

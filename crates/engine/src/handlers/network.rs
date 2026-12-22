@@ -2,6 +2,7 @@
 
 use crate::filter::{FilterRequest, Judgement, Policy, ResourceKind};
 use crate::locks::lock;
+use crate::mapping::address::{Verdict, judge};
 use crate::page::{Page, Role, Shared};
 use crate::strings::owned;
 use cef::{
@@ -64,7 +65,7 @@ wrap_resource_request_handler! {
                 *allow = 0;
             }
             if let (Some(page), Some(request)) = (&self.page, request) {
-                page.leave_to_system(&owned(&request.url()));
+                page.leave_to_system(&owned(&request.url()), None);
             }
         }
     }
@@ -104,7 +105,12 @@ wrap_request_context_handler! {
 fn examine(policy: &Policy, page: Option<&Page>, request: &Request) -> ReturnValue {
     let url = owned(&request.url());
     if !(url.starts_with("http") || url.starts_with("ws")) {
-        return ReturnValue::CONTINUE;
+        // For another application: `Navigation` told that the page leads there. Going on would
+        // replace the page by an error.
+        return match judge("", &url) {
+            Verdict::External if page.is_some() => ReturnValue::CANCEL,
+            _ => ReturnValue::CONTINUE,
+        };
     }
     for (name, value) in policy.signals() {
         request.set_header_by_name(Some(&(*name).into()), Some(&(*value).into()), 1);

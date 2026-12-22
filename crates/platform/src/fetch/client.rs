@@ -101,15 +101,18 @@ impl Client {
     ) -> Result<Fetched, FetchError> {
         let deadline = Instant::now() + limits.timeout;
         let mut url = Url::parse(&request.url).map_err(|_| FetchError::InvalidAddress)?;
+        let mut asked_by = request.from_page.clone();
         for _ in 0..=MAX_REDIRECTS {
             if cancelled() {
                 return Err(FetchError::Cancelled);
             }
-            let target = Target::check(url, request.from_page.as_deref())?;
+            let target = Target::check(url, asked_by.as_deref())?;
             let response = self.ask(&target, request.purpose, deadline)?;
             let status = response.status();
             if let Some(next) = redirection(&target.url, &response) {
                 url = next?;
+                // Whoever chose the first address, this one comes from the server.
+                asked_by = Some(target.url.into());
                 continue;
             }
             if !status.is_success() {
@@ -334,6 +337,39 @@ mod tests {
         let server = WebServer::start(site).unwrap();
         assert_eq!(fetch(&server, "/clear"), Err(FetchError::NotSecure));
         assert_eq!(fetch(&server, "/file"), Err(FetchError::InvalidAddress));
+    }
+
+    #[test]
+    fn a_server_the_user_chose_cannot_send_us_into_the_private_network() {
+        let neighbour = WebServer::start(Site::new().fixed("/", Response::text("secret"))).unwrap();
+        // The same machine under a name the server of the feed does not have.
+        let neighbour_url = neighbour.url_at("localhost", "/");
+        let site = Site::new()
+            .fixed("/neighbour", Response::redirect(&neighbour_url))
+            .fixed("/router", Response::redirect("https://192.168.1.1/"));
+        let server = WebServer::start(site).unwrap();
+        for path in ["/neighbour", "/router"] {
+            let refused = Err(FetchError::PrivateAddress);
+            assert_eq!(fetch(&server, path), refused, "{path}");
+        }
+        assert!(neighbour.requests().is_empty());
+    }
+
+    #[test]
+    fn a_login_the_user_gave_survives_a_redirect_of_the_same_server() {
+        let site = Site::new()
+            .fixed("/feed", Response::redirect("/feed.xml"))
+            .fixed("/feed.xml", Response::text("<feed/>"));
+        let server = WebServer::start(site).unwrap();
+        let private = server.url("/feed").replace("//", "//ada:secret@");
+        let client = Client::new();
+        client
+            .exchange(&request(private), LIMITS, &|| false)
+            .unwrap();
+        for request in server.requests() {
+            let login = request.header("Authorization");
+            assert_eq!(login, Some("Basic YWRhOnNlY3JldA=="), "{}", request.path);
+        }
     }
 
     #[test]

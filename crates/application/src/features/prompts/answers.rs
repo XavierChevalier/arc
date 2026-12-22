@@ -8,7 +8,6 @@ use crate::features::{downloads, passwords, permissions, tabs};
 use crate::ports::engine::{CertificateSummary, DialogKind, EngineRequest, RequestId};
 use solstice_domain::ids::TabId;
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
-use solstice_domain::web_address::origin_of;
 
 pub(super) fn give(ctx: &mut Context<'_>, tab: TabId, question: PageQuestion, answer: Answer) {
     let agreed = answer.is_positive();
@@ -67,7 +66,9 @@ pub(super) fn give(ctx: &mut Context<'_>, tab: TabId, question: PageQuestion, an
             _ if agreed => passwords::save(ctx, tab, origin, username, password),
             _ => {}
         },
-        PageQuestion::OpenApplication { url } => application(ctx, tab, url, &answer),
+        PageQuestion::OpenApplication { url, origin } => {
+            application(ctx, tab, url, origin.as_deref(), &answer);
+        }
         PageQuestion::DangerousDownload { download, .. } if agreed => {
             downloads::accept(ctx, download);
         }
@@ -98,10 +99,15 @@ fn dialog(
     });
 }
 
-fn application(ctx: &mut Context<'_>, tab: TabId, url: String, answer: &Answer) {
-    if let Some(origin) = ctx.state.address(tab).and_then(origin_of) {
-        let asked = [PermissionKind::OpenExternalApp];
-        remember(ctx, tab, &origin, &asked, answer);
+fn application(
+    ctx: &mut Context<'_>,
+    tab: TabId,
+    url: String,
+    origin: Option<&str>,
+    answer: &Answer,
+) {
+    if let Some(origin) = origin {
+        remember(ctx, tab, origin, &[PermissionKind::OpenExternalApp], answer);
     }
     if answer.is_positive() {
         ctx.system(SystemRequest::OpenAddress(url));

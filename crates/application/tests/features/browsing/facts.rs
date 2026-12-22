@@ -5,6 +5,7 @@ use solstice_application::effect::WindowRequest;
 use solstice_application::event::WindowEvent;
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::tabs::TabCommand;
+use solstice_application::features::toasts::Message;
 use solstice_application::ports::engine::{ContextTarget, EngineEvent, EngineRequest};
 use solstice_application::ports::system::WindowPlacement;
 use solstice_application::state::LivePage;
@@ -224,6 +225,48 @@ fn a_page_covers_the_whole_window_and_gives_it_back() {
     browser.report(covers(false));
     assert_eq!(browser.window().covering_tab, None);
     assert!(browser.take_effects().contains(&asks(false)));
+}
+
+/// Nothing else on screen belongs to the browser: the page could draw a false one.
+#[test]
+fn a_page_that_covers_the_window_is_named_until_it_leaves() {
+    let mut browser = Browser::new();
+    let tab = browser.open(PAGE);
+    let covers = |fullscreen| EngineEvent::FullscreenChanged { tab, fullscreen };
+    browser.report(covers(true));
+    let messages = |browser: &Browser| {
+        let toasts = browser.window().toasts.iter();
+        toasts
+            .map(|toast| toast.message.clone())
+            .collect::<Vec<_>>()
+    };
+    let host = Some("example.com".to_owned());
+    assert_eq!(messages(&browser), [Message::PageCoversWindow { host }]);
+    browser.report(covers(false));
+    assert_eq!(messages(&browser), []);
+}
+
+#[test]
+fn a_page_that_covers_the_window_cannot_bury_its_name_under_messages() {
+    let mut browser = Browser::new();
+    let tab = browser.open(PAGE);
+    let fullscreen = true;
+    browser.report(EngineEvent::FullscreenChanged { tab, fullscreen });
+    for (url, user_gesture) in [("https://ads.example/", false), ("file:///", true)] {
+        browser.report(EngineEvent::OpenRequested {
+            opener: tab,
+            url: url.into(),
+            disposition: Disposition::NewTab,
+            user_gesture,
+        });
+    }
+    browser.send(TabCommand::CopyAddress(tab));
+    browser.send(TabCommand::CopyMarkdown(tab));
+    let host = Some("example.com".to_owned());
+    let name = Message::PageCoversWindow { host };
+    let toasts = &browser.window().toasts;
+    assert!(toasts.iter().any(|toast| toast.message == name));
+    assert_eq!(toasts.len(), 4, "the others still make room");
 }
 
 #[test]

@@ -77,12 +77,10 @@ fn site(view: &View<'_>, kit: &Kit, tab: TabId) -> Vec<Element> {
         None if internal => ConnectionSecurity::Internal,
         None => ConnectionSecurity::default(),
     };
-    let name = name(view, tab);
     let mut parts = vec![
         connection(view, kit, security, page.is_some()),
-        text(name)
+        name(view, tab)
             .weight(500)
-            .truncate()
             .fill_space()
             .cursor(Cursor::Text),
     ];
@@ -101,15 +99,19 @@ fn site(view: &View<'_>, kit: &Kit, tab: TabId) -> Vec<Element> {
     parts
 }
 
-/// The site rather than the address: it is what tells whom one is talking to.
-fn name(view: &View<'_>, tab: TabId) -> Cow<'static, str> {
+/// The site rather than the address: it is what tells whom one is talking to. When it is too long
+/// its end stays, the part nobody else can have.
+fn name(view: &View<'_>, tab: TabId) -> Element {
     let address = view.state.address(tab).unwrap_or_default();
     match host_of(address).filter(|host| !host.is_empty()) {
-        Some(host) if view.state.internal_page(tab).is_none() => Cow::Owned(display_host(&host)),
+        Some(host) if view.state.internal_page(tab).is_none() => {
+            text(display_host(&host)).truncate_start()
+        }
         _ => {
             let title = view.state.workspace_of(view.window).display_title(tab);
             let title = title.filter(|_| view.state.internal_page(tab).is_some());
-            Cow::Owned(title.map_or_else(|| brief_address(address).into_owned(), Cow::into_owned))
+            let name = title.map_or_else(|| brief_address(address).into_owned(), Cow::into_owned);
+            text(name).truncate()
         }
     }
 }

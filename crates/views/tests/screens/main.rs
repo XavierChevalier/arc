@@ -15,6 +15,7 @@ mod prompts;
 mod settings;
 mod sidebar;
 mod space_editor;
+mod speakers;
 mod stage;
 mod support;
 mod tweaks;

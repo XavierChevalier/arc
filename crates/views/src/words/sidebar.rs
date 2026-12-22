@@ -26,7 +26,7 @@ words! {
         | "Non sécurisé\u{a0}: d’autres peuvent lire ou modifier cette page";
     sidebar_connection_broken => "The identity of this site cannot be checked"
         | "L’identité de ce site ne peut pas être vérifiée";
-    sidebar_connection_local => "File on this computer" | "Fichier de cet ordinateur";
+    sidebar_connection_local => "On your computer or your network" | "Sur votre ordinateur ou votre réseau";
     sidebar_connection_internal => "Page of Solstice" | "Page de Solstice";
     sidebar_site_panel_of(state: &str) => "{state}. About this site" | "{state}. À propos de ce site";
     sidebar_tweak_site => "Tweak this site" | "Retoucher ce site";

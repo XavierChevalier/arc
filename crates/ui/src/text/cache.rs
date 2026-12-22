@@ -61,6 +61,7 @@ struct Entry {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct TextWork {
     pub shaped: u64,
+    pub shaped_bytes: u64,
     pub wrapped: u64,
 }
 
@@ -131,8 +132,11 @@ impl TextEngine {
     fn entry(&mut self, request: &Request<'_>) -> (&mut Entry, &mut FontSystem, &mut TextWork) {
         let (system, work) = (&mut self.system, &mut self.work);
         let mut create = || {
+            let entry = Entry::new(system, request);
+            let lines = entry.buffer.lines.iter();
             work.shaped += 1;
-            Entry::new(system, request)
+            work.shaped_bytes += lines.map(|line| line.text().len() as u64).sum::<u64>();
+            entry
         };
         let entry = match self.entries.entry(Fingerprint::of(request)) {
             Slot::Vacant(slot) => slot.insert(create()),

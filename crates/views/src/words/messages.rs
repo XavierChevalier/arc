@@ -1,6 +1,7 @@
 //! Toasts and problems.
 
 use super::{Words, words};
+use crate::stage::names;
 use solstice_application::features::toasts::{Message, Offer, Problem};
 use solstice_application::ports::storage::StorageError;
 use std::borrow::Cow;
@@ -35,6 +36,12 @@ impl Words {
             Message::HistoryImported { pages } => self.toast_pages_imported(*pages),
             Message::BookmarksExported { path } => self.toast_bookmarks_exported(&file_name(path)),
             Message::PopupBlocked { host } => self.toast_popup_blocked(host),
+            Message::PageCoversWindow { host: Some(host) } => {
+                self.toast_page_covers(&names::shortened(host))
+            }
+            Message::PageCoversWindow { host: None } => {
+                self.toast_page_covers(&self.ask_unknown_site())
+            }
             Message::DataCleared => self.toast_data_cleared(),
             Message::DefaultBrowser => self.toast_default_browser(),
             Message::Problem(problem) => self.problem(problem),
@@ -123,6 +130,7 @@ words! {
     toast_bookmarks_imported(count: usize) => "{count} bookmarks brought in" | "{count} signets importés";
     toast_bookmarks_exported(file: &str) => "Bookmarks saved: {file}" | "Signets enregistrés\u{a0}: {file}";
     toast_popup_blocked(host: &str) => "{host} tried to open a window by itself" | "{host} a voulu ouvrir une fenêtre sans vous demander";
+    toast_page_covers(site: &str) => "{site} covers the whole screen. Press Esc to go back." | "{site} occupe tout l’écran. Appuyez sur Échap pour revenir.";
     toast_data_cleared => "Browsing data cleared" | "Données de navigation effacées";
     toast_default_browser => "Links now open in Solstice" | "Les liens s’ouvrent désormais dans Solstice";
     toast_dismiss => "Dismiss" | "Masquer";

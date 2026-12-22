@@ -132,7 +132,7 @@ fn address(view: &View<'_>, tab: Option<TabId>, is_mini: bool) -> Element {
         (view.words.page_edit_address(), CommandBarMode::EditAddress)
     };
     let shown = if url.is_empty() {
-        lettering::muted(tokens, view.words.page_no_address())
+        lettering::muted(tokens, view.words.page_no_address()).truncate()
     } else {
         written_address(view, url)
     };
@@ -147,7 +147,7 @@ fn address(view: &View<'_>, tab: Option<TabId>, is_mini: bool) -> Element {
         .cursor(Cursor::Text)
         .when_focus_visible(|s| s.border(2.0, colors.accent))
         .on_click(CommandBarCommand::Open(mode).into())
-        .child(shown.truncate().fill_space().decorative());
+        .child(shown.fill_space().decorative());
     row()
         .height(30.0)
         .fill_space()
@@ -163,7 +163,8 @@ fn address(view: &View<'_>, tab: Option<TabId>, is_mini: bool) -> Element {
         .child(field)
 }
 
-/// The host stands out: it is the part that says who is speaking.
+/// The host stands out: it is the part that says who is speaking. The rest gives way first, and a
+/// host wider than the toolbar loses its start, which anybody can write.
 fn written_address(view: &View<'_>, url: &str) -> Element {
     let tokens = view.tokens();
     let address = display_address(url);
@@ -172,11 +173,18 @@ fn written_address(view: &View<'_>, url: &str) -> Element {
         let start = address.find(&host)?;
         Some(start..start + host.len())
     });
+    let Some(host) = host else {
+        return lettering::muted(tokens, address).truncate();
+    };
     let strong = Highlight {
         color: Some(tokens.colors.text),
         ..Highlight::default()
     };
-    lettering::muted(tokens, address).highlight(host, strong)
+    let (named, rest) = address.split_at(host.end);
+    let named = lettering::muted(tokens, named.to_owned()).highlight([host], strong);
+    let named = named.truncate_start().shrink(0.0).max_width(percent(100.0));
+    let rest = lettering::muted(tokens, rest.to_owned()).truncate();
+    row().clip().child(named).child(rest.fill_space())
 }
 
 /// Pages of the browser have nothing to tell.

@@ -82,7 +82,10 @@ fn the_state_of_the_connection_leads_to_what_is_known_about_the_site() {
         (ConnectionSecurity::Secure, "Secure connection"),
         (ConnectionSecurity::Insecure, "Not secure"),
         (ConnectionSecurity::Broken, "cannot be checked"),
-        (ConnectionSecurity::Local, "on this computer"),
+        (
+            ConnectionSecurity::Local,
+            "On your computer or your network",
+        ),
     ];
     for (security, words) in states {
         let Known {

@@ -52,6 +52,11 @@ impl Attribution {
             .map_or(&self.committed, |upcoming| &upcoming.address)
     }
 
+    /// Whether `address` is the page itself, rather than something in it.
+    pub(crate) fn is_document(&self, address: &str) -> bool {
+        without_fragment(self.latest()) == without_fragment(address)
+    }
+
     /// Counts a blocked request; gives the new total if it concerns the document on screen.
     pub(crate) fn blocked(&mut self, site: &str) -> Option<u32> {
         match &mut self.upcoming {
@@ -69,6 +74,10 @@ impl Attribution {
     pub(crate) fn total(&self) -> u32 {
         self.blocked
     }
+}
+
+fn without_fragment(address: &str) -> &str {
+    address.split('#').next().unwrap_or_default()
 }
 
 fn is_from(address: &str, site: &str) -> bool {
@@ -124,6 +133,17 @@ mod tests {
         page.document_requested("https://a.example/file.zip");
         page.abandoned();
         assert_eq!(page.document("https://a.example/"), "https://a.example/");
+    }
+
+    #[test]
+    fn a_document_is_not_mistaken_for_what_it_contains() {
+        let mut page = Attribution::default();
+        page.committed("https://a.example/");
+        assert!(page.is_document("https://a.example/"));
+        page.document_requested("https://b.example/private#part");
+        assert!(page.is_document("https://b.example/private"));
+        assert!(!page.is_document("https://b.example/private/frame"));
+        assert!(!page.is_document("https://a.example/"));
     }
 
     #[test]

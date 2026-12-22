@@ -2,7 +2,7 @@ use crate::locks::lock;
 use crate::mapping::address::devtools_address;
 use crate::mapping::security::{Connection, security};
 use crate::mapping::zoom;
-use crate::page::Page;
+use crate::page::{EMPTY, Page};
 use crate::strings::{owned, string};
 use cef::sys::{cef_cert_status_t, cef_ssl_content_status_t};
 use cef::{
@@ -80,6 +80,7 @@ wrap_load_handler! {
             if code == ABORTED || frame.is_none_or(|frame| frame.is_main() != 1) {
                 return;
             }
+            lock(&self.page.visit).answered();
             let (name, url) = (string(error_text), string(failed_url));
             self.page.report(move |tab| EngineEvent::LoadFailed { tab, code, name, url });
         }
@@ -100,7 +101,7 @@ impl Page {
         };
         let address = address.as_str();
         lock(&self.visit).committed(address);
-        if address != "about:blank" && self.threshold.cross() {
+        if address != EMPTY && self.threshold.cross() {
             self.move_scripts_in();
         }
         let blocked = {
@@ -133,13 +134,19 @@ impl Page {
         }
     }
 
-    fn settled(&self) {
-        {
+    fn settled(self: &Arc<Self>) {
+        let let_down = {
             let mut visit = lock(&self.visit);
             visit.settled();
             visit.loaded(Instant::now());
-        }
+            visit.was_let_down()
+        };
         lock(&self.requests).abandoned();
+        if let_down {
+            // The empty document stays, and belongs to the opener, which may write anything in it.
+            // It must not do so under the address of somebody else.
+            self.document_committed(EMPTY.to_owned());
+        }
     }
 
     pub(crate) fn report_missing_icon(&self, now: Instant) {

@@ -51,6 +51,7 @@ fn manner(toast: &Toast) -> (Tone, f64) {
         Message::TabsArchived(_)
         | Message::TabsSorted
         | Message::LinkOpenedIn { .. }
+        | Message::PageCoversWindow { .. }
         | Message::DownloadStarted { .. } => Tone::Neutral,
         _ => Tone::Success,
     };

@@ -34,13 +34,19 @@ pub(crate) fn view(view: &View<'_>, prompt: &Prompt) -> Element {
             ..
         } => permission::view(view, prompt, &of_origin(origin), permissions),
         PageQuestion::Authentication {
-            host, realm, proxy, ..
+            url,
+            embedded,
+            host,
+            realm,
+            proxy,
+            ..
         } => {
-            let is_proxy = *proxy;
             let server = Server {
-                host,
+                url,
+                host: &names::shortened(host),
                 realm,
-                is_proxy,
+                is_proxy: *proxy,
+                is_embedded: *embedded,
             };
             sign_in::view(view, prompt, &server)
         }
@@ -81,8 +87,8 @@ pub(crate) fn view(view: &View<'_>, prompt: &Prompt) -> Element {
             update,
             ..
         } => choices::save_password(view, prompt, &of_origin(origin), username, *update),
-        PageQuestion::OpenApplication { url } => {
-            choices::open_application(view, prompt, &of_tab(), url)
+        PageQuestion::OpenApplication { url, origin } => {
+            choices::open_application(view, prompt, origin.as_deref(), url)
         }
         PageQuestion::DangerousDownload {
             download,

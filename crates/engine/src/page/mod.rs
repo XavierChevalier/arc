@@ -7,7 +7,7 @@ mod threshold;
 mod view;
 mod visit;
 
-pub(crate) use debut::Debut;
+pub(crate) use debut::{Debut, EMPTY};
 pub(crate) use popup::Popups;
 pub(crate) use shared::Shared;
 pub(crate) use view::View;

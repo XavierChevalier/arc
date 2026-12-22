@@ -163,6 +163,23 @@ fn a_password_is_shown_on_demand_and_hidden_again() {
 }
 
 #[test]
+fn a_shown_password_is_never_part_of_what_is_written_for_developers() {
+    let mut browser = list();
+    browser.send(PasswordCommand::Reveal(BANK));
+    vault_gives(&mut browser);
+    let view = solstice_views::window(
+        browser.state(),
+        browser.window_id(),
+        &solstice_views::NoImages,
+        browser.now(),
+        0,
+    );
+    let written = format!("{view:?}");
+    assert!(written.contains("bank.example"), "the list is on screen");
+    assert!(!written.contains(SECRET));
+}
+
+#[test]
 fn a_password_hides_by_itself() {
     let mut screen = screen(list());
     screen.click(button("Show the password").within(row("bank.example")));

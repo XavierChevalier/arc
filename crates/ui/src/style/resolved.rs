@@ -234,6 +234,8 @@ pub enum LineMode {
     Clamp(u16),
     /// One line keeping both ends, for addresses and file names.
     Middle,
+    /// One line keeping its end, for names of sites.
+    Start,
 }
 
 /// Inherited by descendants, unlike the rest.
