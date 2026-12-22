@@ -4416,6 +4416,7 @@ dependencies = [
  "sha2",
  "solstice-application",
  "solstice-domain",
+ "solstice-testkit",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",

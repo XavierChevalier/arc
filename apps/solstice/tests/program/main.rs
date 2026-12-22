@@ -22,6 +22,7 @@ use solstice_app::launch::Data;
 use solstice_application::ports::storage::{DocumentKey, Documents as _};
 use solstice_domain::settings::{ExternalLinkTarget, Settings};
 use solstice_storage::Directories;
+use solstice_testkit::sandbox;
 use solstice_testkit::web_server::{Site, WebServer};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -55,8 +56,7 @@ impl Running {
         command
             .arg("--directory")
             .arg(directory)
-            // Containers run tests as root, where the sandbox does not start.
-            .arg("--no-sandbox")
+            .args((!sandbox::is_possible()).then_some("--no-sandbox"))
             .arg(address)
             .env("DISPLAY", display.name())
             .env_remove("WAYLAND_DISPLAY")

@@ -15,6 +15,7 @@ use solstice_engine::{CefEngine, Display, EngineOptions, Graphics, Sandbox, Wake
 use solstice_platform::{Reporter, UserFolders, WebFetcher};
 use solstice_render::{AdapterChoice, Offscreen};
 use solstice_storage::{Directories, MemoryKeyStore, Vault};
+use solstice_testkit::sandbox;
 use solstice_testkit::web_server::WebServer;
 use solstice_ui::{Fonts, Point, Wake as Alarm};
 use std::path::{Path, PathBuf};
@@ -270,8 +271,11 @@ const NOTHING_ELSE: &str = "MAP * ~NOTFOUND , EXCLUDE 127.0.0.1";
 
 fn engine_options(outfit: &Outfit, wake: Wake) -> EngineOptions {
     EngineOptions {
-        // Containers run tests as root, where the sandbox does not start.
-        sandbox: Sandbox::Disabled,
+        sandbox: if sandbox::is_possible() {
+            Sandbox::Enabled
+        } else {
+            Sandbox::Disabled
+        },
         display: display(),
         graphics: Graphics::Software,
         first_download: outfit.data.first_download(),

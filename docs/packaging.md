@@ -80,6 +80,15 @@ is possible Chromium refuses to start and says so. We never turn the sandbox off
 
   then `sudo apparmor_parser -r /etc/apparmor.d/solstice`.
 
+### Trying a package
+
+`cargo xtask bundle` ends by asking the program its version, which starts nothing.
+`packaging/linux/try.sh solstice` opens a page on a display in memory, waits until its colour is
+there, checks that sites are in the sandbox and asks the browser to leave. It takes any program:
+the one of an installed package, or `dist/solstice-<version>-linux-<arch>/bin/solstice`. The tests
+of every change and the build of each release install the Debian package and run it. It needs `Xvfb`,
+and an ordinary user: Chromium has no sandbox for root.
+
 ## macOS
 
     macos/Solstice.app

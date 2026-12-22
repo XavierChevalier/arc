@@ -45,9 +45,17 @@ jobs:
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - run: cargo xtask bundle --release
       - name: The package can be installed and starts
+        timeout-minutes: 5
         run: |
           sudo apt-get install -y --no-install-recommends ./dist/solstice_*.deb
-          solstice --version
+          dbus-run-session -- packaging/linux/try.sh solstice tests-output/start
+      - name: Keep what the browser said
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tests-output-linux
+          path: tests-output
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: linux

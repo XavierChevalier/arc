@@ -18,6 +18,7 @@ mod visit;
 
 use session::{Outcome, SKIPPED, Session};
 use solstice_engine::{Display, EngineOptions, Graphics, Sandbox, run_subprocess_if_needed};
+use solstice_testkit::sandbox;
 use std::process::ExitCode;
 use std::time::Instant;
 
@@ -120,18 +121,11 @@ fn logged(options: EngineOptions) -> EngineOptions {
     options
 }
 
-/// The sandbox starts neither for root, whom containers run tests as, nor where the system keeps
-/// ordinary users from making namespaces.
 fn sandbox() -> Sandbox {
-    let read = |path| std::fs::read_to_string(path).unwrap_or_default();
-    let is_root = read("/proc/self/status")
-        .lines()
-        .any(|line| line.starts_with("Uid:\t0"));
-    let restricted = read("/proc/sys/kernel/apparmor_restrict_unprivileged_userns");
-    if is_root || restricted.trim() == "1" {
-        Sandbox::Disabled
-    } else {
+    if sandbox::is_possible() {
         Sandbox::Enabled
+    } else {
+        Sandbox::Disabled
     }
 }
 
