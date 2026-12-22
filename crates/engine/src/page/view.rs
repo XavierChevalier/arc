@@ -1,5 +1,9 @@
 use solstice_application::ports::engine::{Buttons, Cursor};
 use solstice_domain::geometry::{Point, Rect, Size};
+use std::time::{Duration, Instant};
+
+/// A piece of a long capture that takes longer than this is not worth a frozen page.
+const POSE: Duration = Duration::from_secs(5);
 
 /// How a page is shown, whether its browser exists yet or not.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,6 +30,8 @@ pub(crate) struct View {
     pub(crate) wheel_rest: Point,
     /// Something was painted while nobody was there to receive it.
     pub(crate) repaint: bool,
+    /// Since when Chromium has been moving the page around to take a long picture of it.
+    pub(crate) posing: Option<Instant>,
 }
 
 impl Default for View {
@@ -45,11 +51,17 @@ impl Default for View {
             pointer: Point::default(),
             wheel_rest: Point::default(),
             repaint: false,
+            posing: None,
         }
     }
 }
 
 impl View {
+    /// Whether what is painted is for a picture, not for the user.
+    pub(crate) fn is_posing(&self) -> bool {
+        self.posing.is_some_and(|since| since.elapsed() < POSE)
+    }
+
     /// Chromium needs at least one whole pixel to paint on.
     pub(crate) fn area(&self) -> cef::Rect {
         let side = |length: f32| {

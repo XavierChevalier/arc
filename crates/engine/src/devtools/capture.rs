@@ -1,6 +1,7 @@
 use super::mosaic::stitch;
 use super::protocol::Command;
 use super::worlds::Session;
+use crate::locks::lock;
 use crate::page::Page;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -9,6 +10,7 @@ use serde_json::{Value, json};
 use solstice_application::ports::engine::{CaptureArea, EngineEvent};
 use std::collections::VecDeque;
 use std::sync::Arc;
+use std::time::Instant;
 
 /// Longest side of a picture in physical pixels: graphics drivers go no further.
 const LONGEST: f64 = 16_384.0;
@@ -54,6 +56,9 @@ impl Page {
                 .and_then(|layout| serde_json::from_value::<Layout>(layout).ok())
                 .and_then(|layout| clip(area, layout, scale).map(|clip| tiles(clip, layout, scale)))
                 .unwrap_or_default();
+            if clips.len() > 1 {
+                lock(&page.view).posing = Some(Instant::now());
+            }
             page.shoot(clips, Vec::new());
         });
     }
@@ -80,9 +85,35 @@ impl Page {
         {
             Some(picture) => {
                 done.push(picture);
+                page.keep_posing();
                 page.shoot(clips, done);
             }
-            None => page.deliver(Vec::new()),
+            None => {
+                page.stop_posing();
+                page.deliver(Vec::new());
+            }
+        });
+    }
+
+    fn keep_posing(&self) {
+        let mut view = lock(&self.view);
+        view.posing = view.posing.map(|_| Instant::now());
+    }
+
+    /// Shows the page again, as it is now.
+    fn stop_posing(self: &Arc<Self>) {
+        if lock(&self.view).posing.is_none() {
+            return;
+        }
+        // Chromium answers before the page is back in its place. What it paints for this picture,
+        // which nobody looks at, is.
+        let smallest = json!({ "format": "jpeg", "quality": 1 });
+        let command = Command::new("Page.captureScreenshot", smallest);
+        self.ask(&Session::Page, &command, |page, _| {
+            let mut view = lock(&page.view);
+            view.posing = None;
+            view.repaint = true;
+            page.shared.outbox.request_collection();
         });
     }
 
@@ -91,6 +122,7 @@ impl Page {
             self.deliver(tiles.pop().unwrap_or_default());
             return;
         }
+        self.stop_posing();
         // Compressing a long picture takes a moment, during which pages must stay responsive.
         let page = Arc::clone(self);
         std::thread::spawn(move || {

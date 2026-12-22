@@ -14,6 +14,7 @@ checks![
     a_capture_shows_what_is_on_screen,
     a_captured_region_follows_the_scroll,
     a_capture_can_show_the_whole_page,
+    a_page_stays_still_while_the_whole_of_it_is_captured,
     pages_know_when_they_fill_the_screen,
 ];
 
@@ -163,6 +164,31 @@ fn a_capture_can_show_the_whole_page(session: &mut Session) -> Outcome {
         "the end is not blue"
     );
     Ok(())
+}
+
+/// Chromium moves and lays the page out again for each piece of a long picture.
+fn a_page_stays_still_while_the_whole_of_it_is_captured(session: &mut Session) -> Outcome {
+    let html = format!("{STRIPES}<script>onclick = () => scrollTo(0, 1000)</script>");
+    let tab = session.show("/shot-still", &html)?;
+    session.picture(tab, "the top of the page", is_red)?;
+    let mut moved = false;
+    // The second one waits until the page is back in its place.
+    for area in [CaptureArea::FullPage, CaptureArea::Viewport] {
+        session.request(EngineRequest::Capture { tab, area });
+        session.wait("a capture", |session| {
+            let mut pictures = session.pictures.0.iter();
+            moved |= pictures.any(|picture| picture.tab == tab && !is_red(picture));
+            let is_capture = |event: &EngineEvent| matches!(event, EngineEvent::Captured { .. });
+            let taken = session.events.iter().position(is_capture)?;
+            session.events.drain(..=taken);
+            Some(())
+        })?;
+    }
+    ensure!(!moved, "the page was seen moving");
+    session.click(tab, 50.0, 50.0);
+    session.picture(tab, "the page following the user again", |picture| {
+        picture.color(5, 5) == [0, 0, 255]
+    })
 }
 
 fn pages_know_when_they_fill_the_screen(session: &mut Session) -> Outcome {
