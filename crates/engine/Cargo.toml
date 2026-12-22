@@ -17,7 +17,7 @@ base64.workspace = true
 cef.workspace = true
 # Not used by name. `cef` accepts any later version of it, and it is this one that chooses which
 # Chromium is downloaded: left free, an update would bring a Chromium our bindings do not describe.
-cef-dll-sys = "=151.3.0"
+cef-dll-sys = "=158.1.1"
 image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
