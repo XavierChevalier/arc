@@ -27,8 +27,8 @@ fn main() {
     println!("on {}", screen.gpu().description());
     println!("for each picture, in milliseconds: until our thread is free, and until it is drawn");
     println!(
-        "{:<10}{:<34}{:>8}{:>8}{:>8}{:>10}",
-        "page", "what changed", "MiB", "ours", "worst", "drawn"
+        "{:<10}{:<28}{:>8}{:>8}{:>8}{:>10}{:>8}",
+        "page", "what changed", "MiB", "best", "usual", "best", "usual"
     );
     for (name, size) in SCREENS {
         let [width, height] = size;
@@ -84,10 +84,11 @@ fn window(screen: &Offscreen, [width, height]: [u32; 2]) -> wgpu::TextureView {
     texture.create_view(&wgpu::TextureViewDescriptor::default())
 }
 
-fn usual_and_worst(mut times: Vec<f64>) -> (f64, f64) {
+/// On a busy machine, only the best time says something.
+fn best_and_usual(mut times: Vec<f64>) -> (f64, f64) {
     times.sort_unstable_by(f64::total_cmp);
     let usual = times.get(times.len() / 2).copied().unwrap_or_default();
-    (usual, times.last().copied().unwrap_or_default())
+    (times.first().copied().unwrap_or_default(), usual)
 }
 
 fn whole([width, height]: [u32; 2]) -> PixelRect {
@@ -132,7 +133,8 @@ fn measure(screen: &mut Offscreen, page: &str, what: &str, size: [u32; 2], damag
     }
     let bytes: u32 = damage.iter().map(|area| area.width * area.height * 4).sum();
     let mib = f64::from(bytes) / f64::from(1 << 20);
-    let (usual, worst) = usual_and_worst(ours);
-    let (drawn, _) = usual_and_worst(drawn);
-    println!("{page:<10}{what:<34}{mib:>8.2}{usual:>8.2}{worst:>8.2}{drawn:>10.2}");
+    let (best, usual) = best_and_usual(ours);
+    print!("{page:<10}{what:<28}{mib:>8.2}{best:>8.2}{usual:>8.2}");
+    let (best, usual) = best_and_usual(drawn);
+    println!("{best:>10.2}{usual:>8.2}");
 }

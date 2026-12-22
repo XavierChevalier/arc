@@ -197,14 +197,15 @@ impl DesktopWindow {
         // X11 does not tell that a minimized window is out of sight, but tells when it is back.
         let is_minimized = cfg!(target_os = "linux") && self.window.is_minimized() == Some(true);
         let covered = is_minimized.then_some(WindowInput::Covered(true));
-        let news = placed.into_iter().chain(self.refresh()).chain(covered);
+        let news = placed.into_iter().chain([self.refresh()]).chain(covered);
         news.collect()
     }
 
-    /// The rate of the screen it is on.
-    pub(super) fn refresh(&self) -> Option<WindowInput> {
-        let millihertz = self.window.current_monitor()?.refresh_rate_millihertz()?;
-        let hertz = f64::from(millihertz) / 1_000.0;
-        Some(WindowInput::Refresh { hertz })
+    /// The rate of the screen it is on. Those in memory, or far away, do not say.
+    pub(super) fn refresh(&self) -> WindowInput {
+        let monitor = self.window.current_monitor();
+        let millihertz = monitor.and_then(|monitor| monitor.refresh_rate_millihertz());
+        let hertz = f64::from(millihertz.unwrap_or(USUAL_RATE)) / 1_000.0;
+        WindowInput::Refresh { hertz }
     }
 }
