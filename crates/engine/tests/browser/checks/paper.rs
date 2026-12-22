@@ -15,6 +15,8 @@ checks![
     a_frame_of_another_site_cannot_print_unasked,
     words_are_found_and_counted,
     the_next_result_can_be_asked_for,
+    a_word_typed_letter_by_letter_stays_on_its_first_result,
+    words_are_found_again_after_a_search_was_closed,
 ];
 
 fn is_pdf(path: &std::path::Path) -> Outcome {
@@ -206,6 +208,30 @@ fn words_are_found_and_counted(session: &mut Session) -> Outcome {
     found(session, (1, 3))?;
     find(session, tab, "whale", true, false);
     found(session, (0, 0))?;
+    session.request(EngineRequest::StopFinding { tab });
+    Ok(())
+}
+
+fn a_word_typed_letter_by_letter_stays_on_its_first_result(session: &mut Session) -> Outcome {
+    let tab = session.show("/find-typed", TEXT)?;
+    for word in ["fi", "fis", "fish"] {
+        find(session, tab, word, true, false);
+        found(session, (1, 3))?;
+    }
+    session.request(EngineRequest::StopFinding { tab });
+    Ok(())
+}
+
+fn words_are_found_again_after_a_search_was_closed(session: &mut Session) -> Outcome {
+    let html =
+        format!("{TEXT}<script>onscroll = () => document.title = `at ${{scrollY > 0}}`</script>");
+    let tab = session.show("/find-again", &html)?;
+    find(session, tab, "fish", true, false);
+    found(session, (1, 3))?;
+    session.request(EngineRequest::StopFinding { tab });
+    find(session, tab, "blue bird", true, false);
+    found(session, (1, 1))?;
+    session.title(tab, "at true")?;
     session.request(EngineRequest::StopFinding { tab });
     Ok(())
 }

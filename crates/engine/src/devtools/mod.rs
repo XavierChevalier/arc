@@ -9,6 +9,7 @@ mod capture;
 mod departures;
 mod documents;
 mod files;
+mod finding;
 mod folder;
 mod inspection;
 mod media;

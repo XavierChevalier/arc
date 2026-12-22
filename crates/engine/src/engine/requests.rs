@@ -7,7 +7,7 @@ use crate::page::{Life, Page, Role};
 use crate::questions::{Question, Topic};
 use crate::strings::int;
 use cef::{
-    CefString, Frame, ImplAuthCallback, ImplBrowser, ImplBrowserHost, ImplCallback, ImplFrame,
+    Frame, ImplAuthCallback, ImplBrowser, ImplBrowserHost, ImplCallback, ImplFrame,
     ImplJsdialogCallback,
 };
 use solstice_application::ports::engine::{EditCommand, EngineEvent, EngineRequest, RequestId};
@@ -149,13 +149,13 @@ impl Page {
     fn act(self: &Arc<Self>, request: EngineRequest) {
         let Some(host) = self.host() else { return };
         match request {
-            EngineRequest::Find { query, forward, .. } => {
-                let query = CefString::from(query.as_str());
-                // Chromium only counts the results unless it is asked to go to one; it knows by
-                // itself whether the words are new.
-                host.find(Some(&query), int(forward), 0, 1);
-            }
-            EngineRequest::StopFinding { .. } => host.stop_finding(1),
+            EngineRequest::Find {
+                query,
+                forward,
+                next,
+                ..
+            } => self.find(&query, forward, next),
+            EngineRequest::StopFinding { .. } => self.stop_finding(),
             EngineRequest::Print { .. } => self.print(),
             EngineRequest::SavePdf { path, .. } => self.save_pdf(path),
             EngineRequest::Download { url, .. } => {
