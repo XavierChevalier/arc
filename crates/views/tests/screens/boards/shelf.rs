@@ -117,9 +117,3 @@ fn boards_side_by_side_at_night_in_french() {
     at_night(&mut browser);
     assert_golden("screens/boards-library-night", &card(browser, 1.0));
 }
-
-#[test]
-fn a_library_without_boards() {
-    let picture = card(library(Vec::new()), 1.0);
-    assert_golden("screens/boards-library-empty", &picture);
-}

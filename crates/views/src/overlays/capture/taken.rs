@@ -91,7 +91,6 @@ fn actions(view: &View<'_>) -> Element {
     strip(view)
         .child(
             action("copy", "copy", words.copy_picture(), ButtonLook::Primary)
-                .autofocus()
                 .on_click(CaptureCommand::Copy.into()),
         )
         .child(

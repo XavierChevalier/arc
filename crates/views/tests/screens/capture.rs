@@ -192,8 +192,15 @@ fn escape_leaves_the_capture() {
 }
 
 #[test]
-fn a_picture_is_copied_with_enter() {
-    let mut screen = screen(taken());
+fn a_page_is_captured_and_copied_with_enter_alone() {
+    let mut screen = screen(selecting());
+    screen.press_key(Key::Enter);
+    // The ring that turns meanwhile never comes to rest.
+    screen.advance(400.0);
+    let tab = screen.state().active_tab().unwrap();
+    let png = PNG.into();
+    screen.set(|browser| browser.report(EngineEvent::Captured { tab, png }));
+    screen.settle();
     screen.press_key(Key::Enter);
     let copy = SystemRequest::Copy(ClipboardContent::Image(PNG.to_vec()));
     let mut asked = Vec::new();

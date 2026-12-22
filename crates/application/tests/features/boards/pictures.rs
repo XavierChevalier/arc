@@ -200,6 +200,14 @@ fn deleting_a_board_spares_the_images_others_can_still_bring_back() {
     assert_eq!(file_requests(browser), [kept]);
 }
 
+fn is_in_the_middle(canvas: &Canvas, bounds: Rect) -> bool {
+    let browser = &canvas.browser;
+    let seen = browser.state().board_rect(browser.window(), GARDEN);
+    let seen = seen.unwrap();
+    let middle = Point::new(seen.width / 2.0, seen.height / 2.0);
+    bounds.center().distance(middle) < 0.5
+}
+
 /// What the clipboard is asked for.
 fn pasting(canvas: &mut Canvas) -> AskId {
     canvas.browser.take_effects();
@@ -237,10 +245,7 @@ fn a_copied_picture_is_pasted_in_the_middle_of_the_view() {
     let shapes = canvas.shapes();
     assert_eq!(shapes.len(), 1);
     assert!(matches!(&shapes[0].kind, ShapeKind::Image { asset, .. } if asset == "rose"));
-    let board = canvas.browser.state();
-    let seen = board.board_rect(canvas.browser.window(), GARDEN).unwrap();
-    let middle = Point::new(seen.width / 2.0, seen.height / 2.0);
-    assert!(shapes[0].bounds.center().distance(middle) < 0.5);
+    assert!(is_in_the_middle(&canvas, shapes[0].bounds));
 }
 
 #[test]
@@ -256,7 +261,8 @@ fn a_copied_text_is_pasted_as_one_step() {
         matches!(&shapes[0].kind, ShapeKind::Text { text, .. } if text == "Water the plants"),
         "{shapes:?}"
     );
-    assert!(canvas.session().selection.contains(&shapes[0].id));
+    assert!(is_in_the_middle(&canvas, shapes[0].bounds));
+    assert_eq!(canvas.selected(), [shapes[0].id]);
     canvas.send(CanvasCommand::Undo);
     assert_eq!(canvas.shapes(), []);
 }
