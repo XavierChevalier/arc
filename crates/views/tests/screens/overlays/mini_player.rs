@@ -18,19 +18,19 @@ use solstice_ui::testing::{Query, button, role};
 
 const FILM: &str = "A walk in Alfama";
 
-fn film(playing: bool) -> Option<MediaState> {
-    Some(MediaState {
+fn film(playing: bool) -> MediaState {
+    MediaState {
         playing,
         title: FILM.into(),
         has_video: true,
         ..MediaState::default()
-    })
+    }
 }
 
 /// The film of a tab goes on in the corner while another tab is read.
 pub(super) fn watching(playing: bool) -> (Browser, TabId) {
     let (mut browser, tab) = reading();
-    on_page(&mut browser, tab, |page| page.media = film(playing));
+    on_page(&mut browser, tab, |page| page.media = Some(film(playing)));
     open(
         &mut browser,
         "https://maps.example.org/",

@@ -1,5 +1,10 @@
 //! What is known of the site on screen, and what it may do.
 
+#![expect(
+    clippy::expect_used,
+    reason = "a test that goes wrong should stop at once"
+)]
+
 use super::is_inside;
 use crate::stage::situations::{STORY, on_page, reading};
 use crate::support::{Screen, screen};
@@ -29,7 +34,8 @@ fn opened(mut browser: Browser) -> Screen {
 
 /// The profile of the page on screen.
 fn profile(browser: &Browser) -> ProfileId {
-    browser.state().active_profile(browser.window()).unwrap()
+    let profile = browser.state().active_profile(browser.window());
+    profile.expect("the profile of the space")
 }
 
 /// The camera is allowed and notifications are refused.
@@ -43,7 +49,7 @@ pub(super) fn answered() -> Browser {
     browser.arrange(|state| {
         for (permission, decision) in answers {
             let kept = state.grants.set(profile, STORY, permission, decision);
-            kept.unwrap();
+            kept.expect("a permission that can be remembered");
         }
     });
     browser

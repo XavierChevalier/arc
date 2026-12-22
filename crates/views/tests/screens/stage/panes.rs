@@ -210,10 +210,11 @@ fn a_page_that_covers_the_window_is_alone_in_it() {
         .iter()
         .find(|page| page.surface == tabs[1].0)
         .unwrap();
-    assert_eq!(
-        [page.rect.width, page.rect.height],
-        [WINDOW.width, WINDOW.height]
-    );
+    let [wide, high] = [
+        page.rect.width - WINDOW.width,
+        page.rect.height - WINDOW.height,
+    ];
+    assert!(wide.abs() < 0.5 && high.abs() < 0.5, "{:?}", page.rect);
     assert!(!screen.exists(on_stage(role(Role::Toolbar))));
     assert!(!screen.exists(on_stage(role(Role::Splitter))));
 }

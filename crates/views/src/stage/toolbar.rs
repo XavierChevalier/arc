@@ -66,7 +66,7 @@ fn navigation(view: &View<'_>, tab: Option<TabId>) -> [Element; 3] {
         );
         let command = live.map(|(tab, _)| Command::Page(tab, command));
         control
-            .when_some(command, |control, command| control.on_click(command))
+            .when_some(command, Element::on_click)
             .disabled(!enabled)
     };
     let can = |ask: fn(&solstice_domain::page::Page) -> bool| live.is_some_and(|(_, p)| ask(p));
