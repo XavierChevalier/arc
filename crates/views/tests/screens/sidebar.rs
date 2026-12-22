@@ -2,6 +2,7 @@
 
 pub(crate) mod furnished;
 mod menus;
+mod moving;
 mod navigation;
 mod rows;
 pub(crate) mod scenes;
