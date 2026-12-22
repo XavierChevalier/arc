@@ -18,6 +18,7 @@ use solstice_application::features::import::{
     ImportCommand, ImportProblem, ImportSource, WelcomeCommand, WelcomeStep,
 };
 use solstice_application::features::spaces::SpaceCommand;
+use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::Message;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::InternalPage;

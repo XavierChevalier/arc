@@ -24,6 +24,20 @@ fn bookmarks_go_in_a_folder_pinned_in_the_current_space() {
 }
 
 #[test]
+fn the_folder_comes_before_what_was_pinned() {
+    let mut browser = Browser::new();
+    let pinned = browser.open("https://example.com/");
+    browser.send(TabCommand::TogglePin(pinned.into()));
+    let file = bookmark_file(&[("Bread", &["https://rye.example/"])]);
+    import(&mut browser, &file);
+    let last = current(&browser).pinned.last().copied();
+    assert_eq!(
+        (current(&browser).pinned.len(), last),
+        (2, Some(pinned.into()))
+    );
+}
+
+#[test]
 fn imported_tabs_wait_to_be_opened() {
     let mut browser = Browser::new();
     let file = bookmark_file(&[("Bread", &["https://rye.example/"])]);

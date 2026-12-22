@@ -320,11 +320,15 @@ fn facts_about_a_page_that_is_gone_are_ignored() {
 
 #[test]
 fn a_page_that_falls_while_it_closes_takes_its_tab_along() {
-    let mut browser = Browser::new();
-    let tab = browser.open(PAGE);
-    browser.leave_unsaved(tab);
-    browser.send(TabCommand::Close(tab.into()));
-    browser.open("https://example.org/");
-    browser.report(EngineEvent::Crashed { tab });
-    assert!(browser.state().workspace.tab(tab).is_none());
+    for is_on_screen in [true, false] {
+        let mut browser = Browser::new();
+        let tab = browser.open(PAGE);
+        browser.leave_unsaved(tab);
+        browser.send(TabCommand::Close(tab.into()));
+        if !is_on_screen {
+            browser.open("https://example.org/");
+        }
+        browser.report(EngineEvent::Crashed { tab });
+        assert!(browser.state().workspace.tab(tab).is_none());
+    }
 }
