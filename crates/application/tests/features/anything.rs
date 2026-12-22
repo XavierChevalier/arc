@@ -22,7 +22,7 @@ use std::fmt;
 use world::{Pick, World};
 
 /// These show something, which may be there already.
-const SHOWS: [&str; 16] = [
+const SHOWS: [&str; 18] = [
     ids::EDIT_ADDRESS,
     ids::NEW_TAB,
     ids::SHOW_ACTIONS,
@@ -35,6 +35,8 @@ const SHOWS: [&str; 16] = [
     ids::SETTINGS,
     ids::IMPORT_DATA,
     ids::CLEAR_BROWSING_DATA,
+    ids::CAPTURE,
+    ids::CAPTURE_FULL_PAGE,
     ids::LIBRARY,
     ids::ARCHIVE,
     ids::HISTORY,

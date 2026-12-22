@@ -10,7 +10,7 @@ use crate::reply::Reply;
 use crate::state::Question;
 use solstice_domain::ids::{FolderId, ItemId, SpaceId};
 use solstice_domain::time::Timestamp;
-use solstice_domain::workspace::{Destination, FolderContent, WorkspaceError};
+use solstice_domain::workspace::{Destination, FolderContent, Section, WorkspaceError};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum FolderCommand {
@@ -129,13 +129,22 @@ fn create(ctx: &mut Context<'_>, space: SpaceId) {
 /// The new folder reads in the order of the sidebar, whatever the order of the selection.
 fn wrap(ctx: &mut Context<'_>, items: &[ItemId]) {
     let name = ctx.text(&Text::NewFolder);
-    let order = ctx
-        .window()
-        .map(|window| ctx.workspace().items_of(window.space))
-        .unwrap_or_default();
+    let Some(space) = ctx.window().map(|window| window.space) else {
+        return;
+    };
+    let order = ctx.workspace().items_of(space);
+    let place = |item: &ItemId| order.iter().position(|other| other == item);
     let mut items = items.to_vec();
-    items.sort_by_key(|item| order.iter().position(|other| other == item));
+    // Favourites belong to no space in particular.
+    items.sort_by_key(|item| place(item).unwrap_or(usize::MAX));
     let (workspace, ids) = ctx.workspace_and_ids();
+    if let Some(first) = items.first().copied()
+        && let Some(Section::Favorites) = workspace.locate(first).map(|it| it.section)
+    {
+        // There is no folder among them: this one opens in the space on screen.
+        let index = usize::MAX;
+        let _ = workspace.move_item(first, Destination::Pinned { space, index });
+    }
     let created = workspace.wrap_in_folder(ids, &name, &items);
     if let Some(window) = ctx.window_mut().filter(|_| created.is_ok()) {
         window.sidebar.clear_selection();
