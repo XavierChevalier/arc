@@ -74,7 +74,8 @@ pub(crate) fn violations(source: &Source<'_>) -> Vec<String> {
     };
     let may_be_unsafe = WITH_UNSAFE_CODE.contains(&source.package);
     for (number, line) in source.text.lines().enumerate() {
-        let code = line.split("//").next().unwrap_or_default();
+        let code = without_texts(line);
+        let code = code.split("//").next().unwrap_or_default();
         let mut report = |what: String| found.push(format!("{place}:{}: {what}", number + 1));
         for input in forbidden.iter().filter(|input| code.contains(**input)) {
             report(format!("`{input}` is a hidden input: pass it in"));
@@ -82,11 +83,17 @@ pub(crate) fn violations(source: &Source<'_>) -> Vec<String> {
         if source.path.starts_with(WORDS) && has_loose_punctuation(line) {
             report("a line could break before this sign: put `\\u{a0}` there".into());
         }
-        if !may_be_unsafe && code.contains("unsafe_code") {
+        let lifts_the_lint = code.contains("(unsafe_code") || code.trim() == "unsafe_code,";
+        if !may_be_unsafe && lifts_the_lint {
             report("`unsafe` belongs to the engine and to the platform".into());
         }
     }
     found
+}
+
+/// What a line says between quotes is not what it does.
+fn without_texts(line: &str) -> String {
+    line.split('"').step_by(2).collect::<Vec<_>>().join("\"\"")
 }
 
 /// French puts a space before some signs, which must never begin a line.
@@ -195,6 +202,14 @@ mod tests {
     }
 
     #[test]
+    fn a_text_may_name_what_a_rule_may_not_do() {
+        let text = "let place = \"std::env\"; // see https://example.com/";
+        assert!(found("solstice-domain", text).is_empty());
+        let after = "let place = \"a\".into(); let home = std::env::var(\"HOME\");";
+        assert_eq!(found("solstice-domain", after).len(), 1);
+    }
+
+    #[test]
     fn a_measure_beside_the_rules_may_read_a_clock() {
         let text = "let start = Instant::now();";
         let measure = Source {
@@ -210,6 +225,8 @@ mod tests {
     fn a_lint_on_unsafe_code_is_lifted_only_next_to_the_system() {
         let text = "#[expect(unsafe_code, reason = \"fast\")]";
         assert_eq!(found("solstice-render", text).len(), 1);
+        let on_lines = "#![expect(\n    unsafe_code,\n    reason = \"fast\"\n)]";
+        assert_eq!(found("solstice-render", on_lines).len(), 1);
         assert!(found("solstice-engine", text).is_empty());
     }
 
