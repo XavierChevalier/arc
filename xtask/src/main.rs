@@ -7,6 +7,7 @@
 
 mod architecture;
 mod archive;
+mod bench;
 mod cargo;
 mod chromium;
 mod failure;
@@ -32,6 +33,8 @@ const USAGE: &str = "\
 usage: cargo xtask <task>
 
   architecture                          check what docs/architecture.md says of the crates
+  bench [--against <browser>] [--no-sandbox]
+                                        measure the browser, beside another one if given
   bundle [--release] [--output <dir>]   build the packages for this system, in dist
   icons [--output <dir>]                draw the icon in every size, in dist/icons
   licences [--output <dir>]             write the licences of the libraries, in dist";
@@ -58,6 +61,7 @@ fn perform(task: &str, options: &[String]) -> Result<String> {
     let request = || Request::parse(options, |name| env::var(name).ok(), now());
     match task {
         "architecture" => check_architecture(),
+        "bench" => bench::bench(options),
         "bundle" => bundle(&request()?),
         "icons" => draw_icons(&request()?),
         "licences" => write_licences(&request()?),

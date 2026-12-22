@@ -17,8 +17,10 @@ tar = { version = "0.4", default-features = false }
 image.workspace = true
 resvg.workspace = true
 serde_json.workspace = true
+# The pages of the benchmark, and directories nobody has used yet.
+solstice-testkit.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 quick-xml.workspace = true
-tempfile.workspace = true
