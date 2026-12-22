@@ -156,6 +156,8 @@ fn system(ctx: &mut Context<'_>, fact: SystemEvent) {
                 actions::run(ctx, action.id);
             }
         }
+        // The keyboard is where the shell put it: it gives the command to the page or the field.
+        SystemEvent::EditChosen(_) | SystemEvent::TextChosen(_) => {}
     }
 }
 

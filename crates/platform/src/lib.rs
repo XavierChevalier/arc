@@ -16,6 +16,8 @@ mod linux;
 mod local_time;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(target_os = "macos", test))]
+mod menu_keys;
 mod preferences;
 mod reporter;
 mod single_instance;

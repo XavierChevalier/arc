@@ -6,6 +6,8 @@ mod keys;
 mod pointer;
 
 pub use clicks::ClickCounter;
+#[cfg(any(target_os = "macos", test))]
+pub(crate) use key_codes::us_character;
 pub use keys::{page_key, page_modifiers, shortcut_press};
 pub(crate) use pointer::icon;
 pub use pointer::{page_button, page_cursor};

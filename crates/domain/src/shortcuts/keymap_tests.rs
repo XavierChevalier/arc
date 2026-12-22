@@ -49,6 +49,28 @@ fn every_alternative_triggers_the_action_and_the_first_one_is_shown() {
 }
 
 #[test]
+fn a_press_means_the_shortcuts_that_the_keymap_reads_in_it() {
+    let keymap = keymap(MacOs, &[]);
+    let copy = shortcut("Cmd+C", MacOs);
+    // The C of a Russian keyboard types another letter.
+    let russian = KeyPress {
+        modifiers: copy.modifiers,
+        key: Key::typing('с').unwrap(),
+        base: Some(Key::Char('C')),
+    };
+    assert!(russian.may_mean(copy));
+    assert!(!russian.may_mean(shortcut("Cmd+V", MacOs)));
+    let zoom = KeyPress {
+        key: Key::Char('='),
+        base: None,
+        ..russian
+    };
+    let shown = keymap.shortcuts_of(ids::ZOOM_IN)[0];
+    assert_eq!(keymap.action_for(zoom), Some(ids::ZOOM_IN));
+    assert!(zoom.may_mean(shown));
+}
+
+#[test]
 fn a_changed_shortcut_replaces_the_default() {
     let keymap = keymap(Linux, &[(ids::NEW_TAB, "CmdOrCtrl+Shift+J")]);
     assert_eq!(

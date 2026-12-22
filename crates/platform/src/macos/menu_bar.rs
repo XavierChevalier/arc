@@ -1,13 +1,25 @@
 //! The menu bar at the top of the screen.
 
+use crate::menu_keys::shortcuts;
 use crate::reporter::Reporter;
 use muda::accelerator::{Key as MenuKey, KeyAccelerator, Modifiers as MenuModifiers, NamedKey};
 use muda::{CheckMenuItem, IsMenuItem, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use solstice_application::ports::engine::EditCommand;
 use solstice_application::ports::system::{
     Menu, MenuBar, MenuEntry, MenuRole, SystemEvent, SystemItem,
 };
-use solstice_domain::shortcuts::{Key, Modifiers, Shortcut};
-use std::sync::Arc;
+use solstice_domain::shortcuts::{Key, KeyPress, Modifiers, Shortcut};
+use std::sync::{Arc, Mutex, PoisonError};
+
+/// The keys of our entries in the bar on screen. The views that let the window have them have no
+/// other way to know the bar.
+static SHOWN: Mutex<Vec<Shortcut>> = Mutex::new(Vec::new());
+
+/// Whether a press is for one of our entries.
+pub(super) fn shows(press: KeyPress) -> bool {
+    let shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    shown.iter().any(|shortcut| press.may_mean(*shortcut))
+}
 
 /// Build the event loop without its default menu, which this one replaces.
 pub struct SystemMenuBar {
@@ -45,6 +57,7 @@ impl MenuBar for SystemMenuBar {
             }
         }
         bar.init_for_nsapp();
+        *SHOWN.lock().unwrap_or_else(PoisonError::into_inner) = shortcuts(menus);
         self.bar = Some(bar);
     }
 }
@@ -91,6 +104,16 @@ fn item(entry: &MenuEntry) -> muda::Result<Box<dyn IsMenuItem>> {
 fn system_item(item: SystemItem, label: &str) -> PredefinedMenuItem {
     let label = Some(label);
     match item {
+        SystemItem::Edit(command) => match command {
+            EditCommand::Undo => PredefinedMenuItem::undo(label),
+            EditCommand::Redo => PredefinedMenuItem::redo(label),
+            EditCommand::Cut => PredefinedMenuItem::cut(label),
+            EditCommand::Copy => PredefinedMenuItem::copy(label),
+            EditCommand::Paste => PredefinedMenuItem::paste(label),
+            EditCommand::PasteAsPlainText => PredefinedMenuItem::paste_and_match_style(label),
+            EditCommand::Delete => PredefinedMenuItem::delete(label),
+            EditCommand::SelectAll => PredefinedMenuItem::select_all(label),
+        },
         SystemItem::Services => PredefinedMenuItem::services(label),
         SystemItem::HideApplication => PredefinedMenuItem::hide(label),
         SystemItem::HideOthers => PredefinedMenuItem::hide_others(label),

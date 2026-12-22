@@ -192,7 +192,7 @@ pub(super) fn function_key(name: NamedKey) -> Option<u8> {
 }
 
 /// What the key at this place types on a US keyboard, without modifiers. Nothing for the keypad.
-pub(super) fn us_character(position: PhysicalKey) -> Option<char> {
+pub(crate) fn us_character(position: PhysicalKey) -> Option<char> {
     let PhysicalKey::Code(position) = position else {
         return None;
     };

@@ -71,9 +71,12 @@ pub fn create_window(
     if !monitors.is_empty() {
         attributes = attributes.with_position(LogicalPosition::new(frame.x, frame.y));
     }
-    event_loop
+    let window = event_loop
         .create_window(for_this_system(attributes, event_loop))
-        .map_err(|error| SystemError::Failed(error.to_string()))
+        .map_err(|error| SystemError::Failed(error.to_string()))?;
+    #[cfg(target_os = "macos")]
+    crate::macos::complete(&window);
+    Ok(window)
 }
 
 fn first_placement(options: &WindowOptions<'_>, monitors: &[Frame]) -> WindowPlacement {
@@ -146,11 +149,16 @@ pub trait WindowControls {
     /// The menu of the window manager, on a right click on the title bar.
     fn show_system_menu(&self, position: Point);
     fn show_cursor(&self, cursor: Cursor);
+    /// Where the pointer is in the window, when the system can be asked: macOS says nothing of its
+    /// movements while something is dragged from another application.
+    fn pointer(&self) -> Option<Point>;
     /// Where text is being typed, for the window of the input method; `None` when nowhere.
     fn set_text_area(&self, area: Option<Rect>);
     /// Puts the three buttons of macOS at this distance from the top left corner. To call again
-    /// when the window changes size. Does nothing elsewhere.
+    /// when the window changes size and with each frame. Does nothing elsewhere.
     fn place_traffic_lights(&self, offset: Point);
+    /// Hides the three buttons of macOS, or brings them back. Does nothing elsewhere.
+    fn show_traffic_lights(&self, shown: bool);
 }
 
 impl WindowControls for Window {
@@ -186,6 +194,14 @@ impl WindowControls for Window {
         }
     }
 
+    fn pointer(&self) -> Option<Point> {
+        #[cfg(target_os = "macos")]
+        let place = crate::macos::pointer(self);
+        #[cfg(not(target_os = "macos"))]
+        let place = None;
+        place
+    }
+
     fn set_text_area(&self, area: Option<Rect>) {
         self.set_ime_allowed(area.is_some());
         if let Some(area) = area {
@@ -201,6 +217,13 @@ impl WindowControls for Window {
         crate::macos::place_traffic_lights(self, offset);
         #[cfg(not(target_os = "macos"))]
         let _ = offset;
+    }
+
+    fn show_traffic_lights(&self, shown: bool) {
+        #[cfg(target_os = "macos")]
+        crate::macos::show_traffic_lights(self, shown);
+        #[cfg(not(target_os = "macos"))]
+        let _ = shown;
     }
 }
 

@@ -2,12 +2,21 @@
 
 use crate::support::Bench;
 use solstice_application::features::tabs::TabCommand;
-use solstice_application::ports::engine::{EngineEvent, EngineRequest, PageInput, RequestId};
+use solstice_application::ports::engine::{
+    EditCommand, EngineEvent, EngineRequest, PageInput, RequestId,
+};
+use solstice_application::ports::system::{ClipboardContent, SystemEvent};
 use solstice_domain::ids::TabId;
 use solstice_domain::permissions::PermissionKind;
 use solstice_ui::input::{Input, Key, KeyInput, Modifiers, NativeKey};
 
 const PAGE: &str = "https://example.com/";
+/// What shortcuts are made with on this system.
+const MAIN: Modifiers = if cfg!(target_os = "macos") {
+    Modifiers::META
+} else {
+    Modifiers::CONTROL
+};
 
 /// Whether the page of a tab has the keyboard, from what the engine was told.
 fn has_keyboard(bench: &Bench, tab: TabId) -> bool {
@@ -100,13 +109,12 @@ fn shortcuts_of_the_browser_are_not_given_to_the_page() {
     bench.open(PAGE);
     bench.take_inputs();
     for repeat in [false, true] {
-        let held = Modifiers::CONTROL;
-        let input = key(held, Key::from('d'));
+        let input = key(MAIN, Key::from('d'));
         bench.input(Input::KeyDown(KeyInput { repeat, ..input }));
     }
     assert!(bench.take_inputs().is_empty());
     // This one means nothing to the browser: the page may use it.
-    bench.input(Input::KeyDown(key(Modifiers::CONTROL, Key::from('b'))));
+    bench.input(Input::KeyDown(key(MAIN, Key::from('b'))));
     assert_eq!(bench.take_inputs().len(), 1);
 }
 
@@ -134,7 +142,7 @@ fn written(bench: &Bench) -> Option<String> {
 }
 
 fn open_command_bar(bench: &mut Bench) {
-    bench.input(Input::KeyDown(key(Modifiers::CONTROL, Key::from('t'))));
+    bench.input(Input::KeyDown(key(MAIN, Key::from('t'))));
 }
 
 #[test]
@@ -174,4 +182,72 @@ fn the_keyboard_offered_to_a_page_does_not_take_it_from_the_command_bar() {
         bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Escape)));
         bench.run(16 * frames);
     }
+}
+
+/// A click in the Edit menu, which macOS shows at the top of the screen.
+fn choose(bench: &mut Bench, command: EditCommand) {
+    bench.desk.report(SystemEvent::EditChosen(command));
+    bench.settle();
+}
+
+#[test]
+fn the_edit_menu_acts_on_the_page_that_has_the_keyboard() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    bench.take_requests();
+    bench.take_inputs();
+    choose(&mut bench, EditCommand::Copy);
+    let copy = EngineRequest::Edit {
+        tab,
+        command: EditCommand::Copy,
+    };
+    assert_eq!(bench.take_requests(), [copy]);
+    assert!(bench.take_inputs().is_empty());
+}
+
+#[test]
+fn the_edit_menu_acts_on_the_field_that_has_the_keyboard() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    open_command_bar(&mut bench);
+    bench.settle();
+    type_text(&mut bench, "tea");
+    bench.take_requests();
+
+    choose(&mut bench, EditCommand::SelectAll);
+    choose(&mut bench, EditCommand::Cut);
+    assert_eq!(written(&bench).as_deref(), Some(""));
+    let cut = ClipboardContent::Text("tea".into());
+    assert_eq!(bench.desk.clipboard(), Some(cut));
+
+    choose(&mut bench, EditCommand::Paste);
+    choose(&mut bench, EditCommand::PasteAsPlainText);
+    assert_eq!(written(&bench).as_deref(), Some("teatea"));
+    choose(&mut bench, EditCommand::Undo);
+    assert_eq!(written(&bench).as_deref(), Some("tea"));
+    choose(&mut bench, EditCommand::Redo);
+    assert_eq!(written(&bench).as_deref(), Some("teatea"));
+
+    let for_a_page = |request: &EngineRequest| matches!(request, EngineRequest::Edit { .. });
+    assert!(!bench.take_requests().iter().any(for_a_page));
+}
+
+#[test]
+fn a_character_picked_in_a_palette_of_the_system_goes_where_the_keyboard_is() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    bench.take_inputs();
+    let pick = |bench: &mut Bench| {
+        bench.desk.report(SystemEvent::TextChosen("☀️".into()));
+        bench.settle();
+    };
+    pick(&mut bench);
+    let text = "☀️".to_owned();
+    assert_eq!(bench.take_inputs(), [PageInput::Commit { text }]);
+
+    open_command_bar(&mut bench);
+    bench.settle();
+    pick(&mut bench);
+    assert_eq!(written(&bench).as_deref(), Some("☀️"));
+    assert!(bench.take_inputs().is_empty());
 }

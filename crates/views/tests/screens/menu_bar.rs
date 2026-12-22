@@ -4,7 +4,8 @@
 
 use crate::sidebar::furnished::Home;
 use solstice_application::features::actions;
-use solstice_application::ports::system::{Menu, MenuEntry, MenuRole};
+use solstice_application::ports::engine::EditCommand;
+use solstice_application::ports::system::{Menu, MenuEntry, MenuRole, SystemItem};
 use solstice_domain::settings::LanguagePreference;
 use solstice_domain::shortcuts::{Keymap, Shortcut, catalogue, ids};
 use solstice_testkit::browser::Browser;
@@ -161,4 +162,32 @@ fn menus_speak_the_language_of_the_interface() {
         .collect();
     assert!(titles.contains(&"Fichier".to_owned()), "{titles:?}");
     assert_eq!(entry(&browser, ids::NEW_TAB).label, "Nouvel onglet");
+}
+
+#[test]
+fn a_text_can_be_edited_from_the_menus() {
+    let mut browser = Browser::new();
+    browser.arrange(|state| state.settings.language = LanguagePreference::French);
+    let menus = menu_bar(browser.state());
+    let editing: Vec<_> = menus
+        .iter()
+        .flat_map(|menu| &menu.entries)
+        .filter_map(|entry| match entry {
+            MenuEntry::System {
+                item: SystemItem::Edit(command),
+                label,
+            } => Some((*command, label.as_str())),
+            _ => None,
+        })
+        .collect();
+    let expected = [
+        (EditCommand::Undo, "Annuler"),
+        (EditCommand::Redo, "Rétablir"),
+        (EditCommand::Cut, "Couper"),
+        (EditCommand::Copy, "Copier"),
+        (EditCommand::Paste, "Coller"),
+        (EditCommand::PasteAsPlainText, "Coller sans mise en forme"),
+        (EditCommand::SelectAll, "Tout sélectionner"),
+    ];
+    assert_eq!(editing, expected);
 }
