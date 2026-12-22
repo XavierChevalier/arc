@@ -13,6 +13,9 @@ pub(crate) struct Visit {
     origins: [Option<String>; 2],
     /// A new document is on its way.
     navigating: bool,
+    /// Chromium shows a page of its own in place of the site: the viewer of a document, or what it
+    /// says of a failure. That page has a size of its own.
+    is_replaced: bool,
     /// Another page opened this one for an address that has not answered yet.
     awaited: bool,
     /// What the application asked for, which may be more than what a page may do.
@@ -54,6 +57,15 @@ impl Visit {
         self.wish = None;
     }
 
+    pub(crate) fn replaced(&mut self) {
+        self.is_replaced = true;
+    }
+
+    /// Whether the size of what is shown is that of the site.
+    pub(crate) fn shows_the_site(&self) -> bool {
+        !self.is_replaced
+    }
+
     /// Another page opened this one for an address, which its tab bears from now on.
     pub(crate) fn awaits(&mut self) {
         self.awaited = true;
@@ -74,6 +86,7 @@ impl Visit {
         self.answered();
         address.clone_into(&mut self.address);
         self.navigating = false;
+        self.is_replaced = false;
         self.wish = None;
         self.icon = Icon::Unknown;
         if let Some(gesture) = &mut self.gesture {

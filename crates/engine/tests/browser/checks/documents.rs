@@ -12,7 +12,7 @@ checks![
 ];
 
 /// A red sheet with a few words.
-fn sheet() -> Vec<u8> {
+pub(super) fn sheet() -> Vec<u8> {
     let drawing = "1 0 0 rg 0 0 600 800 re f 0 g BT /F1 24 Tf 72 700 Td (One lantern) Tj \
         0 -60 Td (and another lantern) Tj ET";
     let objects = [

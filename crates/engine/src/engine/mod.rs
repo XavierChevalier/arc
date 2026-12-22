@@ -171,6 +171,7 @@ impl CefEngine {
             page.advance_drag(now);
             page.release_console();
             page.report_missing_icon(now);
+            page.report_zoom();
         }
         for page in self.shared.popups.expired(now) {
             page.close_now();

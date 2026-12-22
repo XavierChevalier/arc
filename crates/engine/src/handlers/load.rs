@@ -82,7 +82,11 @@ wrap_load_handler! {
             if code == ABORTED || frame.is_none_or(|frame| frame.is_main() != 1) {
                 return;
             }
-            lock(&self.page.visit).answered();
+            {
+                let mut visit = lock(&self.page.visit);
+                visit.answered();
+                visit.replaced();
+            }
             let (name, url) = (string(error_text), string(failed_url));
             self.page.report(move |tab| EngineEvent::LoadFailed { tab, code, name, url });
         }
@@ -112,6 +116,7 @@ impl Page {
             requests.total()
         };
         self.forget_permissions();
+        lock(&self.view).wheel_zooms = false;
         self.apply_zoom();
         self.apply_focus();
         self.keep_describing();
