@@ -18,7 +18,11 @@ pub(crate) fn dismiss(ctx: &mut Context<'_>) {
     let Some(window) = ctx.window_mut() else {
         return;
     };
-    if window.tweak_editor.is_some_and(|editor| editor.picking) {
+    if window
+        .tweak_editor
+        .as_ref()
+        .is_some_and(|editor| editor.picking)
+    {
         ctx.run(TweakCommand::StopPicking);
         return;
     }

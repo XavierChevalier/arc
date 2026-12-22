@@ -62,6 +62,10 @@ pub enum Text {
     /// Titles of file dialogs.
     SaveFile,
     ChooseFile,
+    /// Title of the dialog that puts pictures on a board.
+    ChoosePictures,
+    /// The kind of files shown in that dialog.
+    PictureFiles,
     DownloadFinished,
     DownloadFailed,
 }

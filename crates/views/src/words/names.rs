@@ -24,6 +24,8 @@ impl Words {
             Text::CaptureFileName => self.capture_file_name(),
             Text::SaveFile => self.save_file(),
             Text::ChooseFile => self.choose_file(),
+            Text::ChoosePictures => self.choose_pictures(),
+            Text::PictureFiles => self.picture_files(),
             Text::DownloadFinished => self.download_finished(),
             Text::DownloadFailed => self.download_failed(),
         }
@@ -50,6 +52,8 @@ words! {
     /// Titles of the file dialogs of the system.
     save_file => "Save the file" | "Enregistrer le fichier";
     choose_file => "Choose files for the page" | "Choisir des fichiers pour la page";
+    choose_pictures => "Add pictures to the board" | "Ajouter des images au tableau";
+    picture_files => "Pictures" | "Images";
     download_finished => "Download finished" | "Téléchargement terminé";
     download_failed => "Download failed" | "Échec du téléchargement";
 }

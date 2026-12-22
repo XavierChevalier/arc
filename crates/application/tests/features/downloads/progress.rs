@@ -102,14 +102,15 @@ fn starting_again_replaces_the_failed_attempt() {
 
 #[test]
 fn a_file_starts_again_without_any_page_left() {
-    let (mut browser, _) = receiving();
+    let (mut browser, tab) = receiving();
     progress(&mut browser, FILE, 300, TransferState::Interrupted);
-    let mut browser = browser.relaunch();
-    browser.arrange(|state| state.pages.clear());
+    // The list of downloads takes the screen, and the site is put to sleep.
+    browser.send(LibraryCommand::Open(LibrarySection::Downloads));
+    browser.send(TabCommand::Unload(tab));
+    assert_eq!(browser.engine().open_pages(), []);
     browser.send(DownloadCommand::Retry(FILE));
-    let engine = browser.engine();
-    let mut pages = engine.open_pages().into_iter();
-    assert!(pages.any(|tab| engine.page(tab).unwrap().url == ADDRESS));
+    let page = browser.engine().open_pages()[0];
+    assert_eq!(browser.engine().page(page).unwrap().url, ADDRESS);
 }
 
 #[test]

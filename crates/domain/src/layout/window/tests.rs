@@ -14,6 +14,7 @@ fn window<'a>(mode: SidebarMode, side: SidebarSide) -> WindowState<'a> {
         toolbar: false,
         split: None,
         fullscreen_pane: None,
+        side_panel: None,
     }
 }
 
@@ -48,6 +49,34 @@ fn the_toolbar_sits_above_the_card() {
     });
     assert_eq!(layout.toolbar, Some(Rect::new(8.0, 8.0, 1184.0, 34.0)));
     assert_eq!(layout.card, Rect::new(8.0, 50.0, 1184.0, 742.0));
+}
+
+#[test]
+fn a_side_panel_takes_room_from_the_card_away_from_the_sidebar() {
+    let beside = |side| {
+        let layout = WindowLayout::new(&WindowState {
+            side_panel: Some(300.0),
+            toolbar: true,
+            ..window(SidebarMode::Docked, side)
+        });
+        (layout.side_panel.unwrap(), layout.card)
+    };
+    let (panel, card) = beside(SidebarSide::Left);
+    assert_eq!(panel, Rect::new(892.0, 50.0, 300.0, 742.0));
+    assert_eq!(card, Rect::new(256.0, 50.0, 628.0, 742.0));
+    let (panel, card) = beside(SidebarSide::Right);
+    assert_eq!(panel, Rect::new(8.0, 50.0, 300.0, 742.0));
+    assert_eq!(card, Rect::new(316.0, 50.0, 628.0, 742.0));
+}
+
+#[test]
+fn a_side_panel_leaves_half_of_a_small_window_to_the_page() {
+    let layout = WindowLayout::new(&WindowState {
+        size: Size::new(400.0, 400.0),
+        side_panel: Some(300.0),
+        ..window(SidebarMode::Hidden, SidebarSide::Left)
+    });
+    assert!((layout.side_panel.unwrap().width - layout.card.width).abs() < 0.01);
 }
 
 #[test]
@@ -127,6 +156,7 @@ proptest! {
     #[test]
     fn nothing_overlaps_nor_leaves_the_window(
         (size, sidebar, toolbar, axis, ratios) in any_state(),
+        panel in prop::option::of(0.0_f32..600.0),
     ) {
         let layout = WindowLayout::new(&WindowState {
             size,
@@ -134,6 +164,7 @@ proptest! {
             toolbar,
             split: Some(SplitState { axis, ratios: &ratios }),
             fullscreen_pane: None,
+            side_panel: panel,
         });
         let window = Rect::new(0.0, 0.0, size.width, size.height);
         // Shrunk a little: rounding may let neighbours touch.
@@ -144,6 +175,10 @@ proptest! {
         prop_assert!(holds(layout.card, preview_card(layout.card)));
         if let Some(bar) = layout.toolbar {
             prop_assert!(holds(window, bar) && !overlap(bar, layout.card));
+        }
+        if let Some(panel) = layout.side_panel {
+            prop_assert!(holds(window, panel) && !overlap(panel, layout.card));
+            prop_assert!(layout.toolbar.is_none_or(|bar| !overlap(bar, panel)));
         }
         if sidebar.mode == SidebarMode::Docked {
             let docked = layout.sidebar.unwrap();

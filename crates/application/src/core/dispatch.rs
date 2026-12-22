@@ -31,6 +31,9 @@ pub(super) fn started(ctx: &mut Context<'_>, boot: Boot) {
         routing::receive(ctx, boot.addresses);
     }
     downloads::started(ctx);
+    if !boot.recovered {
+        boards::clean_images(ctx);
+    }
     tick(ctx);
     before.settle(ctx);
     settle(ctx);
@@ -222,7 +225,7 @@ fn reply(ctx: &mut Context<'_>, ask: AskId, reply: Reply) {
             ctx.window = window;
             capture::on_reply(ctx, reply);
         }
-        Purpose::BoardImage(board) => boards::on_reply(ctx, board, reply),
+        Purpose::BoardImage { board, origin } => boards::on_reply(ctx, board, origin, reply),
         Purpose::ImportFile | Purpose::ExportPlace => import::on_reply(ctx, &purpose, reply),
         Purpose::TweaksFromClipboard => tweaks::on_reply(ctx, reply),
         Purpose::FillPassword { .. }

@@ -94,7 +94,7 @@ fn download(browser: &mut Browser, name: &str, total_bytes: Option<u64>) {
         .take_effects()
         .into_iter()
         .find_map(|effect| match effect {
-            Effect::Files(FileRequest::ListDirectory { ask, .. }) => Some(ask),
+            Effect::File(FileRequest::ListDirectory { ask, .. }) => Some(ask),
             _ => None,
         });
     let (ask, names) = (ask.unwrap(), Vec::new());
@@ -105,7 +105,7 @@ fn download(browser: &mut Browser, name: &str, total_bytes: Option<u64>) {
             download: RUNNING,
             received_bytes: 2_000_000 * step,
             total_bytes,
-            state: TransferState::InProgress,
+            state: TransferState::Running,
         });
     }
 }

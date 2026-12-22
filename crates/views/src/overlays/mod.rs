@@ -10,7 +10,7 @@ mod switcher;
 mod toasts;
 
 use crate::view::View;
-use crate::{Element, command_bar};
+use crate::{Element, command_bar, tweaks};
 use solstice_application::state::Overlay;
 use solstice_ui::prelude::*;
 
@@ -28,8 +28,8 @@ pub(crate) fn view(view: &View<'_>) -> Element {
         .key("overlays")
         .absolute()
         .inset(0.0)
-        .ignore_pointer()
         .child(mini_player::view(view))
         .children(overlay)
+        .children(tweaks::import_question(view))
         .child(toasts::view(view))
 }

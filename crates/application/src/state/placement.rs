@@ -18,6 +18,7 @@ pub struct Placement {
     pub video_only: bool,
 }
 
+const TWEAK_EDITOR_WIDTH: f32 = 312.0;
 /// Width over height of a video that did not tell.
 const USUAL_VIDEO: f32 = 16.0 / 9.0;
 
@@ -46,6 +47,7 @@ impl State {
                 ratios: &split.ratios,
             }),
             fullscreen_pane: covering,
+            side_panel: self.tweak_editor(window).map(|_| TWEAK_EDITOR_WIDTH),
         })
     }
 

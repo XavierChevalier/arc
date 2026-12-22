@@ -2,6 +2,7 @@
 
 use super::workspace_of;
 use crate::core::Context;
+use crate::features::{boards, notes};
 use crate::internal_page::InternalPage;
 use crate::ports::vocabulary::Text;
 use crate::state::State;
@@ -58,10 +59,13 @@ pub(crate) fn name_internal_pages(ctx: &mut Context<'_>) {
             InternalPage::Settings(_) => Some(ctx.text(&Text::SettingsPage)),
             InternalPage::Library(_) => Some(ctx.text(&Text::LibraryPage)),
             InternalPage::Board(board) => {
-                let session = ctx.state.boards.get(board);
-                session.map(|session| session.board().name.clone())
+                let exists = ctx.state.boards.get(board).is_some();
+                exists.then(|| boards::shown_name(ctx, board))
             }
-            InternalPage::Note(note) => ctx.state.notes.get(note).map(|note| note.title.clone()),
+            InternalPage::Note(note) => {
+                let note = ctx.state.notes.get(note);
+                note.map(|note| notes::shown_title(ctx, note))
+            }
         };
         if let Some(title) = title {
             set(ctx.state, tab, title);

@@ -45,6 +45,13 @@ impl<M> Element<M> {
         self
     }
 
+    /// Like [`Self::on_press`], and tells where: the first step of a gesture that begins before the
+    /// pointer has moved.
+    pub fn on_press_with(mut self, make: impl Fn(Click) -> M + 'static) -> Self {
+        self.handlers().press = Some(Reaction::Make(Rc::new(make)));
+        self
+    }
+
     /// Sent when any button goes down anywhere else: the way to close a menu. For an
     /// [`anchored`](crate::PaintStyle::anchored) element, the parent it hangs from is not
     /// elsewhere: it has its own way to close what it opened.
