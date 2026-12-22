@@ -9,6 +9,9 @@ use solstice_domain::permissions::PermissionKind;
 use solstice_ui::controls::ButtonLook;
 use solstice_ui::prelude::*;
 
+/// Width of a button that holds the longest answer.
+const LEGIBLE: f32 = 160.0;
+
 pub(super) fn view(
     view: &View<'_>,
     prompt: &Prompt,
@@ -17,18 +20,23 @@ pub(super) fn view(
 ) -> Element {
     let words = view.words;
     let sheet = Sheet::new(view, prompt, "hand", words.ask_permission(site));
-    let choice = |look, words, answer| sheet.button(look, words, answer).fill_space();
+    let choice = |look, words, answer| {
+        let button = sheet.button(look, words, answer);
+        button.fill_space().min_width(LEGIBLE)
+    };
+    // Side by side, or one above the other in a narrow pane.
+    let pair = |answers: [Element; 2]| row().wrap().gap(8.0).children(answers);
     // Nobody is hurt by a key pressed too soon: the first answer gives nothing away.
     let refuse = choice(ButtonLook::Plain, words.ask_refuse_once(), Answer::Refuse).autofocus();
     let accept = choice(ButtonLook::Plain, words.ask_allow_once(), Answer::Accept);
-    let once = row().gap(8.0).children([refuse, accept]);
+    let once = pair([refuse, accept]);
     let lasting = permissions.iter().all(|wish| wish.can_be_remembered());
     let always = lasting.then(|| {
         let never = Answer::RefuseAlways;
         let never = choice(ButtonLook::Quiet, words.ask_refuse_always(), never);
         let always = Answer::AcceptAlways;
         let always = choice(ButtonLook::Quiet, words.ask_allow_always(), always);
-        row().gap(8.0).children([never, always])
+        pair([never, always])
     });
     let answers = column().gap(4.0).child(once).children(always);
     let wishes = permissions.iter().map(|wish| line(view, *wish));

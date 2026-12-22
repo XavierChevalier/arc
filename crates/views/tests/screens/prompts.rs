@@ -7,13 +7,15 @@ mod fields;
 mod golden;
 mod speech;
 
-use crate::stage::situations::{ask, reading};
+use crate::stage::situations::{ask, reading, split};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::features::prompts::{Answer, PageQuestion};
 use solstice_application::ports::engine::{RequestId, Secret};
 use solstice_domain::ids::{DownloadId, PromptId};
 use solstice_domain::permissions::PermissionKind;
+use solstice_domain::workspace::SplitSide;
+use solstice_testkit::browser::Browser;
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{button, label, role};
 
@@ -127,6 +129,31 @@ fn a_permission_can_be_given_or_refused_once_or_for_good() {
     for (name, answer) in expected {
         let question = permission(vec![PermissionKind::Camera]);
         assert_eq!(behind(question, name), answer, "{name}");
+    }
+}
+
+/// The first of four pages side by side asks something.
+fn asking_in_a_narrow_pane(question: PageQuestion) -> Browser {
+    let pages = ["a", "b", "c", "d"].map(|name| format!("https://{name}.example/"));
+    let pages: Vec<_> = pages.iter().map(|url| (url.as_str(), "Page")).collect();
+    let (mut browser, tabs) = split(SplitSide::Right, &pages);
+    ask(&mut browser, tabs[0], question);
+    browser
+}
+
+#[test]
+fn in_a_narrow_pane_answers_go_one_above_the_other() {
+    let question = permission(vec![PermissionKind::Camera]);
+    let mut screen = screen(asking_in_a_narrow_pane(question));
+    screen.settle();
+    let sheet = screen.bounds(role(Role::AlertDialog));
+    let answers = ["Not now", "Allow this time", "Never allow", "Always allow"];
+    let answers = answers.map(|name| screen.bounds(button(name)));
+    for pair in answers.windows(2) {
+        assert!(pair[0].y + pair[0].height <= pair[1].y, "{answers:?}");
+    }
+    for answer in answers {
+        assert!(answer.x > sheet.x && answer.x + answer.width < sheet.x + sheet.width);
     }
 }
 

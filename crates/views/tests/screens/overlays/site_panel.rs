@@ -6,15 +6,17 @@
 )]
 
 use super::is_inside;
-use crate::stage::situations::{STORY, on_page, reading};
+use crate::stage::situations::{STORY, on_page, on_window, reading};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::features::permissions::SiteCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::tweaks::TweakCommand;
-use solstice_domain::ids::ProfileId;
+use solstice_application::state::WindowKind;
+use solstice_domain::ids::{IdSequence, ProfileId};
 use solstice_domain::page::ConnectionSecurity;
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
+use solstice_domain::workspace::{ArchiveAfter, NewSpace};
 use solstice_testkit::browser::Browser;
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{Query, button, label, role};
@@ -145,6 +147,36 @@ fn the_answers_of_another_site_or_profile_are_not() {
     let screen = opened(browser);
     assert!(!screen.exists(answer_to("Camera")));
     assert!(screen.exists("This site has not been given any answer."));
+}
+
+#[test]
+fn a_mini_window_lists_the_answers_of_its_page_and_not_those_of_its_space() {
+    let mut browser = answered();
+    let tab = browser.active_tab();
+    on_window(&mut browser, |window| {
+        window.kind = WindowKind::Mini;
+        window.mini_tab = tab;
+    });
+    let id = browser.window_id();
+    browser.arrange(|state| {
+        let mut ids = IdSequence::default();
+        ids.skip_past(20_000);
+        let work = state
+            .workspace
+            .create_profile(&mut ids, "Work", ArchiveAfter::default());
+        let usual = &state.workspace.spaces()[0];
+        let office = NewSpace {
+            name: "Office".into(),
+            icon: usual.icon.clone(),
+            theme: usual.theme.clone(),
+            profile: work.expect("a profile"),
+        };
+        let office = state.workspace.create_space(&mut ids, office);
+        if let Some(window) = state.windows.get_mut(&id) {
+            window.space = office.expect("a space");
+        }
+    });
+    assert!(opened(browser).exists(answer_to("Camera")));
 }
 
 #[test]

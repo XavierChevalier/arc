@@ -1,6 +1,6 @@
 //! Reference pictures of the questions of pages.
 
-use super::{certificate, dangerous_file, permission, save_password};
+use super::{asking_in_a_narrow_pane, certificate, dangerous_file, permission, save_password};
 use crate::stage::situations::{
     around, ask, in_french, in_the_dark, open, pictured, reading, whole_card,
 };
@@ -28,6 +28,15 @@ fn a_site_wants_the_camera_and_the_microphone() {
     let wishes = vec![PermissionKind::Camera, PermissionKind::Microphone];
     let asked = question(permission(wishes), |_| {});
     assert_golden("screens/prompts-permission", &asked);
+}
+
+#[test]
+fn the_same_in_a_narrow_pane() {
+    let wishes = vec![PermissionKind::Camera, PermissionKind::WindowManagement];
+    let mut browser = asking_in_a_narrow_pane(permission(wishes));
+    browser.arrange(in_french);
+    let asked = pictured(browser, around(role(Role::AlertDialog)), nothing);
+    assert_golden("screens/prompts-narrow", &asked);
 }
 
 #[test]
