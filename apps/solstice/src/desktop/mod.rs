@@ -117,6 +117,10 @@ impl Application {
         }
     }
 
+    fn window_came_back(&mut self, id: WindowId) -> Option<WindowInput> {
+        self.desktop.windows.get_mut(&id)?.came_back()
+    }
+
     fn resized(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
         let Some(native) = self.desktop.windows.get_mut(&id) else {
             return;
@@ -184,8 +188,16 @@ impl ApplicationHandler<Signal> for Application {
                 self.window_changed(id, now);
             }
             WindowEvent::Moved(_) | WindowEvent::Focused(false) => self.window_changed(id, now),
-            WindowEvent::Focused(true) => self.desktop.focused(id),
+            WindowEvent::Focused(true) => {
+                self.desktop.focused(id);
+                if let Some(back) = self.window_came_back(id) {
+                    self.tell(event_loop, id, back);
+                }
+            }
             WindowEvent::Occluded(covered) => {
+                if !covered {
+                    let _ = self.window_came_back(id);
+                }
                 self.tell(event_loop, id, WindowInput::Covered(covered));
             }
             WindowEvent::CloseRequested => {

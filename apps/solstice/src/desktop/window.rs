@@ -13,6 +13,7 @@ use solstice_platform::{
 use solstice_render::WindowSurface;
 use solstice_ui::input::{Cursor, Input};
 use solstice_ui::{Time, geometry};
+use std::mem;
 use std::sync::Arc;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
@@ -22,6 +23,8 @@ use winit::window::Window;
 const SMALLEST: Size = Size::new(480.0, 320.0);
 /// A window rests when it has not moved for this long, in milliseconds.
 const REST: f64 = 400.0;
+/// How often to look whether a minimized window is back, in milliseconds.
+const GLANCE: f64 = 1_000.0;
 /// Pictures per thousand seconds of a screen that does not tell.
 const USUAL_RATE: u32 = 60_000;
 
@@ -65,6 +68,8 @@ pub(super) struct DesktopWindow {
     is_pressed: bool,
     pub(super) presence: Presence,
     starts_maximized: bool,
+    /// The loop was told that it is out of sight because it is minimized.
+    is_put_away: bool,
 }
 
 /// A window of the system without anything to draw on yet.
@@ -111,6 +116,7 @@ impl DesktopWindow {
             is_pressed: false,
             presence: Presence::Hidden,
             starts_maximized: placement.is_some_and(|placement| placement.maximized),
+            is_put_away: false,
         }
     }
 
@@ -207,13 +213,33 @@ impl DesktopWindow {
         if self.rests_at.take_if(|at| *at <= now).is_none() {
             return Vec::new();
         }
+        let covered = self.look_whether_minimized(now);
+        if covered.is_none() && self.is_put_away {
+            return Vec::new();
+        }
         let placed = self.placements.observe(&self.window);
         let placed = placed.map(WindowInput::Placed);
-        // X11 does not tell that a minimized window is out of sight, but tells when it is back.
-        let is_minimized = cfg!(target_os = "linux") && self.window.is_minimized() == Some(true);
-        let covered = is_minimized.then_some(WindowInput::Covered(true));
         let news = placed.into_iter().chain([self.refresh()]).chain(covered);
         news.collect()
+    }
+
+    /// X11 does not tell that a minimized window is out of sight. It only tells that it is back
+    /// where the window manager had taken the window off the screen: those of GNOME and Cinnamon
+    /// leave it there and stop drawing it. So we look, again and again as long as it is minimized.
+    fn look_whether_minimized(&mut self, now: Time) -> Option<WindowInput> {
+        let is_minimized = cfg!(target_os = "linux") && self.window.is_minimized() == Some(true);
+        if is_minimized {
+            self.rests_at = Some(now + GLANCE);
+        }
+        let was_minimized = mem::replace(&mut self.is_put_away, is_minimized);
+        (is_minimized != was_minimized).then_some(WindowInput::Covered(is_minimized))
+    }
+
+    /// Something that only happens to a window on the screen: what there is to say when it was
+    /// thought to be minimized.
+    pub(super) fn came_back(&mut self) -> Option<WindowInput> {
+        let was_minimized = mem::take(&mut self.is_put_away);
+        was_minimized.then_some(WindowInput::Covered(false))
     }
 
     /// The rate of the screen it is on. Those in memory, or far away, do not say.

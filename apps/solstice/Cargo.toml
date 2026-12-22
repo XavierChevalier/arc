@@ -54,3 +54,7 @@ accesskit_consumer = "0.39"
 proptest.workspace = true
 solstice-testkit.workspace = true
 tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# Does to the windows of the program what a window manager does.
+x11rb = "0.13"
