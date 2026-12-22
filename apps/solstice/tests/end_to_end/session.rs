@@ -240,7 +240,7 @@ impl Session {
 }
 
 fn outfit(root: &Path, wake: Arc<dyn Fn() + Send + Sync>) -> Outfit {
-    let directories = Directories::rooted_at(root.join("data"));
+    let directories = Directories::rooted_at(&root.join("data"));
     let passwords = directories.passwords();
     let home = root.join("home");
     let folders = UserFolders {
