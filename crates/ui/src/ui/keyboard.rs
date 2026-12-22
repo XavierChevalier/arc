@@ -135,6 +135,7 @@ impl<M: Clone + 'static> Ui<M> {
         };
         let click = self.click_at(node, middle(node));
         out.send(react(node, |handlers| handlers.click.as_ref(), click));
+        out.send(self.sent_by(id));
         self.activate_popup(id, out);
         self.dismiss_after(id, out);
     }

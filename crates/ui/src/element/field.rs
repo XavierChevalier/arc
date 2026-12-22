@@ -21,6 +21,8 @@ pub(crate) struct Field<M> {
     pub masked: bool,
     pub read_only: bool,
     pub select_on_focus: bool,
+    /// Its name in the form around it, if the toolkit keeps the text.
+    pub kept: Option<&'static str>,
     pub change: Option<Report<M>>,
     pub submit: Option<Report<M>>,
     pub colors: FieldColors,
@@ -57,7 +59,7 @@ impl<M> fmt::Debug for Field<M> {
 
 impl<M> Field<M> {
     pub(crate) fn is_editable(&self) -> bool {
-        self.change.is_some() && !self.read_only
+        (self.change.is_some() || self.kept.is_some()) && !self.read_only
     }
 }
 
@@ -98,6 +100,7 @@ pub fn text_field<M>(value: impl Into<String>) -> TextField<M> {
             masked: false,
             read_only: false,
             select_on_focus: false,
+            kept: None,
             change: None,
             submit: None,
             colors: FieldColors::default(),
@@ -111,6 +114,13 @@ impl<M> TextField<M> {
     /// selected and copied.
     pub fn on_change(mut self, make: impl Fn(String) -> M + 'static) -> Self {
         self.field.change = Some(Box::new(make));
+        self
+    }
+
+    /// Leaves the text to the toolkit: the value given is only what it starts from, and what the
+    /// user makes of it is handed over by [`Element::on_send`] under this name.
+    pub fn kept(mut self, name: &'static str) -> Self {
+        self.field.kept = Some(name);
         self
     }
 

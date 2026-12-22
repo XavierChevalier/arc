@@ -29,6 +29,8 @@ pub(super) struct Interaction {
     /// The element that the pointer carries, and the one that would receive it.
     pub dragged: Option<ElementId>,
     pub drop_target: Option<ElementId>,
+    /// What the keyboard has brought the focus to, and everything around it.
+    pub keyboard_path: Vec<ElementId>,
     pub window_focused: bool,
 }
 
@@ -48,6 +50,7 @@ impl Default for Interaction {
             focus: Focus::default(),
             dragged: None,
             drop_target: None,
+            keyboard_path: Vec::new(),
             window_focused: true,
         }
     }

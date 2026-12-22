@@ -10,7 +10,9 @@ use super::Ui;
 use super::hover::hit;
 use super::interaction::Press;
 use super::response::Outcome;
-use crate::element::{Drag, DragPhase, ElementId, ElementKey, Reaction, Spot, Transfer};
+use crate::element::{
+    Drag, DragPhase, Element, ElementId, ElementKey, LetGo, Reaction, Spot, Transfer,
+};
 use crate::geometry::Point;
 use crate::motion::FADE;
 use crate::time::Time;
@@ -26,6 +28,7 @@ pub(super) struct Carrying<M> {
     payload: Rc<dyn Any>,
     /// Follows the gesture on behalf of the source.
     report: Option<Reaction<M, Drag>>,
+    let_go: Option<LetGo<M>>,
     pub over: Option<ElementId>,
     origin: Point,
     last: Point,
@@ -54,12 +57,14 @@ impl<M: Clone + 'static> Ui<M> {
             .handlers
             .as_ref()
             .and_then(|handlers| handlers.drag.clone());
+        let let_go = transfer.and_then(|transfer| transfer.let_go.clone());
         let key = node.key.clone();
         self.carrying = Some(Carrying {
             source: press.id,
             key,
             payload,
             report,
+            let_go,
             over: None,
             origin: press.origin,
             last: press.origin,
@@ -148,16 +153,32 @@ impl<M: Clone + 'static> Ui<M> {
         let message = target
             .zip(target.and_then(transfer))
             .and_then(|(node, transfer)| {
-                let spot = Spot {
-                    position: self.interaction.pointer.unwrap_or(carrying.last),
-                    bounds: node.place.window_rect(),
-                    modifiers: self.interaction.modifiers,
-                };
-                message(transfer, carrying.payload.as_ref(), spot)
+                message(
+                    transfer,
+                    carrying.payload.as_ref(),
+                    self.spot_over(node, carrying),
+                )
             });
         let told = message.is_some();
         out.send(message);
         told
+    }
+
+    fn spot_over(&self, node: &Node<M>, carrying: &Carrying<M>) -> Spot {
+        Spot {
+            position: self.interaction.pointer.unwrap_or(carrying.last),
+            bounds: node.place.window_rect(),
+            modifiers: self.interaction.modifiers,
+        }
+    }
+
+    /// What to show in the element below while the payload is over it.
+    pub(super) fn drop_hint(&self) -> Option<(ElementId, Element<M>)> {
+        let carrying = self.carrying.as_ref()?;
+        let node = self.tree.find(carrying.over?)?;
+        let spot = self.spot_over(node, carrying);
+        let hint = transfer(node)?.hint(carrying.payload.as_ref(), spot)?;
+        Some((node.id, hint.ignore_pointer()))
     }
 
     /// The button is released: whoever is below receives the payload.
@@ -187,6 +208,10 @@ impl<M: Clone + 'static> Ui<M> {
         let position = self.interaction.pointer.or(last).unwrap_or_default();
         self.report_carry(phase, position, out);
         if let Some(carrying) = self.carrying.take() {
+            if phase == DragPhase::End && !accepted {
+                let throw = carrying.lifted.throw(position - carrying.origin, self.now);
+                out.send(carrying.let_go.map(|make| make(throw)));
+            }
             out.redraw = true;
             out.consumed = true;
             self.landing = Some(Landing {

@@ -67,6 +67,10 @@ impl<M> tree::Dresser<M> for Dresser<'_, M> {
         self.interaction.state_of(id)
     }
 
+    fn keyboard_within(&self, id: ElementId) -> bool {
+        self.interaction.keyboard_path.contains(&id)
+    }
+
     fn dress(&mut self, node: &mut Node<M>, parent: Option<&Node<M>>) {
         if let Some(motion) = node.motion.take() {
             self.change_style(node, parent, &motion);

@@ -7,6 +7,9 @@ pub(crate) trait Dresser<M> {
     /// The hover, press and focus of an element.
     fn state_of(&self, id: ElementId) -> StateSet;
 
+    /// Whether the keyboard has just brought the focus to an element or into it.
+    fn keyboard_within(&self, id: ElementId) -> bool;
+
     /// Receives the style the element should have, and gives the one it has for now.
     fn dress(&mut self, node: &mut Node<M>, parent: Option<&Node<M>>);
 }
@@ -32,7 +35,8 @@ impl<M> Tree<M> {
 
             let state = active_states(node, group, dresser);
             groups[index] = if node.flags.hover_group {
-                state.contains(State::Hovered)
+                // What only shows under the pointer must also show to who has none.
+                state.contains(State::Hovered) || dresser.keyboard_within(node.id)
             } else {
                 group
             };

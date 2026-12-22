@@ -15,20 +15,24 @@ use solstice_application::state::Overlay;
 use solstice_ui::prelude::*;
 
 pub(crate) fn view(view: &View<'_>) -> Element {
-    let overlay = view.window.overlay.as_ref().map(|overlay| match overlay {
-        Overlay::CommandBar(bar) => command_bar::view(view, bar),
-        Overlay::Switcher(switcher) => switcher::view(view, switcher),
-        Overlay::SpaceEditor(draft) => space_editor::view(view, draft),
-        Overlay::FeedEditor(editor) => feed_editor::view(view, editor),
-        Overlay::SitePanel => site_panel::view(view),
-        Overlay::Capture(capture) => capture::view(view, capture),
-        Overlay::Confirm(confirmation) => confirm::view(view, confirmation),
-    });
+    let overlay = view
+        .window
+        .overlay
+        .as_ref()
+        .and_then(|overlay| match overlay {
+            Overlay::CommandBar(bar) => Some(command_bar::view(view, bar)),
+            Overlay::Switcher(switcher) => Some(switcher::view(view, switcher)),
+            Overlay::SpaceEditor(draft) => Some(space_editor::view(view, draft)),
+            Overlay::FeedEditor(editor) => Some(feed_editor::view(view, editor)),
+            Overlay::SitePanel => site_panel::view(view),
+            Overlay::Capture(capture) => Some(capture::view(view, capture)),
+            Overlay::Confirm(confirmation) => Some(confirm::view(view, confirmation)),
+        });
     column()
         .key("overlays")
         .absolute()
         .inset(0.0)
-        .child(mini_player::view(view))
+        .children(mini_player::view(view))
         .children(overlay)
         .children(tweaks::import_question(view))
         .child(toasts::view(view))

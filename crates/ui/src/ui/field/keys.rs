@@ -218,6 +218,7 @@ impl<M: Clone + 'static> Ui<M> {
         let state = self.memory.get::<FieldState>(id);
         let submit = field.submit.as_ref().zip(state);
         let message = submit.map(|(submit, state)| submit(state.editor.text().to_owned()));
+        let message = message.or_else(|| field.kept.and_then(|_| self.form_message(id)));
         let sent = message.is_some();
         out.send(message);
         sent

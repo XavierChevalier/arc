@@ -134,6 +134,10 @@ impl<M: Clone + 'static> Ui<M> {
         if before == id {
             return;
         }
+        out.redraw |= [before, id]
+            .into_iter()
+            .flatten()
+            .any(|id| self.in_group(id));
         if let Some(node) = before.and_then(|id| self.tree.find(id)) {
             out.redraw |= shows_focus(node);
             out.messages.extend(blur_message(node));
@@ -143,6 +147,11 @@ impl<M: Clone + 'static> Ui<M> {
             out.messages.extend(focus_message(node));
         }
         self.fields_focused(before, id);
+    }
+
+    /// Whether something around shows up along with the focus.
+    fn in_group(&self, id: ElementId) -> bool {
+        self.tree.path_of(id).any(|node| node.flags.hover_group)
     }
 
     fn fields_focused(&mut self, left: Option<ElementId>, gained: Option<ElementId>) {
@@ -223,7 +232,9 @@ impl<M: Clone + 'static> Ui<M> {
             self.interaction.focus.by_keyboard = visible;
             let focused = self.interaction.focus.current;
             let focused = focused.and_then(|id| self.tree.find(id));
-            let reacts = |node: &Node<M>| node.sensitivity.contains(State::FocusVisible);
+            let reacts = |node: &Node<M>| {
+                node.sensitivity.contains(State::FocusVisible) || self.in_group(node.id)
+            };
             out.redraw |= focused.is_some_and(reacts);
         }
     }

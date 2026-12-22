@@ -27,6 +27,7 @@ pub use frame::window;
 pub use images::{ImageKey, Images, NoImages, Picture};
 pub use look::Look;
 pub use menu_bar::menu_bar;
+pub use sidebar::DraggedItems;
 pub use view::{SURFACE_KEY, View};
 pub use words::{Catalogue, Words};
 

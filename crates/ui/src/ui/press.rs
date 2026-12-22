@@ -220,6 +220,7 @@ impl<M: Clone + 'static> Ui<M> {
             let click = self.click_at(node, position);
             out.messages.extend(click_message(node, press, click));
             if press.button == PointerButton::Primary {
+                out.send(self.sent_by(press.id));
                 self.dismiss_after(press.id, out);
             }
         }

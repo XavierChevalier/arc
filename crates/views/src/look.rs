@@ -38,6 +38,13 @@ impl Look {
         Self { palette, tokens }
     }
 
+    /// The tokens for controls on a panel. What is set into the sky would not show there.
+    pub fn on_panel(&self) -> Tokens {
+        let mut tokens = self.tokens;
+        tokens.colors.surface = tokens.colors.hover;
+        tokens
+    }
+
     /// The gradient behind everything.
     pub fn sky(&self) -> Fill {
         let [start, middle, end] = self.palette.sky.stops;

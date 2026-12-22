@@ -135,3 +135,46 @@ fn an_open_menu_hides_the_tooltip_of_its_button() {
     assert!(screen.exists("Pin"));
     assert_eq!(screen.tooltip(), None);
 }
+
+/// A page as large as the window, that explains what the pointer is on.
+fn page(words: &Option<&'static str>) -> Element<()> {
+    let page = page_surface(1).key("page").size(400.0, 300.0);
+    let page = page.when_some(*words, |page, words| page.tooltip(words));
+    row().align(Align::Start).child(page)
+}
+
+#[test]
+fn the_tooltip_of_a_page_shows_next_to_the_pointer() {
+    let mut screen = Harness::new(None, page);
+    screen
+        .ui()
+        .set_tooltip_view(|_| row().size(60.0, 20.0).fill(RED));
+    screen.move_pointer(100.0, 50.0);
+    screen.set(|words| *words = Some("A comic strip"));
+    screen.move_pointer(110.0, 52.0);
+    screen.advance(1_000.0);
+    assert_eq!(screen.tooltip(), Some("A comic strip"));
+    let shown = quad_filled(screen.scene(), RED).unwrap().rect;
+    assert!(
+        (shown.x + shown.width / 2.0 - 110.0).abs() < 1.0,
+        "{shown:?}"
+    );
+    assert!((52.0..90.0).contains(&shown.y), "{shown:?}");
+    screen.move_pointer(140.0, 60.0);
+    screen.refresh();
+    let later = quad_filled(screen.scene(), RED).unwrap().rect;
+    assert_eq!(later, shown, "it does not run after the pointer");
+}
+
+#[test]
+fn the_tooltip_of_a_page_changes_with_what_is_under_the_pointer() {
+    let mut screen = Harness::new(Some("First"), page);
+    screen.move_pointer(100.0, 50.0);
+    screen.advance(1_000.0);
+    screen.move_pointer(300.0, 200.0);
+    screen.set(|words| *words = Some("Second"));
+    screen.refresh();
+    assert_eq!(screen.tooltip(), Some("Second"));
+    screen.set(|words| *words = None);
+    assert_eq!(screen.tooltip(), None);
+}
