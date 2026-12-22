@@ -193,7 +193,7 @@ impl Shell {
             return;
         };
         match request {
-            AccessibilityRequest::Tree => host.publish(id, &mut || view.ui.accessibility_tree()),
+            AccessibilityRequest::Tree => host.publish(id, &mut || view.describe()),
             AccessibilityRequest::Action(action) => {
                 let response = view.ui.accessibility_action(action);
                 self.follow(host, id, response);

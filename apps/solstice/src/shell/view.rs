@@ -2,6 +2,7 @@
 
 use solstice_application::Command;
 use solstice_domain::ids::TabId;
+use solstice_ui::accesskit::TreeUpdate;
 use solstice_ui::geometry::Point;
 use solstice_ui::input::{Cursor, Modifiers};
 use solstice_ui::scene::Scene;
@@ -16,6 +17,7 @@ const PATIENCE: f64 = 100.0;
 )]
 pub(super) struct WindowView {
     pub(super) ui: Ui<Command>,
+    pub(super) title: String,
     /// The last picture made by the toolkit, without the drop-downs of pages.
     pub(super) scene: Scene,
     /// The state changed since the picture was made.
@@ -65,6 +67,7 @@ impl WindowView {
     pub(super) fn new(fonts: Fonts) -> Self {
         Self {
             ui: Ui::new(fonts),
+            title: String::new(),
             scene: Scene::default(),
             is_old: true,
             is_unpainted: true,
@@ -86,6 +89,17 @@ impl WindowView {
             shown_cursor: Cursor::Default,
             told_text_area: None,
         }
+    }
+
+    /// The window for assistive technologies, which say its name when the user comes to it.
+    pub(super) fn describe(&self) -> TreeUpdate {
+        let mut description = self.ui.accessibility_tree();
+        let root = description.tree.as_ref().map(|tree| tree.root);
+        let mut nodes = description.nodes.iter_mut();
+        if let Some((_, window)) = nodes.find(|(id, _)| Some(*id) == root) {
+            window.set_label(self.title.as_str());
+        }
+        description
     }
 
     /// Whether the toolkit has something new to draw.

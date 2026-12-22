@@ -52,8 +52,16 @@ that has the keyboard. Pointer and wheel events of a page go straight to Chromiu
 for the core or for a frame. Moves are grouped: only the last position before a turn counts. Escape
 that nobody wanted becomes `Command::Dismiss`.
 
+A window held by an empty area follows the pointer only once it has moved a little: the system takes
+the pointer from then on, and would keep the second press of a double click.
+
+Each window describes itself to assistive technologies through AccessKit, only while one listens.
+They may ask before the first frame. The content of pages is not described yet.
+
 The program ends when the core says so, or when the system asks (`SIGTERM`, the end of the session):
 documents are flushed, threads finish their jobs, and Chromium closes its pages.
+Chromium listens to these signals too and would end the program its own way, so
+`TerminationWatcher` takes its place once it has started.
 
 ### Testing the program
 
