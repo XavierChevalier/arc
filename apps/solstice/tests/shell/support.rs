@@ -199,6 +199,12 @@ impl Bench {
             in_page: false,
             security: ConnectionSecurity::Secure,
         });
+        self.report(EngineEvent::LoadingChanged {
+            tab,
+            loading: false,
+            can_go_back: false,
+            can_go_forward: false,
+        });
         self.settle();
         tab
     }

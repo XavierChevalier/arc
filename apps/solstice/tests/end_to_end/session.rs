@@ -261,6 +261,9 @@ fn outfit(root: &Path, wake: Arc<dyn Fn() + Send + Sync>) -> Outfit {
     }
 }
 
+/// Chromium only finds this machine: no scenario depends on the network, nor speaks to it.
+const NOTHING_ELSE: &str = "MAP * ~NOTFOUND , EXCLUDE 127.0.0.1";
+
 fn engine_options(outfit: &Outfit, wake: Wake) -> EngineOptions {
     let display = if has_display() {
         Display::System
@@ -273,6 +276,10 @@ fn engine_options(outfit: &Outfit, wake: Wake) -> EngineOptions {
         display,
         graphics: Graphics::Software,
         first_download: outfit.data.first_download(),
+        extra_switches: vec![
+            ("no-proxy-server".into(), None),
+            ("host-resolver-rules".into(), Some(NOTHING_ELSE.into())),
+        ],
         ..EngineOptions::new(outfit.directories.browser_profiles(), wake)
     }
 }

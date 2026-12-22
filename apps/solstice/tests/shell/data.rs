@@ -71,7 +71,9 @@ fn addresses_sent_by_the_system_are_opened() {
     let received = SystemEvent::AddressesReceived(vec![PAGE.into()]);
     bench.desk.report(received);
     bench.settle();
-    assert!(addresses(&bench).iter().any(|url| url == PAGE));
+    let state = bench.browser.shell.state();
+    let shown = state.active_tab(bench.window());
+    assert_eq!(shown.and_then(|tab| state.address(tab)), Some(PAGE));
 }
 
 #[test]

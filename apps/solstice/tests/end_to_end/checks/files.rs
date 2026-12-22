@@ -1,8 +1,10 @@
 //! Files that come from pages.
 
 use crate::act::launch;
+use crate::elements::button;
 use crate::page::paper;
 use solstice_testkit::web_server::{Response, Site};
+use solstice_ui::input::Modifiers;
 use std::fs;
 use std::path::Path;
 
@@ -17,7 +19,7 @@ pub(crate) fn a_file_offered_by_a_page_arrives_in_the_downloads(directory: &Path
     let file = session.root.join("home/Downloads/list.txt");
     let content = session.wait("the file", |_| fs::read_to_string(&file).ok());
     assert_eq!(content, "bread, cheese");
-    session.open("solstice://library/downloads");
-    session.find("list.txt");
+    session.press(Modifiers::CONTROL, 'j');
+    session.find(button("Open list.txt"));
     session.quit();
 }

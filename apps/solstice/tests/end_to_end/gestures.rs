@@ -91,6 +91,8 @@ fn virtual_key(key: &Key) -> u16 {
         Key::Enter => 13,
         Key::Escape => 27,
         Key::Space => 32,
+        Key::ArrowUp => 38,
+        Key::ArrowDown => 40,
         Key::Character(text) => {
             let character = text.chars().next().unwrap_or_default();
             let letter = character.is_ascii_alphanumeric();

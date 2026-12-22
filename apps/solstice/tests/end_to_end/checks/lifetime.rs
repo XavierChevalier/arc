@@ -42,34 +42,44 @@ pub(crate) fn find_two_tabs(directory: &Path) {
     session.quit();
 }
 
-/// The processes that run the pages of this browser.
-fn renderers() -> Vec<String> {
-    let entries = fs::read_dir("/proc").expect("the processes").flatten();
-    let numbers = entries.filter_map(|entry| entry.file_name().into_string().ok());
-    let ours = numbers.filter(|number| {
+/// A process as `/proc` tells it.
+struct Process {
+    number: String,
+    parent: String,
+    arguments: String,
+}
+
+impl Process {
+    fn read(number: &str) -> Self {
         let read = |file| fs::read_to_string(format!("/proc/{number}/{file}")).unwrap_or_default();
         // After the name between parentheses: the state, then the parent.
         let status = read("stat");
         let status = status.rsplit(')').next().unwrap_or_default();
-        let parent = status.split_whitespace().nth(1).unwrap_or_default();
-        read("cmdline").contains("--type=renderer") && descends_from_us(parent)
-    });
-    ours.collect()
+        Self {
+            number: number.to_owned(),
+            parent: status.split_whitespace().nth(1).unwrap_or_default().to_owned(),
+            arguments: read("cmdline"),
+        }
+    }
+
+    /// Chromium copies a process that is ready to run pages, the zygote, for each site: the copies
+    /// keep its command line. Another one, without a sandbox of its own, makes everything else.
+    fn makes_pages(&self) -> bool {
+        self.arguments.contains("--type=zygote") && !self.arguments.contains("--no-zygote-sandbox")
+    }
 }
 
-fn descends_from_us(process: &str) -> bool {
-    let mut process = process.to_owned();
-    // Chromium starts its processes through another one.
-    for _ in 0..4 {
-        if process == process::id().to_string() {
-            return true;
-        }
-        let status = fs::read_to_string(format!("/proc/{process}/stat")).unwrap_or_default();
-        let status = status.rsplit(')').next().unwrap_or_default();
-        let parent = status.split_whitespace().nth(1);
-        process = parent.unwrap_or_default().to_owned();
-    }
-    false
+/// The processes that run the pages of this browser.
+fn renderers() -> Vec<String> {
+    let us = process::id().to_string();
+    let entries = fs::read_dir("/proc").expect("the processes").flatten();
+    let numbers = entries.filter_map(|entry| entry.file_name().into_string().ok());
+    let all = numbers.map(|number| Process::read(&number));
+    let copies = all.filter(|copy| {
+        let zygote = Process::read(&copy.parent);
+        copy.makes_pages() && zygote.makes_pages() && zygote.parent == us
+    });
+    copies.map(|copy| copy.number).collect()
 }
 
 pub(crate) fn a_crashed_page_can_be_opened_again(directory: &Path) {

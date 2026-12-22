@@ -92,7 +92,7 @@ pub(crate) fn a_protected_page_opens_with_the_right_password(directory: &Path) {
     let mut session = launch(directory, site);
     let address = session.server.url("/private/");
     session.open(&address);
-    session.find("Sign in to 127.0.0.1");
+    session.find(role(Role::AlertDialog).containing("Sign in to 127.0.0.1"));
     session.type_text("ada");
     session.press_key(Key::Tab);
     session.type_text("lovelace");

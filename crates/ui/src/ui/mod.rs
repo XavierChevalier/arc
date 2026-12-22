@@ -196,6 +196,19 @@ impl<M: Clone + 'static> Ui<M> {
         self.interaction.focus.requested = Some(key.into());
     }
 
+    /// Gives the focus at once to an element of the last view, unless a dialog is open above it.
+    /// Unlike a request, it leaves nothing behind that could take the focus from a newcomer.
+    pub fn focus(&mut self, key: impl Into<ElementKey>) -> Response<M> {
+        let key = key.into();
+        self.respond(|ui, out| {
+            let scope = ui.trap();
+            let id = ui.find_key(&key).filter(|id| ui.in_scope(*id, scope));
+            if id.is_some() {
+                ui.set_focus(id, out);
+            }
+        })
+    }
+
     /// Moves the focus as Tab does. Works even when a page keeps the Tab key for itself.
     pub fn move_focus(&mut self, step: FocusMove) -> Response<M> {
         self.respond(|ui, out| ui.step_focus(step, out))

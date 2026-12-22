@@ -48,7 +48,7 @@ impl Shell {
         host.publish(id, &mut || view.ui.accessibility_tree());
         self.pass_to_pages(passthrough);
         self.run(host, id, messages);
-        self.place_focus(id);
+        self.place_focus(host, id);
     }
 
     fn paint(&mut self, host: &mut dyn Host, id: WindowId) {

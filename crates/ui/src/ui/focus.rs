@@ -112,7 +112,11 @@ impl<M: Clone + 'static> Ui<M> {
     }
 
     fn find_requested(&self) -> Option<ElementId> {
-        let key = self.interaction.focus.requested.as_ref()?;
+        self.find_key(self.interaction.focus.requested.as_ref()?)
+    }
+
+    /// The first element with this key that can have the focus.
+    pub(super) fn find_key(&self, key: &ElementKey) -> Option<ElementId> {
         let nodes = self.tree.reading_order.iter();
         let mut nodes = nodes.map(|index| &self.tree.nodes[*index]);
         let found = nodes.find(|node| node.key.as_ref() == Some(key) && node.can_focus());
@@ -125,7 +129,7 @@ impl<M: Clone + 'static> Ui<M> {
         self.tree.index.get(&trap.id).copied()
     }
 
-    fn in_scope(&self, id: ElementId, scope: Option<Index>) -> bool {
+    pub(super) fn in_scope(&self, id: ElementId, scope: Option<Index>) -> bool {
         scope.is_none_or(|scope| self.tree.is_within(id, self.tree.nodes[scope].id))
     }
 

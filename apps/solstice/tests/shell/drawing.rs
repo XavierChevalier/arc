@@ -176,6 +176,8 @@ fn the_engine_works_when_it_asks_and_about_thirty_times_per_second_with_a_page()
     let calls = bench.script().pumps - before;
     assert!((30..=55).contains(&calls), "{calls} calls");
 
+    // Its regular turn is over; it wants another one.
+    bench.browser.step();
     let now = bench.browser.host.clock.time();
     bench.browser.shell.engine_wants(now);
     assert_eq!(bench.browser.shell.next_turn(), Wake::At(now));

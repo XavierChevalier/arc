@@ -4,7 +4,7 @@ use crate::act::launch;
 use crate::elements::{button, role, tab};
 use crate::page::{Color, page, paper, sheet};
 use crate::session::Session;
-use solstice_testkit::web_server::{Response, Site};
+use solstice_testkit::web_server::{Response, Site, WebServer};
 use solstice_ui::accesskit::Role;
 use solstice_ui::input::{Key, Modifiers, PointerButton};
 use std::io::Cursor;
@@ -104,7 +104,8 @@ pub(crate) fn words_are_found_in_a_page_one_after_the_other(directory: &Path) {
     let mut session = launch(directory, site);
     session.visit("/", "Lagoon");
     session.press(Modifiers::CONTROL, 'f');
-    session.find("Find in page");
+    let field = || role(Role::TextInput).named("Find in page");
+    session.find(field());
     session.type_text("lantern");
     session.find("1 of 3");
     session.press_key(Key::Enter);
@@ -112,10 +113,11 @@ pub(crate) fn words_are_found_in_a_page_one_after_the_other(directory: &Path) {
     session.push("Previous match");
     session.find("1 of 3");
     session.press_key(Key::Escape);
-    session.wait_until_gone("Find in page");
-    // The keyboard is back in the page.
-    let focused = session.elements().focused().map(|element| element.role);
-    assert_eq!(focused, Some(Role::WebView));
+    session.wait_until_gone(field());
+    session.wait("the keyboard back in the page", |session| {
+        let elements = session.elements();
+        (elements.focused()?.role == Role::WebView).then_some(())
+    });
     session.quit();
 }
 
@@ -153,14 +155,14 @@ pub(crate) fn what_is_typed_goes_to_the_field_of_the_page(directory: &Path) {
 }
 
 pub(crate) fn the_choices_of_a_page_are_drawn_over_it(directory: &Path) {
-    let list = "<style>select { position: fixed; left: 40px; top: 40px; width: 300px;
-        height: 40px } option { background: rgb(255 0 255) }</style>
+    let list = "<style>select { position: fixed; left: 40px; top: 10px; width: 300px;
+        height: 30px } option { background: rgb(255 0 255) }</style>
         <select onchange='document.title = value'><option>first<option>second</select>";
     let site = Site::new().page("/", paper("Choices", LAGOON, list));
     let mut session = launch(directory, site);
     session.visit("/", "Choices");
     session.wait_for_color(LAGOON);
-    session.click_page(100.0, 60.0);
+    session.click_page(100.0, 25.0);
     let area = session.find(page()).bounds;
     session.wait("the list", |session| {
         session.shows_color(area, MAGENTA).then_some(())
@@ -173,8 +175,9 @@ pub(crate) fn the_choices_of_a_page_are_drawn_over_it(directory: &Path) {
 
 pub(crate) fn a_page_that_cannot_be_reached_says_so(directory: &Path) {
     let mut session = launch(directory, Site::new());
-    // Nobody listens on this port.
-    session.open("http://127.0.0.1:1/");
+    // Nobody listens there any more.
+    let gone = WebServer::start(Site::new()).expect("a free port").url("/");
+    session.open(&gone);
     session.find("127.0.0.1 does not answer");
     session.find(button("Try again"));
     session.quit();
