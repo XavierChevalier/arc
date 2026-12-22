@@ -56,5 +56,5 @@ solstice-testkit.workspace = true
 tempfile.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-# Does to the windows of the program what a window manager does.
-x11rb = "0.13"
+# Does to the windows of the program what a window manager and other applications do.
+x11rb = { version = "0.13", features = ["xtest"] }

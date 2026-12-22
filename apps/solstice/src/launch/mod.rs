@@ -13,7 +13,7 @@ use arguments::Arguments;
 use languages::accepted_languages;
 use solstice_application::ports::storage::StorageError;
 use solstice_application::ports::system::{Preferences as _, SystemPreferences};
-use solstice_engine::{CefEngine, EngineOptions, Sandbox, StartError, Wake};
+use solstice_engine::{CefEngine, Display, EngineOptions, Sandbox, StartError, Wake};
 use solstice_platform::{
     InstanceListener, PreferencesWatcher, Reporter, SystemClipboard, SystemDesktop, SystemDialogs,
     SystemNotifier, TerminationWatcher, UserFolders, WebFetcher, hand_over,
@@ -230,9 +230,26 @@ fn engine_options(
         locale: preferences.locale.clone(),
         accept_languages: accepted_languages(&preferences.locale),
         sandbox,
+        display: display(),
         first_download: data.first_download(),
         ..EngineOptions::new(directories.browser_profiles(), wake)
     }
+}
+
+/// The display server of pages, which may not be the one of our windows.
+#[cfg(target_os = "linux")]
+fn display() -> Display {
+    if solstice_platform::has_x11() {
+        Display::System
+    } else {
+        tracing::info!("pages keep their clipboard for themselves: Xwayland is missing");
+        Display::Wayland
+    }
+}
+
+#[cfg(target_os = "macos")]
+const fn display() -> Display {
+    Display::System
 }
 
 #[cfg(target_os = "macos")]

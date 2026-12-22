@@ -59,11 +59,17 @@ pub enum Sandbox {
 }
 
 /// Pages are always painted off screen, but the clipboard and the scale of the screen come from
-/// the display server.
+/// the display server. On macOS, `System` is the only one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Display {
+    /// On Linux, a server of X11. Wayland sessions have one too, for the applications that need it,
+    /// and pages do: Wayland gives the clipboard to the window that has the keyboard, and pages have
+    /// no window. They could then neither give what they copy nor paste what others did. Chromium
+    /// does not start without this server.
     #[default]
     System,
+    /// Where there is Wayland and nothing else: pages keep their clipboard for themselves.
+    Wayland,
     /// No display server at all.
     None,
 }

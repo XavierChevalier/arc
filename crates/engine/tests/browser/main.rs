@@ -95,9 +95,18 @@ fn run(checks: &[checks::Check]) -> Result<usize, String> {
 /// Nearly everything is checked without a display server. The few checks that need one use it when
 /// there is one: run the tests with `xvfb-run` to have them all.
 fn has_display() -> bool {
-    ["DISPLAY", "WAYLAND_DISPLAY"]
-        .iter()
-        .any(|name| std::env::var_os(name).is_some())
+    display() != Display::None
+}
+
+fn display() -> Display {
+    let is_there = |name| std::env::var_os(name).is_some();
+    if is_there("DISPLAY") {
+        Display::System
+    } else if is_there("WAYLAND_DISPLAY") {
+        Display::Wayland
+    } else {
+        Display::None
+    }
 }
 
 /// Keeps a log of everything Chromium asks of the network.
@@ -129,11 +138,7 @@ fn sandbox() -> Sandbox {
 fn bare(options: EngineOptions) -> EngineOptions {
     EngineOptions {
         sandbox: sandbox(),
-        display: if has_display() {
-            Display::System
-        } else {
-            Display::None
-        },
+        display: display(),
         graphics: Graphics::Software,
         extra_switches: vec![
             ("use-fake-device-for-media-stream".into(), None),

@@ -5,6 +5,8 @@ mod desktop;
 mod desktop_entry;
 mod locale;
 mod notifications;
+pub(crate) mod page_clipboard;
+mod pipes;
 mod preferences;
 mod printing;
 mod programs;
@@ -15,3 +17,10 @@ pub use notifications::SystemNotifier;
 pub use preferences::PreferencesWatcher;
 pub use printing::SystemPrinter;
 pub(crate) use proxies::DesktopProxies;
+
+/// Whether a display server of X11 answers. Wayland sessions usually start one when asked.
+pub fn has_x11() -> bool {
+    x11rb::connect(None)
+        .inspect_err(|error| tracing::debug!(%error, "no display of X11"))
+        .is_ok()
+}

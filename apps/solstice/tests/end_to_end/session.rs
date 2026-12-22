@@ -269,15 +269,10 @@ fn outfit(root: &Path, wake: Arc<dyn Fn() + Send + Sync>) -> Outfit {
 const NOTHING_ELSE: &str = "MAP * ~NOTFOUND , EXCLUDE 127.0.0.1";
 
 fn engine_options(outfit: &Outfit, wake: Wake) -> EngineOptions {
-    let display = if has_display() {
-        Display::System
-    } else {
-        Display::None
-    };
     EngineOptions {
         // Containers run tests as root, where the sandbox does not start.
         sandbox: Sandbox::Disabled,
-        display,
+        display: display(),
         graphics: Graphics::Software,
         first_download: outfit.data.first_download(),
         extra_switches: vec![
@@ -288,11 +283,20 @@ fn engine_options(outfit: &Outfit, wake: Wake) -> EngineOptions {
     }
 }
 
+fn display() -> Display {
+    let is_there = |name| env::var_os(name).is_some();
+    if is_there("DISPLAY") {
+        Display::System
+    } else if is_there("WAYLAND_DISPLAY") {
+        Display::Wayland
+    } else {
+        Display::None
+    }
+}
+
 /// Chromium refuses some permissions without asking when there is no screen.
 pub(crate) fn has_display() -> bool {
-    ["DISPLAY", "WAYLAND_DISPLAY"]
-        .iter()
-        .any(|name| env::var_os(name).is_some())
+    display() != Display::None
 }
 
 /// The real network adapter for this machine. What goes further is only written down.

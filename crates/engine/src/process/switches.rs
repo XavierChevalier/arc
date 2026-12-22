@@ -126,10 +126,14 @@ pub(crate) fn switches(options: &EngineOptions) -> Vec<Switch> {
     }
     // Sound without a gesture is what users complain about, not what they expect.
     set("autoplay-policy", Some("document-user-activation-required"));
-    if options.display == Display::None {
-        set("ozone-platform", Some("headless"));
-    } else if cfg!(target_os = "linux") {
-        set("ozone-platform-hint", Some("auto"));
+    // Said in every case: left to itself, Chromium follows the kind of the session.
+    match options.display {
+        Display::None => set("ozone-platform", Some("headless")),
+        Display::System if cfg!(target_os = "linux") => set("ozone-platform", Some("x11")),
+        Display::Wayland => set("ozone-platform", Some("wayland")),
+        Display::System => {}
+    }
+    if cfg!(target_os = "linux") && options.display != Display::None {
         // Without GTK, whose dialogs would open next to ours: the interface is drawn elsewhere.
         set("ui-toolkit", Some("fallback"));
     }
@@ -189,6 +193,23 @@ mod tests {
         };
         assert!(has(&bare, "disable-gpu"));
         assert!(switches(&bare).contains(&("ozone-platform".into(), Some("headless".into()))));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn the_display_server_is_never_left_to_the_kind_of_the_session() {
+        for (display, name) in [
+            (Display::System, "x11"),
+            (Display::Wayland, "wayland"),
+            (Display::None, "headless"),
+        ] {
+            let options = EngineOptions {
+                display,
+                ..options()
+            };
+            let wanted = ("ozone-platform".to_owned(), Some(name.to_owned()));
+            assert!(switches(&options).contains(&wanted), "{display:?}");
+        }
     }
 
     #[test]

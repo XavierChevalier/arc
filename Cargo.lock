@@ -4454,6 +4454,8 @@ dependencies = [
  "ureq",
  "url",
  "winit",
+ "wl-clipboard-rs",
+ "x11rb",
  "zbus",
 ]
 

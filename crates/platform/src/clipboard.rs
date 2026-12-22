@@ -1,5 +1,7 @@
 //! The clipboard of the system.
 
+#[cfg(target_os = "linux")]
+use crate::linux::page_clipboard::{self, Copied, PageClipboard};
 use arboard::{Error, ImageData, Set};
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 use solstice_application::ports::system::{Clipboard, ClipboardContent, SystemError};
@@ -10,10 +12,18 @@ use std::io::Cursor;
 const MAX_SIDE: u32 = 16_384;
 
 /// Must live as long as the application: on Linux, what was copied is served by this process.
-#[derive(Default)]
+/// There it also carries what pages copy and paste, from the moment it is made.
 pub struct SystemClipboard {
     /// Opened on first use, and again after a failure: the display server may come and go.
     connection: Option<arboard::Clipboard>,
+    #[cfg(target_os = "linux")]
+    pages: Option<PageClipboard>,
+}
+
+impl Default for SystemClipboard {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl std::fmt::Debug for SystemClipboard {
@@ -24,7 +34,11 @@ impl std::fmt::Debug for SystemClipboard {
 
 impl SystemClipboard {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            connection: None,
+            #[cfg(target_os = "linux")]
+            pages: PageClipboard::open(),
+        }
     }
 
     fn with<T>(
@@ -52,33 +66,53 @@ impl SystemClipboard {
             Err(error) => Err(failure(&error)),
         }
     }
+
+    fn copy(
+        &mut self,
+        work: impl FnOnce(&mut arboard::Clipboard) -> Result<(), Error>,
+    ) -> Result<(), SystemError> {
+        self.with(work).map_err(|error| failure(&error))?;
+        #[cfg(target_os = "linux")]
+        if let Some(pages) = &self.pages {
+            pages.interface_copied();
+        }
+        Ok(())
+    }
 }
 
 impl Clipboard for SystemClipboard {
     fn read_text(&mut self) -> Result<Option<String>, SystemError> {
+        #[cfg(target_os = "linux")]
+        if let Some(Copied::InPage(content)) = self.pages.as_ref().map(PageClipboard::copied) {
+            return Ok(content.as_ref().and_then(page_clipboard::text));
+        }
         self.read(arboard::Clipboard::get_text)
     }
 
     fn read_image(&mut self) -> Result<Option<Vec<u8>>, SystemError> {
+        #[cfg(target_os = "linux")]
+        if let Some(Copied::InPage(content)) = self.pages.as_ref().map(PageClipboard::copied) {
+            let png = content.as_ref().and_then(page_clipboard::picture);
+            // Pages say what they want: only a real picture goes further.
+            return png.map(|png| encode_png(&decode_png(png)?)).transpose();
+        }
         self.read(arboard::Clipboard::get_image)?
             .map(|image| encode_png(&image))
             .transpose()
     }
 
     fn write(&mut self, content: ClipboardContent) -> Result<(), SystemError> {
-        let written = match content {
-            ClipboardContent::Text(text) => self.with(|clipboard| clipboard.set_text(text)),
+        match content {
+            ClipboardContent::Text(text) => self.copy(|clipboard| clipboard.set_text(text)),
             ClipboardContent::Image(png) => {
                 let image = decode_png(&png)?;
-                self.with(|clipboard| clipboard.set_image(image))
+                self.copy(|clipboard| clipboard.set_image(image))
             }
-        };
-        written.map_err(|error| failure(&error))
+        }
     }
 
     fn write_secret(&mut self, text: &str) -> Result<(), SystemError> {
-        self.with(|clipboard| confidential(clipboard.set()).text(text))
-            .map_err(|error| failure(&error))
+        self.copy(|clipboard| confidential(clipboard.set()).text(text))
     }
 }
 

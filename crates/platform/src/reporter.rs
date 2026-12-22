@@ -46,6 +46,19 @@ pub(crate) mod testing {
     pub(crate) fn next<T>(messages: &Receiver<T>) -> T {
         messages.recv_timeout(LIMIT).unwrap()
     }
+
+    /// For what cannot be waited for: looks again until it is there.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn wait_until<T>(mut find: impl FnMut() -> Option<T>) -> T {
+        let deadline = std::time::Instant::now() + LIMIT;
+        loop {
+            if let Some(found) = find() {
+                return found;
+            }
+            assert!(std::time::Instant::now() < deadline, "waited in vain");
+            std::thread::yield_now();
+        }
+    }
 }
 
 #[cfg(test)]

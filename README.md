@@ -89,6 +89,10 @@ signal is sent. Each of these can be turned off.
 - No Widevine: films of most paying services do not play.
 - No automatic updates: a security fix of Chromium reaches you when you install a new version.
 - No Windows version.
+- On Wayland, pages reach the clipboard through Xwayland, which nearly every desktop has. Without it
+  what pages copy stays in pages. The same goes for a desktop that neither shares the clipboard with
+  Xwayland at all times, as GNOME does, nor speaks the protocol of clipboard managers, as KDE Plasma,
+  Sway and Hyprland do.
 
 ## Licences
 
