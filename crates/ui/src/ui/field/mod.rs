@@ -28,6 +28,11 @@ pub(super) struct LaidOut {
     pub area: Rect,
 }
 
+/// Whether an element is a name changed where it is shown.
+pub(super) fn is_typed_in_place<M>(node: &Node<M>) -> bool {
+    node.field.as_ref().is_some_and(|field| field.in_place)
+}
+
 impl<M: Clone + 'static> Ui<M> {
     /// Gives every field the text of the new view.
     pub(super) fn sync_fields(&mut self) {
@@ -66,8 +71,7 @@ impl<M: Clone + 'static> Ui<M> {
     }
 
     pub(super) fn is_in_place(&self, id: ElementId) -> bool {
-        let field = self.tree.find(id).and_then(|node| node.field.as_ref());
-        field.is_some_and(|field| field.in_place)
+        self.tree.find(id).is_some_and(is_typed_in_place)
     }
 
     pub(super) fn field_focused(&mut self, id: ElementId, gained: bool) {
