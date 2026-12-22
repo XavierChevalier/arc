@@ -34,6 +34,25 @@ fn a_tab_that_only_brought_a_file_leaves_once_the_file_has_a_place() {
     assert_eq!(only(&browser).file_name, "report.pdf");
 }
 
+/// The engine drops the files of a page that closes, unless they already have a place.
+#[test]
+fn the_file_has_its_place_before_an_empty_page_closes() {
+    let mut browser = Browser::new();
+    browser.send(TabCommand::Open {
+        url: ADDRESS.into(),
+        disposition: Disposition::NewTab,
+    });
+    let tab = browser.active_tab().unwrap();
+    browser.load(tab, "about:blank", "");
+    offer(&mut browser, FILE, tab, "report.pdf", "application/pdf");
+    answer_listing(&mut browser, &[]).unwrap();
+    let requests = engine_requests(&mut browser);
+    let place_of = |wanted: fn(&EngineRequest) -> bool| requests.iter().position(wanted);
+    let accepted = place_of(|request| matches!(request, EngineRequest::AcceptDownload { .. }));
+    let closed = place_of(|request| matches!(request, EngineRequest::Close { .. }));
+    assert!(accepted.is_some() && accepted < closed, "{requests:?}");
+}
+
 #[test]
 fn a_tab_that_only_brought_a_file_leaves_when_the_file_is_refused() {
     let mut browser = Browser::new();

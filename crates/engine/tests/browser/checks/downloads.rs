@@ -16,6 +16,8 @@ checks![
     a_download_can_be_cancelled,
     a_refused_download_leaves_nothing,
     a_download_outlives_its_page,
+    a_download_outlives_a_page_closed_at_once,
+    a_download_outlives_the_tab_a_link_opened_for_it,
     a_lost_connection_interrupts_the_download,
     the_name_of_a_file_cannot_leave_its_directory,
 ];
@@ -271,6 +273,43 @@ fn a_download_outlives_its_page(session: &mut Session) -> Outcome {
     drop(gate);
     state(session, offer.download, TransferState::Completed)?;
     complete(&place)
+}
+
+/// Gives the file a place and closes the page in the same breath.
+fn accept_and_close(session: &mut Session, path: &str) -> Outcome {
+    let offer = offered(session)?;
+    let place = session.directory.join(path.trim_start_matches('/'));
+    session.request(EngineRequest::AcceptDownload {
+        download: offer.download,
+        path: place.clone(),
+    });
+    session.request(EngineRequest::Close { tab: offer.tab });
+    state(session, offer.download, TransferState::Completed)?;
+    complete(&place)
+}
+
+fn a_download_outlives_a_page_closed_at_once(session: &mut Session) -> Outcome {
+    let response = Response::of("application/zip", file());
+    session.publish("/at-once", response);
+    let url = session.server.address("127.0.0.1", "/at-once");
+    session.open_in(&url, STORAGE);
+    accept_and_close(session, "/at-once")
+}
+
+fn a_download_outlives_the_tab_a_link_opened_for_it(session: &mut Session) -> Outcome {
+    let response = Response::of("application/zip", file());
+    session.publish("/linked", response);
+    let tab = session.show(
+        "/linking",
+        "<a href='/linked' target=_blank style='position:fixed;left:0;top:0'>get</a>",
+    )?;
+    session.click(tab, 8.0, 8.0);
+    let url = session.event("a page to open", |event| match event {
+        EngineEvent::OpenRequested { url, .. } => Some(url.clone()),
+        _ => None,
+    })?;
+    session.open_in(&url, STORAGE);
+    accept_and_close(session, "/linked")
 }
 
 fn a_lost_connection_interrupts_the_download(session: &mut Session) -> Outcome {

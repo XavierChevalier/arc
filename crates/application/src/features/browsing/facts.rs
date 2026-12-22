@@ -5,7 +5,7 @@ use crate::core::Context;
 use crate::features::tabs::{self, Farewell};
 use crate::ports::engine::{ContextTarget, EngineEvent};
 use crate::ports::storage::PageDetails;
-use crate::state::LivePage;
+use crate::state::{Arrival, LivePage};
 use solstice_domain::ids::TabId;
 use solstice_domain::page::{ConnectionSecurity, PageError};
 use solstice_domain::web_address::same_site;
@@ -137,7 +137,9 @@ fn arrived(
             begin_document(live, url);
         }
         live.page.security = security;
-        live.has_arrived |= !live.page.is_blank();
+        if !live.page.is_blank() {
+            live.arrival = Arrival::Done;
+        }
     });
     if !in_page {
         close_menu(ctx, tab);

@@ -22,12 +22,18 @@ pub struct LivePage {
     pub(crate) farewell: Option<Farewell>,
     /// The address last written in the history, whose title and icon may still come.
     pub(crate) recorded: Option<String>,
-    /// The page showed a document, and not only the empty one that every page starts with.
-    pub(crate) has_arrived: bool,
+    pub(crate) arrival: Arrival,
     /// The user paused what plays, which is thus not over.
     pub(crate) paused: bool,
     /// The user asked for the page on paper, and may look elsewhere before it is ready.
     pub(crate) printing: bool,
+}
+
+/// Whether the page showed a document, other than the empty one that every page starts with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Arrival {
+    Awaited,
+    Done,
 }
 
 impl LivePage {
@@ -42,7 +48,7 @@ impl LivePage {
             closing: false,
             farewell: None,
             recorded: None,
-            has_arrived: false,
+            arrival: Arrival::Awaited,
             paused: false,
             printing: false,
         }

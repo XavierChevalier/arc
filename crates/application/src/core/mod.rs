@@ -17,6 +17,7 @@ pub(crate) use reconcile::storage_kind;
 
 use crate::effect::Effect;
 use crate::event::Event;
+use crate::ports::engine::EngineRequest;
 use crate::ports::vocabulary::Vocabulary;
 use crate::state::State;
 use reconcile::{Heard, Mirror};
@@ -101,7 +102,8 @@ impl Core {
         all.extend(persist::changes(&mut self.state));
         all.sort_by_key(|effect| match effect {
             Effect::Quit => 2,
-            Effect::ForgetPrevious(_) => 1,
+            // An order may also be about a page that closes, such as to keep the file it brought.
+            Effect::ForgetPrevious(_) | Effect::Engine(EngineRequest::Close { .. }) => 1,
             _ => 0,
         });
         all

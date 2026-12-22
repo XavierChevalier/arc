@@ -5,6 +5,7 @@ mod placement;
 mod session;
 mod window;
 
+pub(crate) use live_page::Arrival;
 pub use live_page::LivePage;
 pub use placement::Placement;
 pub use session::{SavedWindow, Session};

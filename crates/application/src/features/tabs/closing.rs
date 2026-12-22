@@ -10,7 +10,7 @@ use crate::features::toasts::{self, Message, Offer};
 use crate::features::windows;
 use crate::internal_page::InternalPage;
 use crate::ports::engine::{EngineEvent, EngineRequest};
-use crate::state::{LivePage, State};
+use crate::state::{Arrival, LivePage, State};
 use solstice_domain::ids::{ItemId, TabId};
 use solstice_domain::page::Page;
 use solstice_domain::time::Timestamp;
@@ -66,7 +66,8 @@ pub(crate) fn ask_to_close(ctx: &mut Context<'_>, tab: TabId, farewell: Farewell
 
 /// Closes a tab opened for a file, which has no page to show. One that the user keeps stays.
 pub(crate) fn leave_after_file(ctx: &mut Context<'_>, tab: TabId) {
-    let brought_only_a_file = ctx.state.page(tab).is_some_and(|live| !live.has_arrived);
+    let live = ctx.state.page(tab);
+    let brought_only_a_file = live.is_some_and(|live| live.arrival == Arrival::Awaited);
     let is_passing = workspace_of(ctx.state, tab)
         .and_then(|workspace| workspace.locate(tab))
         .is_some_and(|location| !location.section.is_kept());
