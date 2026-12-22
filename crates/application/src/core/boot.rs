@@ -20,7 +20,7 @@ use solstice_domain::settings::Settings;
 use solstice_domain::shortcuts::Keymap;
 use solstice_domain::tweaks::Tweak;
 use solstice_domain::workspace::Workspace;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// Everything the core needs to start.
 #[derive(Clone, Debug)]
@@ -108,7 +108,6 @@ pub(super) fn state(boot: &Boot, words: &dyn Vocabulary) -> State {
         } else {
             WelcomeStep::Hello
         },
-        reading: BTreeSet::new(),
         system: boot.system.clone(),
         default_browser: DefaultBrowser::Unknown,
         prompt_memory: PromptMemory::default(),

@@ -20,7 +20,7 @@ const SMALLEST: Size = Size {
     height: 320.0,
 };
 
-const PAGES: [&str; 17] = [
+const PAGES: [&str; 16] = [
     "solstice://settings/general",
     "solstice://settings/appearance",
     "solstice://settings/spaces",

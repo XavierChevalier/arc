@@ -94,9 +94,9 @@ impl Reader<'_> {
 mod tests {
     use super::*;
     use solstice_domain::canvas::Board;
-    use solstice_domain::theme::Rgb;
     use solstice_domain::ids::BoardId;
     use solstice_domain::settings::Settings;
+    use solstice_domain::theme::Rgb;
     use solstice_domain::time::Timestamp;
     use std::fs;
     use std::path::Path;

@@ -36,7 +36,7 @@ use solstice_domain::theme::{Palette, Scheme};
 use solstice_domain::time::Timestamp;
 use solstice_domain::tweaks::Tweak;
 use solstice_domain::workspace::{Split, Workspace};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// What never changes while the browser runs.

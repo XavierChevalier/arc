@@ -1,7 +1,6 @@
 //! What the core does whatever the feature: start, keep the engine in step, save.
 
 use solstice_application::event::WindowEvent;
-use solstice_application::features::boards::BoardCommand;
 use solstice_application::features::boards::{BoardCommand, CanvasCommand};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
