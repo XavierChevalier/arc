@@ -19,6 +19,11 @@ pub(super) const fn button(button: MouseButton) -> Option<PointerButton> {
 
 pub(super) fn wheel(delta: MouseScrollDelta, scale: f64, shift: bool) -> WheelDelta {
     match delta {
+        // X11 counts the movements of a touchpad in notches too, but not in whole ones.
+        MouseScrollDelta::LineDelta(x, y) if is_part_of_a_notch(x) || is_part_of_a_notch(y) => {
+            let by = WheelDelta::Lines { x, y }.pixels();
+            WheelDelta::Pixels { x: by.x, y: by.y }
+        }
         // macOS turns the wheel sideways by itself when Shift is held; Linux does not.
         MouseScrollDelta::LineDelta(0.0, y) if shift => WheelDelta::Lines { x: y, y: 0.0 },
         MouseScrollDelta::LineDelta(x, y) => WheelDelta::Lines { x, y },
@@ -30,6 +35,10 @@ pub(super) fn wheel(delta: MouseScrollDelta, scale: f64, shift: bool) -> WheelDe
             }
         }
     }
+}
+
+fn is_part_of_a_notch(turn: f32) -> bool {
+    (turn - turn.round()).abs() > 1e-3
 }
 
 pub const fn page_button(button: PointerButton) -> engine::Button {
@@ -113,6 +122,17 @@ mod tests {
             wheel(delta, 1.0, false),
             WheelDelta::Lines { x: 0.0, y: 1.0 }
         );
+    }
+
+    #[test]
+    fn a_touchpad_is_told_from_a_wheel_when_the_system_counts_in_notches() {
+        for (x, y) in [(0.07, 0.0), (0.0, -1.3)] {
+            let touched = wheel(MouseScrollDelta::LineDelta(x, y), 1.0, false);
+            assert!(touched.is_precise(), "{touched:?}");
+            assert_eq!(touched.pixels(), WheelDelta::Lines { x, y }.pixels());
+        }
+        let turned = wheel(MouseScrollDelta::LineDelta(0.0, -3.0), 1.0, false);
+        assert!(!turned.is_precise());
     }
 
     #[test]
