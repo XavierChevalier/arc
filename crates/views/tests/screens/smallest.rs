@@ -36,7 +36,6 @@ const PAGES: [&str; 17] = [
     "solstice://library/history",
     "solstice://library/downloads",
     "solstice://library/boards",
-    "solstice://library/notes",
     "solstice://library/tweaks",
 ];
 

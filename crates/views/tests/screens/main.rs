@@ -9,7 +9,6 @@ mod golden;
 mod legible;
 mod library;
 mod menu_bar;
-mod notes;
 mod overlays;
 mod passwords;
 mod prompts;

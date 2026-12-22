@@ -8,8 +8,8 @@ use crate::event::{Event, StorageEvent};
 use crate::features::toasts::{Message, Problem};
 use crate::features::{
     actions, boards, browsing, capture, command_bar, downloads, find, folders, import, library,
-    media, notes, passwords, permissions, preview, prompts, routing, settings, sidebar, spaces,
-    splits, switcher, tabs, toasts, tweaks, windows,
+    media, passwords, permissions, preview, prompts, routing, settings, sidebar, spaces, splits,
+    switcher, tabs, toasts, tweaks, windows,
 };
 use crate::ports::engine::EngineEvent;
 use crate::ports::system::SystemEvent;
@@ -91,7 +91,6 @@ pub(super) fn command(ctx: &mut Context<'_>, command: Command) {
         Command::Tweak(command) => tweaks::handle(ctx, command),
         Command::Capture(command) => capture::handle(ctx, command),
         Command::Board(command) => boards::handle(ctx, command),
-        Command::Note(command) => notes::handle(ctx, command),
         Command::Password(command) => passwords::handle(ctx, command),
         Command::Site(command) => permissions::handle(ctx, command),
         Command::Prompt(command) => prompts::handle(ctx, command),

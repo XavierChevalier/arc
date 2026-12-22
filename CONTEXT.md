@@ -25,7 +25,7 @@ One word per concept, used in code, tests, interface and docs.
 | **Grant** | What the user answered to a site that asked for a permission. |
 | **Prompt** | A question that a page or the engine is waiting on. |
 | **Toast** | A short message in a corner, sometimes with a way back. |
-| **Board** / **Note** | A free-form canvas / a Markdown text. |
+| **Board** | A free-form canvas. |
 | **Action** | Something the user can trigger from a menu, a shortcut or the command bar. |
 | **Command** | A request to change state, sent to the core. |
 | **Effect** | Something the core asks the outside world to do. |

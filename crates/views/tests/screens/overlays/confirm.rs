@@ -49,9 +49,6 @@ fn every_question() -> Vec<Question> {
         Question::DeleteBoard {
             name: "Kitchen".into(),
         },
-        Question::DeleteNote {
-            title: "Shopping".into(),
-        },
         Question::OpenDangerousFile {
             file_name: "setup.exe".into(),
         },

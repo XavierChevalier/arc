@@ -1,4 +1,4 @@
-//! What boards and notes have in common: the tabs that show them.
+//! The tabs that show something the user made, such as a board.
 
 use crate::core::Context;
 use crate::features::tabs::TabCommand;

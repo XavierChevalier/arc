@@ -12,7 +12,6 @@ mod images;
 mod library;
 mod look;
 mod menu_bar;
-mod notes;
 mod overlays;
 mod prompts;
 mod settings;

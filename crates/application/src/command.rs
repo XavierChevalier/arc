@@ -10,7 +10,6 @@ use crate::features::folders::FolderCommand;
 use crate::features::import::{ImportCommand, WelcomeCommand};
 use crate::features::library::{HistoryCommand, LibraryCommand};
 use crate::features::media::MiniPlayerCommand;
-use crate::features::notes::NoteCommand;
 use crate::features::passwords::PasswordCommand;
 use crate::features::permissions::SiteCommand;
 use crate::features::preview::PreviewCommand;
@@ -52,7 +51,6 @@ pub enum Command {
     Tweak(TweakCommand),
     Capture(CaptureCommand),
     Board(BoardCommand),
-    Note(NoteCommand),
     Password(PasswordCommand),
     Site(SiteCommand),
     Prompt(PromptCommand),
@@ -96,7 +94,6 @@ from_feature! {
     Tweak(TweakCommand),
     Capture(CaptureCommand),
     Board(BoardCommand),
-    Note(NoteCommand),
     Password(PasswordCommand),
     Site(SiteCommand),
     Prompt(PromptCommand),

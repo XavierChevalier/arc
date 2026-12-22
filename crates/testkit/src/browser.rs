@@ -317,10 +317,6 @@ impl Browser {
                 saved.boards.retain(|other| other.id != board.id);
                 saved.boards.push(on_disk(&board));
             }
-            Document::Note(note) => {
-                saved.notes.retain(|other| other.id != note.id);
-                saved.notes.push(on_disk(&note));
-            }
         }
     }
 
@@ -328,7 +324,6 @@ impl Browser {
         let saved = &mut self.documents;
         match key {
             DocumentKey::Board(id) => saved.boards.retain(|board| board.id != id),
-            DocumentKey::Note(id) => saved.notes.retain(|note| note.id != id),
             _ => {}
         }
     }

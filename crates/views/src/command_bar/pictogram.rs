@@ -41,7 +41,7 @@ fn usual(view: &View<'_>, target: &SuggestionTarget) -> &'static str {
     }
 }
 
-/// The settings, a board, a note… look the same as in the sidebar.
+/// The settings, a board… look the same as in the sidebar.
 fn own_page(view: &View<'_>, tab: TabId) -> Option<&'static str> {
     view.state.internal_page(tab).as_ref().map(icon_of_own_page)
 }

@@ -1,8 +1,8 @@
 //! What the core does whatever the feature: start, keep the engine in step, save.
 
 use solstice_application::event::WindowEvent;
+use solstice_application::features::boards::BoardCommand;
 use solstice_application::features::boards::{BoardCommand, CanvasCommand};
-use solstice_application::features::notes::NoteCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
@@ -41,12 +41,12 @@ fn whoever_loses_the_workspace_keeps_the_passwords_and_the_cookies() {
     let mut browser = Browser::new();
     let profile = browser.state().workspace.profiles()[0].id;
     browser.open("https://example.com/");
-    browser.send(NoteCommand::Create);
+    browser.send(BoardCommand::Create);
     let documents = Documents {
         workspace: None,
         ..browser.documents().clone()
     };
-    assert!(!documents.notes.is_empty());
+    assert!(!documents.boards.is_empty());
     let browser = Browser::with_documents(documents);
     assert_eq!(browser.state().workspace.profiles()[0].id, profile);
 }

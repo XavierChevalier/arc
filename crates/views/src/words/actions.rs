@@ -102,7 +102,6 @@ const LABELS: &[Label] = &[
     ("action.downloads", "Downloads", "Téléchargements"),
     ("action.archive", "Archived tabs", "Onglets archivés"),
     ("action.new-board", "New board", "Nouveau tableau"),
-    ("action.new-note", "New note", "Nouvelle note"),
     ("action.settings", "Settings", "Réglages"),
     ("action.clear-browsing-data", "Clear browsing data…", "Effacer les données de navigation…"),
     ("action.import-data", "Import from another browser…", "Importer depuis un autre navigateur…"),

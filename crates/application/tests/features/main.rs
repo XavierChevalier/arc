@@ -13,7 +13,6 @@ mod folders;
 mod import;
 mod library;
 mod media;
-mod notes;
 mod passwords;
 mod permissions;
 mod preview;

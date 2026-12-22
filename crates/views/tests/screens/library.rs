@@ -73,7 +73,6 @@ fn every_section_of_the_library_can_be_reached() {
         ("History", LibrarySection::History),
         ("Downloads", LibrarySection::Downloads),
         ("Boards", LibrarySection::Boards),
-        ("Notes", LibrarySection::Notes),
         ("Tweaks", LibrarySection::Tweaks),
     ];
     for (name, section) in sections {

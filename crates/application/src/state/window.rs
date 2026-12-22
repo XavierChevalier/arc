@@ -94,9 +94,6 @@ pub enum Question {
     DeleteBoard {
         name: String,
     },
-    DeleteNote {
-        title: String,
-    },
     OpenDangerousFile {
         file_name: String,
     },

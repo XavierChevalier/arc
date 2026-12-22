@@ -41,7 +41,6 @@ actions! {
         "closed old tabs archives onglets fermés anciens";
     NEW_BOARD = "new-board", Library, ["", ""],
         "canvas draw whiteboard dessin tableau nouveau créer";
-    NEW_NOTE = "new-note", Library, ["", ""],
         "markdown text write texte écrire nouvelle créer";
 
     SETTINGS = "settings", Application, ["Cmd+,", "Ctrl+,"],

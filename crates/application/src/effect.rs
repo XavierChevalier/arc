@@ -10,7 +10,7 @@ use crate::ports::system::{
     ClipboardContent, FetchRequest, FileDialog, Notification, WindowPlacement,
 };
 use crate::state::{Session, WindowKind};
-use solstice_domain::canvas::{Board, Note};
+use solstice_domain::canvas::Board;
 use solstice_domain::credentials::NeverSave;
 use solstice_domain::ids::{CredentialId, ProfileId, WindowId};
 use solstice_domain::importing::ImportedVisit;
@@ -53,7 +53,6 @@ pub enum Document {
     Downloads(Vec<Download>),
     Session(Session),
     Board(Board),
-    Note(Note),
 }
 
 /// Answered, when there is something to answer, by a [`StorageEvent`](crate::event::StorageEvent).

@@ -1,4 +1,4 @@
-//! Archive, history, downloads, boards, notes and tweaks.
+//! Archive, history, downloads, boards and tweaks.
 //!
 //! The sections are listed at the side. Each one fills the rest with [`parts::page`].
 
@@ -10,7 +10,6 @@ mod downloads;
 mod entry;
 mod history;
 mod kind;
-mod notes;
 pub(crate) mod parts;
 mod sections;
 pub(crate) mod side;
@@ -29,7 +28,6 @@ pub(crate) fn view(view: &View<'_>, section: LibrarySection) -> Element {
         LibrarySection::History => history::view(view),
         LibrarySection::Downloads => downloads::view(view),
         LibrarySection::Boards => boards::view(view),
-        LibrarySection::Notes => notes::view(view),
         LibrarySection::Tweaks => tweaks::view(view),
     };
     let width = parts::pane_width(view, InternalPage::Library(section));

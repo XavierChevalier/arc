@@ -118,9 +118,6 @@ words! {
     confirm_delete_board(name: &str) => "Delete the board {name}?" | "Supprimer le tableau {name}\u{a0}?";
     confirm_delete_board_hint => "Everything on it is lost. This cannot be undone." | "Tout ce qu’il contient sera perdu. Cette action est définitive.";
     confirm_delete_board_action => "Delete board" | "Supprimer le tableau";
-    confirm_delete_note(name: &str) => "Delete the note {name}?" | "Supprimer la note {name}\u{a0}?";
-    confirm_delete_note_hint => "This cannot be undone." | "Cette action est définitive.";
-    confirm_delete_note_action => "Delete note" | "Supprimer la note";
     confirm_open_file(name: &str) => "Open {name}?" | "Ouvrir {name}\u{a0}?";
     confirm_open_file_hint => "A file of this kind can change your computer. Open it only if you know where it comes from." | "Un fichier de ce type peut modifier votre ordinateur. Ne l’ouvrez que si vous savez d’où il vient.";
     confirm_open_file_action => "Open anyway" | "Ouvrir quand même";

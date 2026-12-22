@@ -25,11 +25,8 @@ use crate::internal_page::InternalPage;
 use crate::ports::system::{DefaultBrowser, SystemPreferences};
 use crate::ports::vocabulary::Language;
 use crate::tracked::{Tracked, TrackedMap};
-use solstice_domain::canvas::Note;
 use solstice_domain::credentials::NeverSave;
-use solstice_domain::ids::{
-    BoardId, FolderId, IdSequence, ItemId, NoteId, ProfileId, TabId, WindowId,
-};
+use solstice_domain::ids::{BoardId, FolderId, IdSequence, ItemId, ProfileId, TabId, WindowId};
 use solstice_domain::library::Download;
 use solstice_domain::permissions::Grants;
 use solstice_domain::routing::RoutingRule;
@@ -68,7 +65,6 @@ pub struct State {
     /// Newest first.
     pub downloads: Tracked<Vec<Download>>,
     pub boards: TrackedMap<BoardId, BoardSession>,
-    pub notes: TrackedMap<NoteId, Note>,
     // Alive.
     /// The tabs of private windows; forgotten when the last one closes.
     pub private: Option<Workspace>,
@@ -91,8 +87,6 @@ pub struct State {
     pub tweak_import: Option<TweakImport>,
     pub import: Import,
     pub welcome: WelcomeStep,
-    /// Notes shown formatted instead of as text.
-    pub reading: BTreeSet<NoteId>,
     pub system: SystemPreferences,
     pub default_browser: DefaultBrowser,
     /// Derived from the settings.

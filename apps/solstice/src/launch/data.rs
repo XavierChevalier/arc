@@ -39,7 +39,6 @@ impl Data {
         for key in documents.keys()? {
             match key {
                 DocumentKey::Board(_) => saved.boards.extend(reader.read(key)?),
-                DocumentKey::Note(_) => saved.notes.extend(reader.read(key)?),
                 _ => {}
             }
         }
@@ -94,8 +93,9 @@ impl Reader<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solstice_domain::canvas::Note;
-    use solstice_domain::ids::NoteId;
+    use solstice_domain::canvas::Board;
+    use solstice_domain::theme::Rgb;
+    use solstice_domain::ids::BoardId;
     use solstice_domain::settings::Settings;
     use solstice_domain::time::Timestamp;
     use std::fs;
@@ -106,11 +106,12 @@ mod tests {
         Data::load(&Directories::rooted_at(root.path())).unwrap()
     }
 
-    fn note(number: u64) -> Note {
-        Note {
-            id: NoteId(number),
-            title: "Shopping".into(),
-            body: "- bread".into(),
+    fn board(number: u64) -> Board {
+        Board {
+            id: BoardId(number),
+            name: "Kitchen".into(),
+            background: Rgb::new(255, 255, 255),
+            shapes: Vec::new(),
             updated_at: Timestamp(0),
         }
     }
@@ -138,7 +139,7 @@ mod tests {
     }
 
     #[test]
-    fn what_was_saved_comes_back_with_every_note() {
+    fn what_was_saved_comes_back_with_every_board() {
         let root = tempfile::tempdir().unwrap();
         let settings = Settings {
             show_toolbar: true,
@@ -148,13 +149,13 @@ mod tests {
             let data = load(&root);
             data.documents.save(DocumentKey::Settings, settings.clone());
             for number in [3, 4] {
-                let note = note(number);
-                data.documents.save(DocumentKey::Note(note.id), note);
+                let board = board(number);
+                data.documents.save(DocumentKey::Board(board.id), board);
             }
         }
         let data = load(&root);
         assert_eq!(data.saved.settings, settings);
-        assert_eq!(data.saved.notes.len(), 2);
+        assert_eq!(data.saved.boards.len(), 2);
         assert!(!data.recovered);
     }
 
@@ -163,8 +164,8 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         {
             let data = load(&root);
-            let note = note(3);
-            data.documents.save(DocumentKey::Note(note.id), note);
+            let board = board(3);
+            data.documents.save(DocumentKey::Board(board.id), board);
             data.documents
                 .save(DocumentKey::Settings, Settings::default());
         }
@@ -172,6 +173,6 @@ mod tests {
         let data = load(&root);
         assert!(data.recovered);
         assert_eq!(data.saved.settings, Settings::default());
-        assert_eq!(data.saved.notes.len(), 1);
+        assert_eq!(data.saved.boards.len(), 1);
     }
 }

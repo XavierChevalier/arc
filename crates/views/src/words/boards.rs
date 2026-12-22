@@ -1,4 +1,4 @@
-//! Boards, notes and captures.
+//! Boards and captures.
 
 use super::{Words, words};
 use solstice_application::ports::vocabulary::Language;
@@ -74,23 +74,6 @@ words! {
     boards_explained =>
         "A board is a sheet without edges, for sketches, ideas and pictures of the pages you like."
         | "Un tableau est une feuille sans bords, pour les croquis, les idées et les images des pages qui vous plaisent.";
-    make_note => "New note" | "Nouvelle note";
-    no_notes => "No notes yet" | "Pas encore de note";
-    notes_explained =>
-        "Lists, drafts, things to remember: notes stay on this computer, as plain text."
-        | "Listes, brouillons, choses à retenir\u{a0}: les notes restent sur cet ordinateur, en texte simple.";
-
-    note_form => "How to show the note" | "Affichage de la note";
-    note_write => "Write" | "Écrire";
-    note_read => "Read" | "Lire";
-    note_title => "Title" | "Titre";
-    note_text => "Text of the note" | "Texte de la note";
-    note_start => "Write something. Markdown works here: # title, - list, - [ ] task."
-        | "Écrivez quelque chose. Le Markdown fonctionne ici\u{a0}: # titre, - liste, - [ ] tâche.";
-    note_is_blank => "Nothing to read yet" | "Rien à lire pour l’instant";
-    note_is_blank_hint => "What you write shows up here, laid out." | "Ce que vous écrivez apparaît ici, mis en forme.";
-    copy_note => "Copy the text" | "Copier le texte";
-    delete_note => "Delete the note" | "Supprimer la note";
 
     board_name => "Name of the board" | "Nom du tableau";
     no_shape => "Nothing on it yet" | "Rien dessus pour l’instant";

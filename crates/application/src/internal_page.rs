@@ -1,7 +1,7 @@
 //! Pages of the browser itself. They live in ordinary tabs, so they can be pinned, split and
 //! found like any other, but the interface draws them: Chromium never sees these addresses.
 
-use solstice_domain::ids::{BoardId, NoteId};
+use solstice_domain::ids::BoardId;
 use solstice_domain::web_address::INTERNAL_SCHEME;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -27,7 +27,6 @@ pub enum LibrarySection {
     History,
     Downloads,
     Boards,
-    Notes,
     Tweaks,
 }
 
@@ -37,7 +36,6 @@ pub enum InternalPage {
     Settings(SettingsSection),
     Library(LibrarySection),
     Board(BoardId),
-    Note(NoteId),
 }
 
 impl SettingsSection {
@@ -73,12 +71,11 @@ impl SettingsSection {
 }
 
 impl LibrarySection {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 5] = [
         Self::Archive,
         Self::History,
         Self::Downloads,
         Self::Boards,
-        Self::Notes,
         Self::Tweaks,
     ];
 
@@ -88,7 +85,6 @@ impl LibrarySection {
             Self::History => "history",
             Self::Downloads => "downloads",
             Self::Boards => "boards",
-            Self::Notes => "notes",
             Self::Tweaks => "tweaks",
         }
     }
@@ -110,7 +106,6 @@ impl InternalPage {
                 section(LibrarySection::ALL, detail, LibrarySection::slug).unwrap_or_default(),
             )),
             "board" => detail.parse().ok().map(|id| Self::Board(BoardId(id))),
-            "note" => detail.parse().ok().map(|id| Self::Note(NoteId(id))),
             _ => None,
         }
     }
@@ -121,7 +116,6 @@ impl InternalPage {
             Self::Settings(section) => format!("settings/{}", section.slug()),
             Self::Library(section) => format!("library/{}", section.slug()),
             Self::Board(BoardId(id)) => format!("board/{id}"),
-            Self::Note(NoteId(id)) => format!("note/{id}"),
         };
         format!("{INTERNAL_SCHEME}://{path}")
     }
@@ -157,11 +151,7 @@ mod tests {
             .map(InternalPage::Settings)
             .into_iter()
             .chain(LibrarySection::ALL.map(InternalPage::Library))
-            .chain([
-                InternalPage::Welcome,
-                InternalPage::Board(BoardId(7)),
-                InternalPage::Note(NoteId(8)),
-            ])
+            .chain([InternalPage::Welcome, InternalPage::Board(BoardId(7))])
             .collect()
     }
 
