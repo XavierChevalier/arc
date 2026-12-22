@@ -2,11 +2,15 @@
 //!
 //! What needs a display is skipped where `Xvfb` is not installed.
 
-#![expect(
-    clippy::expect_used,
-    reason = "a test that goes wrong should stop at once"
-)]
 #![cfg(target_os = "linux")]
+// Elsewhere nothing is left of this file, and nothing is unexpected.
+#![cfg_attr(
+    target_os = "linux",
+    expect(
+        clippy::expect_used,
+        reason = "a test that goes wrong should stop at once"
+    )
+)]
 
 mod display;
 

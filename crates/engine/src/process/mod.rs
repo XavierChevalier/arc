@@ -137,3 +137,11 @@ fn path(path: &Path) -> CefString {
 fn text(text: &str) -> CefString {
     CefString::from(text)
 }
+
+/// Chromium is linked with programs on Linux; on macOS they load it by hand, and so does a test
+/// that calls it, even for a string.
+#[cfg(test)]
+pub(crate) fn load_for_a_test() {
+    #[cfg(target_os = "macos")]
+    macos::load_for_a_test();
+}

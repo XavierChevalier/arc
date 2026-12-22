@@ -192,6 +192,7 @@ mod tests {
 
     #[test]
     fn a_private_storage_has_no_place_on_the_disk() {
+        crate::process::load_for_a_test();
         let storages = Storages::new(PathBuf::from("/data"));
         let path = |kind| storages.settings(kind).cache_path.to_string();
         assert_eq!(

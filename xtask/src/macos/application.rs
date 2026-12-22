@@ -8,8 +8,20 @@ use crate::tree::{PLAIN, PROGRAM, Tree};
 use std::path::Path;
 
 pub(super) const FRAMEWORK: &str = "Chromium Embedded Framework.framework";
-/// Oldest system for which the project of Chromium's bindings builds.
-pub(super) const MINIMUM_SYSTEM: &str = "12.0";
+/// Oldest system for which Chromium is built: `mac_min_system_version` in its
+/// `build/config/mac/mac_sdk.gni`. The project of its bindings says less, but only speaks for them.
+pub(super) const MINIMUM_SYSTEM: &str = "13.0";
+/// The archive of Chromium holds the content of a framework. The system wants it in a version, and
+/// links to it: `COPY_MAC_FRAMEWORK` in `cmake/cef_macros.cmake` of the archive does the same.
+const FRAMEWORK_LINKS: [(&str, &str); 4] = [
+    (
+        "Chromium Embedded Framework",
+        "Versions/Current/Chromium Embedded Framework",
+    ),
+    ("Libraries", "Versions/Current/Libraries"),
+    ("Resources", "Versions/Current/Resources"),
+    ("Versions/Current", "A"),
+];
 
 const INFO: &str = include_str!("../../../packaging/macos/Info.plist");
 const HELPER_INFO: &str = include_str!("../../../packaging/macos/Helper-Info.plist");
@@ -102,10 +114,14 @@ pub(super) fn application(parts: Parts<'_>) -> Result<Tree> {
         PLAIN,
     );
 
+    let framework = format!("Contents/Frameworks/{FRAMEWORK}");
     tree.directory(
-        Path::new(&format!("Contents/Frameworks/{FRAMEWORK}")),
+        Path::new(&format!("{framework}/Versions/A")),
         &chromium.path(FRAMEWORK),
     )?;
+    for (link, target) in FRAMEWORK_LINKS {
+        tree.link(format!("{framework}/{link}"), target);
+    }
     for helper in HELPERS {
         let contents = format!("{}/Contents", helper.path());
         tree.bytes(

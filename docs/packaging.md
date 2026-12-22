@@ -90,7 +90,8 @@ is possible Chromium refuses to start and says so. We never turn the sandbox off
     Solstice-<version>-macos-<arch>.dmg
 
 Chromium starts its other processes from the helpers, whose names it builds itself. They hold
-`solstice-helper`, which enters the sandbox and then loads the framework.
+`solstice-helper`, which enters the sandbox and then loads the framework. The oldest system is
+macOS 13, as for Chromium itself.
 
 Without an identity everything is signed ad hoc. The application then runs on the machine that made
 it; elsewhere macOS blocks it until the user allows it in System Settings, Privacy & Security. With
@@ -101,7 +102,10 @@ Rights are as few as possible: the browser may ask for the camera, the microphon
 location; the renderer and the GPU process may compile code; nothing else.
 
 On macOS Chromium only starts from an application: use `cargo xtask bundle` and open
-`dist/macos/Solstice.app` rather than `cargo run`.
+`dist/macos/Solstice.app` rather than `cargo run`. For the same reason the checks of
+`crates/engine/tests/browser` and `apps/solstice/tests/end_to_end` say that they are skipped there.
+`packaging/macos/try.sh dist/macos/Solstice.app` starts the application, waits until a page is drawn
+and asks it to leave; the tests of every change run it.
 
 ## Releases
 

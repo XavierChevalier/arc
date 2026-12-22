@@ -62,8 +62,14 @@ jobs:
       # packaged program, and on macOS it is the only check of the application and its signature.
       - name: Packages
         run: cargo xtask bundle
-      - name: Keep pictures of failed comparisons
-        if: failure()
+      # The checks of the engine and of the whole browser need a bundle and only run on Linux: this
+      # is the one that starts Chromium on macOS.
+      - name: The application starts
+        if: runner.os == 'macOS'
+        run: packaging/macos/try.sh dist/macos/Solstice.app tests-output/start
+      # Those of failed comparisons, and of the first window on macOS, which nobody else looks at.
+      - name: Keep pictures
+        if: failure() || runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
           name: tests-output-${{ matrix.os }}
