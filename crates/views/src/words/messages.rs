@@ -53,7 +53,6 @@ impl Words {
             Problem::ImageUnreadable => self.problem_image_unreadable(),
             Problem::CaptureFailed => self.problem_capture_failed(),
             Problem::PdfFailed => self.problem_pdf_failed(),
-            Problem::NoFeedThere => self.problem_no_feed(),
             Problem::VaultLocked => self.problem_vault_locked(),
             Problem::NotSaved(reason) => self.problem_not_saved(reason),
             Problem::Recovered => self.problem_recovered(),
@@ -126,7 +125,6 @@ words! {
     problem_image_unreadable => "This picture cannot be read. Try a PNG or a JPEG." | "Cette image est illisible. Essayez un PNG ou un JPEG.";
     problem_capture_failed => "The capture did not work. Try again once the page is loaded." | "La capture a échoué. Réessayez une fois la page chargée.";
     problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
-    problem_no_feed => "No feed was found at this address." | "Aucun flux n’a été trouvé à cette adresse.";
     problem_vault_locked => "Your passwords are locked. Unlock the keyring of the system, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez le trousseau du système, puis réessayez.";
     problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées : {reason}";
     problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
