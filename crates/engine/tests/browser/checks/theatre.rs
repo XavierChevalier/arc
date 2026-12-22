@@ -94,7 +94,8 @@ fn the_shape_of_a_video_is_reported(session: &mut Session) -> Outcome {
         } => media.aspect_ratio,
         _ => None,
     })?;
-    ensure!((ratio - 16.0 / 9.0).abs() < 0.001, "a ratio of {ratio}");
+    let is_wide = (ratio - 16.0 / 9.0).abs() < 0.001;
+    ensure!(is_wide, "a ratio of {ratio}");
     Ok(())
 }
 

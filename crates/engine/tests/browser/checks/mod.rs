@@ -1,6 +1,7 @@
 mod appearance;
 mod downloads;
 mod dragging;
+mod files;
 mod hosting;
 mod input;
 mod lifetime;
@@ -38,6 +39,7 @@ pub(crate) fn all() -> Vec<Check> {
         painting::checks(),
         appearance::checks(),
         questions::checks(),
+        files::checks(),
         windows::checks(),
         links::checks(),
         downloads::checks(),

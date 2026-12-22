@@ -53,6 +53,7 @@ define_class!(
         fn send_event(&self, event: &NSEvent) {
             // An event can be sent while another one is: a menu runs its own loop.
             let outer = HANDLING.swap(true, Ordering::Relaxed);
+            #[expect(unsafe_code, reason = "a message to the parent class is not checked")]
             // SAFETY: the method exists in `NSApplication`, takes an event and returns nothing.
             let () = unsafe { msg_send![super(self), sendEvent: event] };
             HANDLING.store(outer, Ordering::Relaxed);
@@ -71,14 +72,14 @@ pub fn prepare_application() -> Result<(), StartError> {
     if MainThreadMarker::new().is_none() {
         return Err(StartError::NotOnMainThread);
     }
+    #[expect(unsafe_code, reason = "the binding would create a plain application")]
     // SAFETY: the class method exists in `NSApplication`, takes nothing and returns the application
     // object. The first call creates it, as an instance of the class it is sent to. This is the
     // main thread.
     let application: Retained<AnyObject> =
         unsafe { msg_send![Application::class(), sharedApplication] };
-    if application.class().is_subclass_of(Application::class()) {
-        Ok(())
-    } else {
-        Err(StartError::ApplicationTaken)
-    }
+    application
+        .downcast::<Application>()
+        .map(drop)
+        .map_err(|_| StartError::ApplicationTaken)
 }
