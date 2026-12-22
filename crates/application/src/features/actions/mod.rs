@@ -10,10 +10,12 @@ mod tabs;
 
 use crate::command::Command;
 use crate::core::Context;
+use crate::features::command_bar::CommandBarCommand;
 use crate::features::windows;
 use crate::state::{State, Window, WindowKind};
 use application::Alone;
 use situation::Situation;
+use solstice_domain::ids::{SpaceId, TabId, WindowId};
 
 /// What an action would do in a window right now; `None` when it makes no sense there.
 pub fn command_for(state: &State, window: &Window, id: &str) -> Option<Command> {
@@ -49,6 +51,27 @@ pub(crate) fn run(ctx: &mut Context<'_>, id: &'static str) {
         .window()
         .and_then(|window| command_for(ctx.state, window, id));
     if let Some(command) = command {
+        let before = behind_command_bar(ctx);
         ctx.run(command);
+        let after = behind_command_bar(ctx);
+        let moved = |(before, after): (Behind, Behind)| before.0 == after.0 && before != after;
+        if before.zip(after).is_some_and(moved) {
+            ctx.run(CommandBarCommand::Close);
+        }
     }
+}
+
+/// The window, then what it shows.
+type Behind = (WindowId, SpaceId, Option<(TabId, String)>);
+
+/// What the open command bar was asked over: it has no reason to stay above anything else.
+fn behind_command_bar(ctx: &Context<'_>) -> Option<Behind> {
+    let window = ctx
+        .window()
+        .filter(|window| window.command_bar().is_some())?;
+    let shown = ctx.state.active_tab(window).map(|tab| {
+        let address = ctx.state.address(tab).unwrap_or_default();
+        (tab, address.to_owned())
+    });
+    Some((window.id, window.space, shown))
 }

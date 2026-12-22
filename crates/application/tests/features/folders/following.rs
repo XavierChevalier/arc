@@ -155,6 +155,7 @@ fn the_editor_shows_the_address_a_folder_follows() {
 fn a_private_window_follows_nothing() {
     let mut browser = Browser::new();
     browser.send(WindowCommand::NewPrivate);
+    browser.send(CommandBarCommand::Close);
     browser.send(FolderCommand::EditFeed(None));
     assert_eq!(browser.window().overlay, None);
 }

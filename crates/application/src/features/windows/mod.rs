@@ -15,9 +15,11 @@ pub(crate) use settling::Before;
 
 use crate::core::Context;
 use crate::effect::{Effect, WindowRequest};
+use crate::features::command_bar::CommandBarCommand;
 use crate::features::preview;
 use crate::state::WindowKind;
 use solstice_domain::ids::WindowId;
+use solstice_domain::omnibox::CommandBarMode;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WindowCommand {
@@ -40,12 +42,8 @@ pub enum WindowCommand {
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: WindowCommand) {
     match command {
-        WindowCommand::New => {
-            open(ctx, WindowKind::Main);
-        }
-        WindowCommand::NewPrivate => {
-            open(ctx, WindowKind::Private);
-        }
+        WindowCommand::New => open_asking(ctx, WindowKind::Main),
+        WindowCommand::NewPrivate => open_asking(ctx, WindowKind::Private),
         WindowCommand::NewMini => preview::open_waiting(ctx),
         WindowCommand::Close => lifecycle::close(ctx, ctx.window),
         WindowCommand::Minimize => request(ctx, WindowRequest::Minimize),
@@ -64,6 +62,13 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: WindowCommand) {
         WindowCommand::Quit => lifecycle::quit(ctx),
         WindowCommand::QuitNow => ctx.effect(Effect::Quit),
     }
+}
+
+/// Opens a window and asks at once where to go: whoever wants a new window knows, and has the hands
+/// on the keyboard.
+fn open_asking(ctx: &mut Context<'_>, kind: WindowKind) {
+    open(ctx, kind);
+    ctx.run(CommandBarCommand::Open(CommandBarMode::NewTab));
 }
 
 fn request(ctx: &mut Context<'_>, request: WindowRequest) {

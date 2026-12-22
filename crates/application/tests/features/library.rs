@@ -11,6 +11,7 @@ mod history;
 
 use solstice_application::effect::HistoryRequest;
 use solstice_application::event::StorageEvent;
+use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::library::{Clearing, HistoryCommand, LibraryCommand};
 use solstice_application::features::spaces::{ProfileCommand, SpaceCommand};
 use solstice_application::features::toasts::Message;
