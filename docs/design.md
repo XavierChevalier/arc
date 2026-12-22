@@ -50,6 +50,11 @@ Springs, not curves: things have mass, and can be interrupted.
 | Panels, command bar, preview | 320 | 28 |
 | Sidebar, space swipe | 260 | 30 |
 
+What a hand holds has no spring: it is where the hand is, and leaves with its speed. The colours of
+a window are one light: when the space changes, they all go with the sidebar, whatever each element
+does by itself. What replaces something starts from its place, and nothing that floats comes or goes
+in one frame.
+
 With "reduce motion" everything settles at once, except opacity over 120 ms.
 
 ## Words
