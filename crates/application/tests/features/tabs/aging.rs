@@ -1,14 +1,32 @@
 //! Tabs nobody looks at leave the memory, then the sidebar.
 
 use super::{PAGE, archive, items, today};
+use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::splits::SplitCommand;
 use solstice_application::features::tabs::TabCommand;
-use solstice_application::ports::engine::{EngineEvent, EngineRequest};
-use solstice_application::{Effect, Event};
+use solstice_application::ports::engine::{EngineEvent, EngineRequest, RequestId};
+use solstice_application::{Command, Effect, Event};
+use solstice_domain::ids::TabId;
 use solstice_domain::page::MediaState;
-use solstice_domain::time::{DAY, HOUR, MINUTE};
+use solstice_domain::time::{DAY, HOUR, MINUTE, SECOND};
 use solstice_domain::workspace::{ArchiveReason, SplitSide};
 use solstice_testkit::browser::Browser;
+
+fn play(browser: &mut Browser, tab: TabId, playing: bool) {
+    let media = Some(MediaState {
+        playing,
+        ..MediaState::default()
+    });
+    browser.report(EngineEvent::MediaChanged { tab, media });
+}
+
+/// Something that plays in a tab the user left for another one.
+fn listen_to(browser: &mut Browser) -> TabId {
+    let radio = browser.open("https://radio.example/");
+    play(browser, radio, true);
+    browser.open(PAGE);
+    radio
+}
 
 #[test]
 fn a_tab_left_idle_goes_to_the_archive_and_the_one_on_screen_stays() {
@@ -88,13 +106,7 @@ fn pages_stay_in_memory_when_the_user_wants_it() {
 fn a_page_that_plays_or_loads_stays_in_memory() {
     let mut browser = Browser::new();
     let video = browser.open("https://video.example/");
-    browser.report(EngineEvent::MediaChanged {
-        tab: video,
-        media: Some(MediaState {
-            playing: true,
-            ..MediaState::default()
-        }),
-    });
+    play(&mut browser, video, true);
     let slow = browser.open("https://slow.example/");
     browser.report(EngineEvent::LoadingChanged {
         tab: slow,
@@ -122,6 +134,127 @@ fn a_page_with_unsaved_changes_stays_in_memory_without_disturbing_the_user() {
     browser.advance(MINUTE);
     let close = Effect::Engine(EngineRequest::Close { tab: form });
     assert!(!browser.take_effects().contains(&close));
+}
+
+#[test]
+fn a_tab_with_unsaved_changes_is_not_archived_by_age() {
+    let mut browser = Browser::new();
+    let form = browser.open("https://form.example/");
+    let shown = browser.open(PAGE);
+    browser.leave_unsaved(form);
+    browser.advance(2 * DAY);
+    assert_eq!(today(&browser), items([shown, form]));
+    assert!(browser.engine().page(form).is_some());
+    assert_eq!(browser.active_tab(), Some(shown));
+}
+
+#[test]
+fn a_tab_that_objected_is_asked_again_after_as_long() {
+    let mut browser = Browser::new();
+    browser.arrange(|state| state.settings.discard_after_minutes = 0);
+    let form = browser.open("https://form.example/");
+    browser.open(PAGE);
+    browser.leave_unsaved(form);
+    browser.advance(13 * HOUR);
+    browser.take_effects();
+    let close = Effect::Engine(EngineRequest::Close { tab: form });
+    browser.advance(11 * HOUR);
+    assert!(!browser.take_effects().contains(&close));
+    browser.advance(2 * HOUR);
+    assert!(browser.take_effects().contains(&close));
+}
+
+#[test]
+fn a_split_stays_whole_while_one_of_its_pages_has_unsaved_changes() {
+    let mut browser = Browser::new();
+    let form = browser.open("https://form.example/");
+    let source = browser.open("https://source.example/");
+    browser.send(SplitCommand::With {
+        target: form.into(),
+        tab: source,
+        side: SplitSide::Right,
+    });
+    let split = browser.state().workspace.row_of(form);
+    let shown = browser.open(PAGE);
+    browser.leave_unsaved(form);
+    browser.advance(2 * DAY);
+    assert_eq!(today(&browser), [shown.into(), split]);
+    assert_eq!(browser.state().workspace.tabs_in(split), [form, source]);
+}
+
+#[test]
+fn a_page_that_waits_for_an_answer_is_not_archived_by_age() {
+    let mut browser = Browser::new();
+    let asking = browser.open("https://asking.example/");
+    browser.open(PAGE);
+    browser.report(EngineEvent::AuthenticationAsked {
+        request: RequestId(1),
+        tab: asking,
+        url: "https://asking.example/".into(),
+        embedded: false,
+        host: "asking.example".into(),
+        realm: String::new(),
+        proxy: false,
+    });
+    browser.advance(2 * DAY);
+    assert_eq!(archive(&browser), []);
+    assert!(browser.engine().page(asking).is_some());
+}
+
+#[test]
+fn what_stops_playing_does_not_leave_the_memory_at_once() {
+    let mut browser = Browser::new();
+    let radio = listen_to(&mut browser);
+    browser.advance(3 * HOUR);
+    // The silence between two songs.
+    play(&mut browser, radio, false);
+    browser.advance(5 * SECOND);
+    assert!(browser.engine().page(radio).is_some());
+    browser.advance(HOUR);
+    assert!(browser.engine().page(radio).is_none());
+}
+
+#[test]
+fn what_the_user_paused_stays_in_memory() {
+    let mut browser = Browser::new();
+    let radio = listen_to(&mut browser);
+    browser.advance(2 * HOUR);
+    browser.send(Command::Page(radio, PageCommand::TogglePlayback));
+    play(&mut browser, radio, false);
+    browser.advance(3 * HOUR);
+    assert!(browser.engine().page(radio).is_some());
+}
+
+#[test]
+fn a_tab_listened_to_for_days_is_young_when_the_sound_stops() {
+    let mut browser = Browser::new();
+    let radio = listen_to(&mut browser);
+    browser.advance(3 * DAY);
+    play(&mut browser, radio, false);
+    browser.advance(11 * HOUR);
+    assert_eq!(archive(&browser), []);
+    browser.advance(2 * HOUR);
+    assert_eq!(archive(&browser), [radio]);
+}
+
+#[test]
+fn a_tab_that_plays_is_not_saved_at_every_tick() {
+    let mut browser = Browser::new();
+    listen_to(&mut browser);
+    browser.advance(HOUR);
+    let before = browser.state().workspace.revision();
+    browser.advance(MINUTE);
+    assert_eq!(browser.state().workspace.revision(), before);
+}
+
+#[test]
+fn tabs_that_expire_together_keep_their_order_in_the_archive() {
+    let mut browser = Browser::new();
+    let below = browser.open("https://below.example/");
+    let above = browser.open("https://above.example/");
+    browser.open(PAGE);
+    browser.advance(2 * DAY);
+    assert_eq!(archive(&browser), [above, below]);
 }
 
 #[test]

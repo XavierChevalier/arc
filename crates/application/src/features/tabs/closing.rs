@@ -4,7 +4,7 @@
 //! What is shown instead is decided for every feature in [`crate::features::windows`].
 
 use super::opening::is_tools;
-use super::{activate_tab, workspace_of};
+use super::{activate_tab, aging, workspace_of};
 use crate::core::Context;
 use crate::features::toasts::{self, Message, Offer};
 use crate::features::windows;
@@ -96,6 +96,7 @@ pub(crate) fn spares(ctx: &mut Context<'_>, fact: &EngineEvent) -> bool {
     }
     // Not to be asked again at the next tick.
     live.shown_at = now;
+    aging::touch(ctx, *tab);
     keep(ctx, *tab);
     ctx.engine(EngineRequest::AnswerLeavePage {
         request: *request,
@@ -118,7 +119,7 @@ pub(crate) fn closed(ctx: &mut Context<'_>, tab: TabId) {
         return;
     };
     match live.farewell {
-        Some(Farewell::Unload) => {}
+        Some(Farewell::Unload) => aging::unloaded(ctx),
         Some(farewell) if live.closing => finish(ctx, tab, farewell),
         _ if is_tools(&live.page.url) => finish(ctx, tab, Farewell::Forget),
         // Nobody asked. If the tab is on screen, it gets another page.

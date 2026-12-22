@@ -1,6 +1,6 @@
 //! Putting away several items of the day at once.
 
-use super::{ArchiveReason, Container, Workspace, WorkspaceError};
+use super::{ArchiveReason, Container, Space, Workspace, WorkspaceError};
 use crate::ids::{ItemId, SpaceId, TabId};
 use crate::time::Timestamp;
 
@@ -43,26 +43,32 @@ impl Workspace {
     /// Archives the items of the day left idle for longer than their profile allows. Returns their
     /// tabs.
     ///
-    /// `spared` lists what must stay whatever its age: the active items, the tabs playing sound.
-    /// A split lives as long as its most recently used pane, and is spared with any of them.
+    /// `spared` lists what must stay whatever its age: the active items, the tabs that object to
+    /// closing. A split lives as long as its most recently used pane, and is spared with any of
+    /// them.
     pub fn expire(&mut self, spared: &[ItemId], now: Timestamp) -> Vec<TabId> {
-        let spared: Vec<ItemId> = spared.iter().map(|item| self.row_of(*item)).collect();
         let mut expired = Vec::new();
-        for space in &self.spaces {
-            let limit = self
-                .profile(space.profile)
-                .and_then(|profile| profile.archive_after.idle_limit());
-            if let Some(limit) = limit {
-                let is_expired =
-                    |row: &ItemId| !spared.contains(row) && self.idle_for(*row, now) > limit;
-                let rows: Vec<ItemId> = space.today.iter().copied().filter(is_expired).collect();
-                expired.push((space.id, rows));
-            }
+        for (space, rows) in self.idle_by_space(spared, now) {
+            expired.extend(self.put_away(rows, space, ArchiveReason::Expired, now));
         }
         expired
-            .into_iter()
-            .flat_map(|(space, rows)| self.put_away(rows, space, ArchiveReason::Expired, now))
-            .collect()
+    }
+
+    /// The rows that [`Self::expire`] would archive.
+    pub fn idle_rows(&self, spared: &[ItemId], now: Timestamp) -> Vec<ItemId> {
+        let idle = self.idle_by_space(spared, now).into_iter();
+        idle.flat_map(|(_, rows)| rows).collect()
+    }
+
+    fn idle_by_space(&self, spared: &[ItemId], now: Timestamp) -> Vec<(SpaceId, Vec<ItemId>)> {
+        let spared: Vec<ItemId> = spared.iter().map(|item| self.row_of(*item)).collect();
+        let idle_in = |space: &Space| {
+            let limit = self.profile(space.profile)?.archive_after.idle_limit()?;
+            let is_idle = |row: &ItemId| !spared.contains(row) && self.idle_for(*row, now) > limit;
+            let rows = space.today.iter().copied().filter(is_idle).collect();
+            Some((space.id, rows))
+        };
+        self.spaces.iter().filter_map(idle_in).collect()
     }
 
     /// Milliseconds since any tab of the item was last used.

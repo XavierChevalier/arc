@@ -14,7 +14,7 @@ pub struct LivePage {
     pub favicon: Option<String>,
     /// Help text of the element under the pointer.
     pub tooltip: Option<String>,
-    /// Last time the page was on screen: tells which ones to unload.
+    /// Last time the page was on screen or heard, or refused to leave: tells which ones to unload.
     pub shown_at: Timestamp,
     /// The user asked to close the tab, and the page may still object.
     pub closing: bool,

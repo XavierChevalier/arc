@@ -200,6 +200,21 @@ fn nothing_expires_in_a_profile_that_keeps_everything() {
 }
 
 #[test]
+fn the_rows_that_would_expire_are_known_beforehand() {
+    let mut world = World::new();
+    let [active, left, right, idle] = world.tabs(world.today());
+    let split = world.split(&[left, right]);
+    let now = world.later(2 * DAY);
+    let spared = [active.into()];
+    assert_eq!(
+        world.ws.idle_rows(&spared, now),
+        [split.into(), idle.into()]
+    );
+    assert_eq!(world.ws.expire(&spared, now), [left, right, idle]);
+    assert_eq!(world.ws.idle_rows(&spared, now), []);
+}
+
+#[test]
 fn active_and_audible_tabs_never_expire() {
     let mut world = World::new();
     let [active, audible, other_pane, idle] = world.tabs(world.today());

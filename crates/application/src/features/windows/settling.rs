@@ -74,19 +74,9 @@ impl Before {
         let shown = windows.flat_map(|window| ctx.state.active_panes(window));
         let arrived: Vec<_> = shown.filter(|tab| !was_seen(tab)).collect();
         for tab in left.iter().map(|(tab, _)| *tab).chain(arrived) {
-            touch(ctx, tab);
+            tabs::touch(ctx, tab);
         }
         media::follow(ctx, &left);
-    }
-}
-
-fn touch(ctx: &mut Context<'_>, tab: TabId) {
-    let known = ctx.state.workspace_with(tab).and_then(|all| all.tab(tab));
-    if known.is_some_and(|known| known.last_active_at < ctx.now)
-        && let Some(workspace) = tabs::workspace_of(ctx.state, tab)
-    {
-        // The tab was just found.
-        let _ = workspace.touch(tab, ctx.now);
     }
 }
 

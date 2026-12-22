@@ -8,6 +8,7 @@ mod opening;
 mod stepping;
 mod titles;
 
+pub(crate) use aging::touch;
 pub(crate) use arranging::{add, belongs_to, used_before};
 pub(crate) use closing::{Farewell, ask_to_close, closed, forget_closing, keep, spares};
 pub(crate) use home::title_of;
