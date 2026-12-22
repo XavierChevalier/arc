@@ -5,9 +5,11 @@ use super::{Clearing, HistoryCommand, HistoryList};
 use crate::asks::Purpose;
 use crate::core::Context;
 use crate::effect::{Effect, HistoryRequest};
-use crate::features::toasts::Message;
+use crate::features::toasts::{self, Message, Problem};
 use crate::ports::engine::EngineRequest;
-use crate::ports::storage::{HistoryCursor, HistoryDeletion, HistoryPage, HistoryQuery};
+use crate::ports::storage::{
+    HistoryCursor, HistoryDeletion, HistoryPage, HistoryQuery, StorageError,
+};
 use crate::state::{Question, WindowKind};
 use solstice_domain::ids::ProfileId;
 use solstice_domain::library::TimeRange;
@@ -76,6 +78,18 @@ pub(super) fn receive(ctx: &mut Context<'_>, page: HistoryPage) {
     list.entries.extend(page.entries);
     list.next = page.next;
     list.loading = false;
+}
+
+/// The storage works on its own, and says afterwards that the history did not change: what was
+/// announced in the meantime is not true.
+pub(crate) fn refused(ctx: &mut Context<'_>, error: StorageError) {
+    toasts::retract(ctx, |message| {
+        matches!(
+            message,
+            Message::DataCleared | Message::HistoryImported { .. }
+        )
+    });
+    ctx.say(Message::Problem(Problem::HistoryUnchanged(error)));
 }
 
 /// The list of a profile that is going away, and the answer that may be on its way.

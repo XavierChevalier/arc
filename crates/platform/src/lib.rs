@@ -40,13 +40,13 @@ pub use invitation::{Invitation, invitation_of_the_launch};
 #[cfg(target_os = "linux")]
 pub use linux::{
     DroppedFiles, PreferencesWatcher, SystemDesktop, SystemNotifier, SystemPrinter, WaylandGuest,
-    has_x11,
+    has_x11, show_alert,
 };
 pub use local_time::utc_offset_minutes;
 #[cfg(target_os = "macos")]
 pub use macos::{
     AddressReceiver, PreferencesWatcher, SystemDesktop, SystemMenuBar, SystemNotifier,
-    SystemPrinter,
+    SystemPrinter, show_alert,
 };
 pub use reporter::Reporter;
 pub use single_instance::{InstanceListener, hand_over};

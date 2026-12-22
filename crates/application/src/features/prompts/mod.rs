@@ -50,8 +50,7 @@ pub enum PageQuestion {
     },
     LeavePage {
         request: RequestId,
-        /// The tab closes when the user agrees, instead of going elsewhere.
-        closing: bool,
+        departure: Departure,
     },
     Dialog {
         request: RequestId,
@@ -77,6 +76,17 @@ pub enum PageQuestion {
         download: DownloadId,
         file_name: String,
     },
+}
+
+/// What happens when the user agrees to leave a page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Departure {
+    /// The tab goes to another page.
+    Elsewhere,
+    Tab,
+    /// The last window closes, and the browser stays, as on macOS.
+    Window,
+    Browser,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -106,7 +116,12 @@ pub enum Answer {
 /// Shows a question over a page, at once or when the user comes back to its tab.
 pub(crate) fn ask(ctx: &mut Context<'_>, tab: TabId, question: PageQuestion) {
     let id = ctx.state.ids.allocate();
-    ctx.state.prompts.push(Prompt { id, tab, question });
+    let prompts = &mut ctx.state.prompts;
+    // The user just decided to leave: behind an older question, they would think nothing happened.
+    let is_urgent = matches!(question, PageQuestion::LeavePage { .. });
+    let first = prompts.iter().position(|prompt| prompt.tab == tab);
+    let place = first.filter(|_| is_urgent).unwrap_or(prompts.len());
+    prompts.insert(place, Prompt { id, tab, question });
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: PromptCommand) {

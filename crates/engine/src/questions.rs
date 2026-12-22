@@ -78,6 +78,16 @@ impl Questions {
         matches.then(|| pending.remove(&request)).flatten()
     }
 
+    /// Takes back what this page asks, to answer it.
+    pub(crate) fn take_from(&self, page: PageKey, topic: Topic) -> Option<Question> {
+        let mut pending = lock(&self.pending);
+        let is_it =
+            |(key, question): &(PageKey, Question)| *key == page && question.topic() == topic;
+        let mut requests = pending.iter();
+        let request = *requests.find(|(_, asked)| is_it(asked))?.0;
+        pending.remove(&request).map(|(_, question)| question)
+    }
+
     /// The page that waits for this answer.
     pub(crate) fn asker(&self, request: RequestId, topic: Topic) -> Option<PageKey> {
         let pending = lock(&self.pending);

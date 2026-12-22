@@ -38,7 +38,7 @@ const TALES: [Check; 2] = [
     },
 ];
 
-const SCENES: [Check; 25] = scenes![
+const SCENES: [Check; 26] = scenes![
     browsing::{
         an_address_typed_in_the_command_bar_shows_the_page,
         back_and_forward_walk_through_the_pages_of_a_tab,
@@ -58,6 +58,7 @@ const SCENES: [Check; 25] = scenes![
         strange_words_of_a_page_do_not_harm_the_browser,
         a_permission_is_asked_once_and_remembered,
         a_page_with_unsaved_work_is_not_closed_without_asking,
+        the_browser_does_not_quit_on_unsaved_work_without_asking,
         a_protected_page_opens_with_the_right_password,
         another_account_of_a_site_can_be_chosen,
     },

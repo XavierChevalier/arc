@@ -102,7 +102,8 @@ impl World {
         self.browser.report(fact);
     }
 
-    /// What the browser asked for since the last time. Some of it is answered later.
+    /// What the browser asked for since the last time. Some of it is answered later. When it ended,
+    /// the story goes on after another launch.
     pub(super) fn listen(&mut self) -> Vec<Effect> {
         let effects = self.browser.take_effects();
         for effect in &effects {
@@ -116,7 +117,18 @@ impl World {
                 _ => {}
             }
         }
+        if effects.contains(&Effect::Quit) {
+            self.start_again();
+        }
         effects
+    }
+
+    fn start_again(&mut self) {
+        let mut boot = boot_with(self.browser.documents().clone());
+        boot.environment = self.state().environment.clone();
+        self.browser = Browser::boot(boot, self.browser.now());
+        self.feeds.clear();
+        self.directories.clear();
     }
 
     pub(super) fn window_event(&mut self, pick: Pick, event: WindowEvent) {

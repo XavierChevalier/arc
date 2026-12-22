@@ -3,6 +3,7 @@
 mod arguments;
 mod data;
 mod languages;
+mod refusal;
 
 pub use data::Data;
 
@@ -11,9 +12,9 @@ use crate::host::{Host, Printer, System};
 use crate::shell::{Outfit, Shell};
 use arguments::Arguments;
 use languages::accepted_languages;
-use solstice_application::ports::storage::StorageError;
+use refusal::LaunchError;
 use solstice_application::ports::system::{Preferences as _, SystemPreferences};
-use solstice_engine::{CefEngine, Display, EngineOptions, Sandbox, StartError, Wake};
+use solstice_engine::{CefEngine, Display, EngineOptions, Sandbox, Wake};
 use solstice_platform::{
     InstanceListener, PreferencesWatcher, Reporter, SystemClipboard, SystemDesktop, SystemDialogs,
     SystemNotifier, TerminationWatcher, UserFolders, WebFetcher, hand_over,
@@ -29,32 +30,15 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use std::{env, io};
-use thiserror::Error;
 use tracing_subscriber::EnvFilter;
-use winit::error::EventLoopError;
 use winit::event_loop::{EventLoop, EventLoopProxy};
 
 /// What is written about the running browser unless `SOLSTICE_LOG` says otherwise.
 const USUAL_LOG: &str = "warn,solstice=info,solstice_app=info";
-/// The other instance may be starting, or leaving.
-const ATTEMPTS: u32 = 20;
+/// The other instance may be starting, or leaving: Chromium alone takes up to ten seconds to let
+/// go of its pages.
+const PATIENCE: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(150);
-
-#[derive(Debug, Error)]
-enum LaunchError {
-    #[error("this user has no home directory")]
-    NoHome,
-    #[error("the data of the browser cannot be used: {0}")]
-    Data(#[from] StorageError),
-    #[error("another browser uses the same data, and does not answer")]
-    Busy,
-    #[error("no desktop can be reached: {0}")]
-    Desktop(#[from] EventLoopError),
-    #[error("Chromium did not start: {0}")]
-    Engine(#[from] StartError),
-    #[error("{0}")]
-    Stopped(String),
-}
 
 /// Runs the browser until the user leaves it.
 pub fn run() -> ExitCode {
@@ -69,12 +53,23 @@ pub fn run() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     start_log();
-    match launch(arguments) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            tracing::error!(%error, "Solstice cannot run");
-            ExitCode::FAILURE
-        }
+    let directories = directories(&arguments);
+    let done = match directories.clone() {
+        Some(directories) => launch(arguments, directories),
+        None => Err(LaunchError::NoHome),
+    };
+    if let Err(error) = done {
+        refusal::tell(&error, directories.as_ref());
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+/// `None` when this user has no home directory.
+fn directories(arguments: &Arguments) -> Option<Directories> {
+    match &arguments.directory {
+        Some(root) => Some(Directories::rooted_at(root)),
+        None => Directories::for_user(),
     }
 }
 
@@ -93,12 +88,8 @@ fn start_log() {
     }
 }
 
-fn launch(arguments: Arguments) -> Result<(), LaunchError> {
+fn launch(arguments: Arguments, directories: Directories) -> Result<(), LaunchError> {
     let folders = UserFolders::find().ok_or(LaunchError::NoHome)?;
-    let directories = match &arguments.directory {
-        Some(root) => Directories::rooted_at(root),
-        None => Directories::for_user().ok_or(LaunchError::NoHome)?,
-    };
     directories.create()?;
     let invited = invitation_of_the_launch();
     let lock = lock_or_hand_over(&directories, &arguments.addresses, invited.as_deref())?;
@@ -116,7 +107,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         reporter.invite(token);
     }
     let invitation = reporter.invitation();
-    let _listener = InstanceListener::start(directories.runtime(), reporter.clone())
+    let listener = InstanceListener::start(directories.runtime(), reporter.clone())
         .inspect_err(|error| tracing::warn!(%error, "later launches will not find this one"));
     #[cfg(target_os = "macos")]
     let _receiver = solstice_platform::AddressReceiver::new(reporter.clone())
@@ -161,6 +152,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
     };
     let start = Box::new(start);
     let mut application = Application::new(system, dialogs, signals, icon(), invitation, start);
+    application.listens_with(listener.ok());
     event_loop.run_app(&mut application)?;
     application
         .failure()
@@ -187,7 +179,8 @@ fn lock_or_hand_over(
     addresses: &[String],
     invitation: Option<&str>,
 ) -> Result<Option<InstanceLock>, LaunchError> {
-    for _ in 0..ATTEMPTS {
+    let deadline = Instant::now() + PATIENCE;
+    loop {
         if let Some(lock) = InstanceLock::acquire(directories.data())? {
             return Ok(Some(lock));
         }
@@ -195,9 +188,12 @@ fn lock_or_hand_over(
             Ok(()) => return Ok(None),
             Err(error) => tracing::info!(%error, "the running browser does not answer yet"),
         }
+        if Instant::now() >= deadline {
+            let owner = InstanceLock::owner(directories.data());
+            return Err(LaunchError::Busy(owner));
+        }
         thread::sleep(PAUSE);
     }
-    Err(LaunchError::Busy)
 }
 
 fn waker(signals: &EventLoopProxy<Signal>) -> Arc<dyn Fn() + Send + Sync> {

@@ -3,7 +3,7 @@
 use std::ffi::OsStr;
 use std::io;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 use std::thread;
 
 #[derive(Clone, Debug, Default)]
@@ -35,6 +35,12 @@ impl Programs {
             return None;
         }
         Some(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    }
+
+    /// Runs a program to its end. An error means that it could not be started.
+    pub(super) fn run(&self, name: &str, arguments: &[&str]) -> io::Result<ExitStatus> {
+        let mut command = self.command(name);
+        command.args(arguments).stdout(Stdio::null()).status()
     }
 
     fn command(&self, name: &str) -> Command {

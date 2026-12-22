@@ -113,8 +113,9 @@ impl Shell {
         let cache =
             DiskCache::open(outfit.directories.downloaded_files()).map_err(io::Error::other)?;
         // History first: opening it brings its file to the last version, for the icons too.
-        let records = Records::new(history(&outfit.directories)?, answers.clone())?;
-        let icons = history(&outfit.directories)?;
+        let (records, trouble) = history(&outfit.directories)?;
+        let records = Records::new(records, trouble.clone(), answers.clone())?;
+        let (icons, _) = history(&outfit.directories)?;
         let gallery = Gallery::new(icons, assets()?, outfit.fonts.clone(), answers.clone(), now)?;
         engine.set_filter(Filters::built_in());
         let boot = Boot {
@@ -122,6 +123,8 @@ impl Shell {
             system: outfit.preferences,
             documents: outfit.data.saved,
             recovered: outfit.data.recovered,
+            started_over: outfit.data.started_over,
+            history_trouble: trouble,
             addresses: outfit.addresses,
         };
         let words = Box::new(solstice_views::Catalogue);
@@ -361,12 +364,15 @@ fn environment(folders: &UserFolders) -> Environment {
     }
 }
 
-/// Browsing without a history is better than not browsing.
-fn history(directories: &Directories) -> io::Result<SqliteHistory> {
-    SqliteHistory::open(directories.history())
-        .or_else(|error| {
+/// Browsing without a history is better than not browsing: when that of the user does not open,
+/// says why and gives one that lives in memory.
+fn history(directories: &Directories) -> io::Result<(SqliteHistory, Option<StorageError>)> {
+    match SqliteHistory::open(directories.history()) {
+        Ok(history) => Ok((history, None)),
+        Err(error) => {
             tracing::error!(%error, "the history cannot be used");
-            SqliteHistory::in_memory()
-        })
-        .map_err(io::Error::other)
+            let memory = SqliteHistory::in_memory().map_err(io::Error::other)?;
+            Ok((memory, Some(error)))
+        }
+    }
 }

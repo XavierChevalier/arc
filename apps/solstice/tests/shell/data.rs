@@ -2,6 +2,7 @@
 
 use crate::support::{Bench, START};
 use solstice_app::headless::Errand;
+use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::EngineEvent;
 use solstice_application::ports::storage::Assets as _;
@@ -154,6 +155,21 @@ fn a_document_that_cannot_be_read_is_kept_aside_and_the_browser_starts() {
     assert!(damaged > 0, "{documents:?}");
     let bench = Bench::on(root);
     assert!(!bench.browser.host.windows.is_empty());
+}
+
+#[test]
+fn a_history_that_does_not_open_is_told_and_the_browser_starts() {
+    let root = Bench::new().finish();
+    let history = root.path().join("data/history.db");
+    assert!(history.is_file());
+    fs::remove_file(&history).unwrap();
+    // Not even an administrator can write there.
+    fs::create_dir(&history).unwrap();
+    let bench = Bench::on(root);
+    let mut toasts = bench.window().toasts.iter();
+    let is_told =
+        |message: &Message| matches!(message, Message::Problem(Problem::HistoryNotKept(_)));
+    assert!(toasts.any(|toast| is_told(&toast.message)));
 }
 
 #[test]

@@ -10,7 +10,7 @@ use crate::features::toasts::{self, Message, Offer};
 use crate::features::windows;
 use crate::internal_page::InternalPage;
 use crate::ports::engine::{EngineEvent, EngineRequest};
-use crate::state::State;
+use crate::state::{LivePage, State};
 use solstice_domain::ids::{ItemId, TabId};
 use solstice_domain::page::Page;
 use solstice_domain::time::Timestamp;
@@ -45,12 +45,16 @@ pub(super) fn remove(ctx: &mut Context<'_>, item: ItemId) {
     }
 }
 
+/// Whether a page can have something to lose.
+pub(crate) fn may_object(live: &LivePage) -> bool {
+    !live.page.is_broken() && !live.page.is_blank()
+}
+
 /// Closes the page of a tab, a preview or a mini window. It may object, unless it is asked a
 /// second time.
 pub(crate) fn ask_to_close(ctx: &mut Context<'_>, tab: TabId, farewell: Farewell) {
-    let has_something_to_lose =
-        |live: &&mut crate::state::LivePage| !live.page.is_broken() && !live.page.is_blank();
-    match ctx.state.pages.get_mut(&tab).filter(has_something_to_lose) {
+    let mut page = ctx.state.pages.get_mut(&tab);
+    match page.take_if(|live| may_object(live)) {
         Some(live) => {
             live.closing = farewell != Farewell::Unload;
             live.farewell = Some(farewell);
@@ -94,6 +98,13 @@ pub(crate) fn spares(ctx: &mut Context<'_>, fact: &EngineEvent) -> bool {
     if live.farewell != Some(Farewell::Unload) {
         return false;
     }
+    if windows::departure(ctx.state, *tab).is_some() {
+        windows::object(ctx, *tab);
+        return false;
+    }
+    let Some(live) = ctx.state.pages.get_mut(tab) else {
+        return false;
+    };
     // Not to be asked again at the next tick.
     live.shown_at = now;
     aging::touch(ctx, *tab);

@@ -13,6 +13,8 @@ pub struct Data {
     /// Something was damaged, or comes from a later version. It is kept aside, and what is used
     /// instead may be older, or empty.
     pub recovered: bool,
+    /// Something of it had no usable version at all: it is empty.
+    pub started_over: bool,
 }
 
 impl Data {
@@ -24,6 +26,7 @@ impl Data {
         let mut reader = Reader {
             documents: &documents,
             recovered: false,
+            started_over: false,
         };
         let mut saved = Saved {
             workspace: reader.read(DocumentKey::Workspace)?,
@@ -42,11 +45,16 @@ impl Data {
                 saved.boards.extend(reader.read(key)?);
             }
         }
-        let recovered = reader.recovered;
+        let Reader {
+            recovered,
+            started_over,
+            ..
+        } = reader;
         Ok(Self {
             documents,
             saved,
             recovered,
+            started_over,
         })
     }
 
@@ -60,6 +68,7 @@ impl Data {
 struct Reader<'a> {
     documents: &'a JsonDocuments,
     recovered: bool,
+    started_over: bool,
 }
 
 impl Reader<'_> {
@@ -76,6 +85,7 @@ impl Reader<'_> {
             Err(error @ (StorageError::Damaged(_) | StorageError::TooRecent(_))) => {
                 tracing::error!(%error, "a document is left aside");
                 self.recovered = true;
+                self.started_over = true;
                 Ok(None)
             }
             Err(error) => Err(error),
@@ -174,5 +184,20 @@ mod tests {
         assert!(data.recovered);
         assert_eq!(data.saved.settings, Settings::default());
         assert_eq!(data.saved.boards.len(), 1);
+    }
+
+    #[test]
+    fn what_has_no_good_copy_is_announced_once() {
+        let root = tempfile::tempdir().unwrap();
+        for _ in 0..2 {
+            // The second save leaves a copy of the first.
+            let settings = Settings::default();
+            load(&root).documents.save(DocumentKey::Settings, settings);
+        }
+        spoil(root.path(), "settings");
+        let data = load(&root);
+        assert!(data.recovered && data.started_over);
+        let data = load(&root);
+        assert!(!data.recovered && !data.started_over);
     }
 }

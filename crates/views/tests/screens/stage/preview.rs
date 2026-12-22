@@ -5,7 +5,7 @@ use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::features::find::FindCommand;
 use solstice_application::features::preview::PreviewCommand;
-use solstice_application::features::prompts::PageQuestion;
+use solstice_application::features::prompts::{Departure, PageQuestion};
 use solstice_application::ports::engine::RequestId;
 use solstice_domain::ids::TabId;
 
@@ -141,7 +141,7 @@ fn the_page_can_ask_its_questions_there() {
         over,
         PageQuestion::LeavePage {
             request,
-            closing: false,
+            departure: Departure::Elsewhere,
         },
     );
     let mut screen = screen(browser);

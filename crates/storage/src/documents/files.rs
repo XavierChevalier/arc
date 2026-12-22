@@ -87,7 +87,6 @@ impl DocumentFiles {
     ) -> Result<Option<Loaded<T>>, StorageError> {
         let path = self.path(key);
         let backup = with_suffix(&path, BACKUP);
-        let name = || kind(key).to_owned();
         let problem = match self.decode(key, &path) {
             Ok(value) => {
                 return Ok(Some(Loaded {
@@ -95,35 +94,32 @@ impl DocumentFiles {
                     recovered: false,
                 }));
             }
-            Err(Unreadable::Storage(error)) => return Err(error),
             Err(problem) => problem,
         };
         // Out of the way of the next save, which would otherwise make it the new backup.
-        match &problem {
-            Unreadable::Damaged(reason) => {
-                tracing::warn!(document = kind(key), reason, "a document is damaged");
-                set_aside(&path, DAMAGED);
-            }
-            Unreadable::TooRecent => {
-                set_aside(&path, NEWER);
-                return Err(StorageError::TooRecent(name()));
-            }
-            Unreadable::Missing | Unreadable::Storage(_) => {}
-        }
-        match (self.decode(key, &backup), problem) {
-            (Ok(value), _) => {
+        leave_aside(key, &path, &problem)?;
+        let backup_problem = match self.decode(key, &backup) {
+            Ok(value) => {
                 // Back in its place at once: it may never be saved again.
                 if let Err(error) = duplicate(&backup, &path) {
                     tracing::warn!(document = kind(key), %error, "a backup stays the only copy");
                 }
-                Ok(Some(Loaded {
+                return Ok(Some(Loaded {
                     value,
                     recovered: true,
-                }))
+                }));
             }
-            (Err(Unreadable::Storage(error)), _) => Err(error),
-            (Err(Unreadable::Missing), Unreadable::Missing) => Ok(None),
-            _ => Err(StorageError::Damaged(name())),
+            Err(problem) => problem,
+        };
+        // Out of the way of the next launch, which would otherwise find the same trouble again.
+        leave_aside(key, &backup, &backup_problem)?;
+        let name = kind(key).to_owned();
+        match (problem, backup_problem) {
+            (Unreadable::Missing, Unreadable::Missing) => Ok(None),
+            (Unreadable::TooRecent, _) | (Unreadable::Missing, Unreadable::TooRecent) => {
+                Err(StorageError::TooRecent(name))
+            }
+            _ => Err(StorageError::Damaged(name)),
         }
     }
 
@@ -156,8 +152,10 @@ impl DocumentFiles {
 
     /// Whether boards that could not be read are kept next to the others.
     pub(super) fn has_boards_aside(&self) -> Result<bool, StorageError> {
+        let of_backup = format!("{BACKUP}.");
         let is_board_aside = |name: &String| {
             name.split_once(".json.").is_some_and(|(board, reason)| {
+                let reason = reason.strip_prefix(&of_backup).unwrap_or(reason);
                 board.starts_with("board-")
                     && (reason.starts_with(DAMAGED) || reason.starts_with(NEWER))
             })
@@ -178,6 +176,21 @@ impl DocumentFiles {
     fn path(&self, key: DocumentKey) -> PathBuf {
         self.directory.join(file_name(key))
     }
+}
+
+/// Keeps a copy that cannot be used under another name. An error means that nobody knows what the
+/// copy is worth, and that it was left where it is.
+fn leave_aside(key: DocumentKey, copy: &Path, problem: &Unreadable) -> Result<(), StorageError> {
+    match problem {
+        Unreadable::Missing => {}
+        Unreadable::Damaged(reason) => {
+            tracing::warn!(document = kind(key), reason, "a document is damaged");
+            set_aside(copy, DAMAGED);
+        }
+        Unreadable::TooRecent => set_aside(copy, NEWER),
+        Unreadable::Storage(error) => return Err(error.clone()),
+    }
+    Ok(())
 }
 
 pub(super) type Encoded = Result<Vec<u8>, StorageError>;

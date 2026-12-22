@@ -7,6 +7,7 @@
     reason = "Objective-C methods are declared and called without the compiler checking them"
 )]
 
+mod alert;
 mod application;
 mod desktop;
 mod menu_bar;
@@ -17,6 +18,7 @@ mod text;
 mod view;
 mod window;
 
+pub use alert::show_alert;
 pub use application::AddressReceiver;
 pub use desktop::SystemDesktop;
 pub use menu_bar::SystemMenuBar;

@@ -5,18 +5,20 @@ use super::sheet::{Sheet, quoted};
 use crate::Element;
 use crate::stage::{lettering, names};
 use crate::view::View;
-use solstice_application::features::prompts::{Answer, Prompt};
+use solstice_application::features::prompts::{Answer, Departure, Prompt};
 use solstice_ui::controls::ButtonLook;
 use solstice_ui::prelude::*;
 
 const NAME: usize = 200;
 
-pub(super) fn leave(view: &View<'_>, prompt: &Prompt, site: &str, closing: bool) -> Element {
+pub(super) fn leave(view: &View<'_>, prompt: &Prompt, site: &str, departure: Departure) -> Element {
     let words = view.words;
-    let (title, action) = if closing {
-        (words.ask_leave_closing(), words.ask_close_action())
-    } else {
-        (words.ask_leave(), words.ask_leave_action())
+    let (title, action) = match departure {
+        Departure::Elsewhere => (words.ask_leave(), words.ask_leave_action()),
+        Departure::Tab => (words.ask_leave_closing(), words.ask_close_action()),
+        Departure::Window => (words.ask_leave_window(), words.ask_close_window_action()),
+        // As when files are still coming: it is the same decision.
+        Departure::Browser => (words.confirm_quit(), words.confirm_quit_action()),
     };
     let sheet = Sheet::new(view, prompt, "pen", title);
     let leave = sheet.button(ButtonLook::Plain, action, Answer::Accept);

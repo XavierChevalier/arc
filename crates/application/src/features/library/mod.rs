@@ -2,7 +2,7 @@
 
 mod history;
 
-pub(crate) use history::forget_list;
+pub(crate) use history::{forget_list, refused};
 
 use crate::core::Context;
 use crate::effect::Effect;

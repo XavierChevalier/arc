@@ -14,7 +14,7 @@ use crate::shell::Shell;
 use guest::Guest;
 use host::Desktop;
 use solstice_domain::ids::WindowId;
-use solstice_platform::{AccessibilityRequest, Invitation, WindowControls as _};
+use solstice_platform::{AccessibilityRequest, InstanceListener, Invitation, WindowControls as _};
 use solstice_ui::{Input, Time, Wake};
 use std::fmt;
 use std::time::Instant;
@@ -43,6 +43,8 @@ pub(crate) struct Application {
     desktop: Desktop,
     start: Option<Start>,
     shell: Option<Shell>,
+    /// Takes the addresses of later launches.
+    listener: Option<InstanceListener>,
     failure: Option<String>,
 }
 
@@ -68,8 +70,14 @@ impl Application {
             desktop: Desktop::new(clock, system, dialogs, signals, icon, invitation),
             start: Some(start),
             shell: None,
+            listener: None,
             failure: None,
         }
+    }
+
+    /// Later launches are heard until this one begins to end.
+    pub(crate) fn listens_with(&mut self, listener: Option<InstanceListener>) {
+        self.listener = listener;
     }
 
     /// Why the browser stopped, when the user did not ask for it.
@@ -233,6 +241,9 @@ impl ApplicationHandler<Signal> for Application {
 
     /// The last chance to save on macOS, where the loop may never return.
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        // An address taken from now on would be opened by nobody. A launch that finds no answer
+        // waits for the end of this one, then takes its place.
+        self.listener = None;
         // Windows disappear at once; saving may take a moment.
         self.desktop.windows.clear();
         if let Some(shell) = self.shell.take() {

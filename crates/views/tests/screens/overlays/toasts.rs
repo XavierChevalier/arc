@@ -115,6 +115,9 @@ fn every_message() -> Vec<Message> {
         Problem::NotSaved(StorageError::DiskFull),
         Problem::Recovered,
         Problem::NotDefaultBrowser,
+        Problem::StartedOver,
+        Problem::HistoryNotKept(StorageError::DiskFull),
+        Problem::HistoryUnchanged(StorageError::DiskFull),
         Problem::System("no printer".into()),
     ];
     messages.extend(problems.map(Message::Problem));

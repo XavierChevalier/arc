@@ -1,6 +1,8 @@
 //! Documents survive crashes, damage and format changes.
 #![allow(clippy::unwrap_used, reason = "a helper that fails fails its test")]
 
+mod aside;
+
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use solstice_application::ports::storage::{DocumentKey, Documents, Loaded, StorageError};
@@ -146,53 +148,6 @@ fn a_document_that_only_has_a_backup_is_listed() {
 }
 
 #[test]
-fn what_was_set_aside_is_never_replaced_by_what_is_set_aside_later() {
-    let directory = tempfile::tempdir().unwrap();
-    for (content, reason) in [
-        ("first damage", "damaged"),
-        ("second damage", "damaged"),
-        (r#"{"version":8,"value":"mine"}"#, "newer"),
-        (r#"{"version":9,"value":"mine"}"#, "newer"),
-    ] {
-        fs::write(file(&directory), content).unwrap();
-        assert!(load(&directory).is_err(), "{reason}");
-    }
-    let kept: Vec<String> = names(directory.path())
-        .iter()
-        .map(|name| fs::read_to_string(directory.path().join(name)).unwrap())
-        .collect();
-    assert_eq!(kept.len(), 4, "{kept:?}");
-}
-
-#[test]
-fn a_document_set_aside_is_known_until_it_is_removed() {
-    let directory = tempfile::tempdir().unwrap();
-    let board = directory.path().join("board-4.json");
-    fs::write(&board, b"garbage").unwrap();
-    let documents = open(&directory);
-    assert!(!documents.has_boards_aside().unwrap());
-    assert!(
-        documents
-            .load::<String>(DocumentKey::Board(BoardId(4)))
-            .is_err()
-    );
-    assert!(documents.has_boards_aside().unwrap());
-    fs::remove_file(directory.path().join("board-4.json.damaged")).unwrap();
-    assert!(!documents.has_boards_aside().unwrap());
-}
-
-#[test]
-fn a_document_without_usable_version_is_an_error_and_is_kept_aside() {
-    let directory = tempfile::tempdir().unwrap();
-    fs::write(file(&directory), b"garbage").unwrap();
-    assert_eq!(
-        load(&directory),
-        Err(StorageError::Damaged("settings".into()))
-    );
-    assert_eq!(names(directory.path()), ["settings.json.damaged"]);
-}
-
-#[test]
 fn a_document_of_another_shape_counts_as_damaged() {
     let directory = tempfile::tempdir().unwrap();
     open(&directory).save(KEY, "not preferences");
@@ -212,22 +167,6 @@ fn earlier_formats_are_upgraded_step_by_step() {
     // Saved in the new format: nothing is upgraded twice.
     documents.save(KEY, Preferences { size: 8 });
     assert_eq!(documents.load(KEY).unwrap(), Some(intact(8)));
-}
-
-#[test]
-fn a_document_from_a_newer_version_is_refused_and_kept() {
-    let directory = tempfile::tempdir().unwrap();
-    let newer = br#"{"version":9,"value":{"size":1,"more":true}}"#;
-    fs::write(file(&directory), newer).unwrap();
-    let documents = open(&directory);
-    assert_eq!(
-        documents.load::<Preferences>(KEY),
-        Err(StorageError::TooRecent("settings".into()))
-    );
-    documents.save(KEY, Preferences { size: 2 });
-    documents.flush();
-    let kept = directory.path().join("settings.json.newer");
-    assert_eq!(fs::read(kept).unwrap(), newer);
 }
 
 #[test]

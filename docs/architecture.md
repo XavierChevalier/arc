@@ -33,8 +33,11 @@ or an order that changes. It also keeps `unsafe` in `engine` and `platform`, and
 
 - **launch** goes from the command line to the loop. Chromium starts the program again for its other
   processes: `run_subprocess_if_needed` comes first. Then the lock on the data (a second launch
-  gives its addresses to the first one and leaves), the documents (a damaged one is kept aside and
-  its last good copy used), Chromium, and the event loop.
+  gives its addresses to the first one and leaves; it waits for its turn when the first one is
+  already ending), the documents (a damaged one is kept aside and its last good copy used), Chromium,
+  and the event loop. What prevents a launch is said in a window of the desktop, and written in
+  `refused-launch.txt` next to the data. What was lost without preventing it, such as a history that
+  does not open, is told by the core once there is a window.
 - **shell** is the loop. It gives events to the core, performs effects in order, routes input and
   draws windows. It reaches clocks, windows and system services through the `Host` trait.
 - **desktop** is the host of users: winit windows, one surface and one toolkit per window, one
@@ -91,6 +94,10 @@ out of a page at its ends.
 
 The program ends when the core says so, or when the system asks (`SIGTERM`, the end of the session):
 documents are flushed, threads finish their jobs, and Chromium closes its pages.
+The core only says so once every page agreed: those with something to lose are asked first
+(`windows::leaving`), the one on screen before the others, and staying on one of them keeps the
+browser open. A page that agrees is gone at once, and loads again when it is shown. The system does
+not wait: a signal ends the program without asking anything.
 Chromium listens to these signals too and would end the program its own way, so
 `TerminationWatcher` takes its place once it has started.
 

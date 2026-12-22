@@ -14,12 +14,12 @@ use solstice_application::event::StorageEvent;
 use solstice_application::features::command_bar::CommandBarCommand;
 use solstice_application::features::library::{Clearing, HistoryCommand, LibraryCommand};
 use solstice_application::features::spaces::{ProfileCommand, SpaceCommand};
-use solstice_application::features::toasts::Message;
+use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, LibrarySection};
 use solstice_application::ports::engine::EngineRequest;
 use solstice_application::ports::storage::{
-    DocumentKey, HistoryCursor, HistoryDeletion, HistoryPage, HistoryQuery,
+    DocumentKey, HistoryCursor, HistoryDeletion, HistoryPage, HistoryQuery, StorageError,
 };
 use solstice_application::state::{Overlay, Question};
 use solstice_application::{AskId, Command, Effect};

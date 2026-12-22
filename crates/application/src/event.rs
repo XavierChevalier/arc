@@ -4,7 +4,9 @@ use crate::asks::AskId;
 use crate::command::Command;
 use crate::features::import::ImportSource;
 use crate::ports::engine::{EngineEvent, Secret};
-use crate::ports::storage::{HistoryPage, RandomBytes, SaveFailure, VaultError, VaultState};
+use crate::ports::storage::{
+    HistoryPage, RandomBytes, SaveFailure, StorageError, VaultError, VaultState,
+};
 use crate::ports::system::{SystemEvent, WindowPlacement};
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::geometry::Size;
@@ -112,7 +114,7 @@ pub enum StorageEvent {
         data: ImportedData,
     },
     /// The history could not be changed: what was to disappear is still there, or what was to come
-    /// did not. The text says why.
-    HistoryRefused(String),
+    /// did not.
+    HistoryRefused(StorageError),
     NotSaved(SaveFailure),
 }

@@ -69,10 +69,12 @@ words! {
     // Leaving.
     ask_leave => "Leave this page?" | "Quitter cette page\u{a0}?";
     ask_leave_closing => "Close this tab?" | "Fermer cet onglet\u{a0}?";
+    ask_leave_window => "Close this window?" | "Fermer cette fenêtre\u{a0}?";
     ask_leave_hint(site: &str) => "What you did on {site} may not be saved." | "Ce que vous avez fait sur {site} n’est peut-être pas enregistré.";
     ask_stay => "Stay" | "Rester";
     ask_leave_action => "Leave" | "Quitter";
     ask_close_action => "Close tab" | "Fermer l’onglet";
+    ask_close_window_action => "Close window" | "Fermer la fenêtre";
 
     // Dialogs of pages.
     ask_dialog_ok => "OK" | "OK";

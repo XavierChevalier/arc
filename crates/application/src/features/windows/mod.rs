@@ -3,6 +3,7 @@
 mod choosing;
 mod dismissing;
 mod events;
+mod leaving;
 mod lifecycle;
 mod settling;
 mod succession;
@@ -10,6 +11,7 @@ mod succession;
 pub(crate) use choosing::{enter, enter_kind, raise, stand_by};
 pub(crate) use dismissing::dismiss;
 pub(crate) use events::on_event;
+pub(crate) use leaving::{Leaving, departure, give_up, go_on, object, stay};
 pub(crate) use lifecycle::{open, restore};
 pub(crate) use settling::Before;
 
@@ -18,6 +20,7 @@ use crate::effect::{Effect, KeyboardMove, WindowRequest};
 use crate::features::command_bar::CommandBarCommand;
 use crate::features::preview;
 use crate::state::WindowKind;
+use leaving::End;
 use solstice_domain::ids::WindowId;
 use solstice_domain::omnibox::CommandBarMode;
 
@@ -35,9 +38,9 @@ pub enum WindowCommand {
     StartMoving,
     MoveKeyboard(KeyboardMove),
     Focus(WindowId),
-    /// Asks first when files are still coming.
+    /// Asks first when files are still coming, or when pages would lose something.
     Quit,
-    /// Whatever is going on: the user was asked.
+    /// Even if files are still coming: the user was asked.
     QuitNow,
 }
 
@@ -62,7 +65,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: WindowCommand) {
             }
         }
         WindowCommand::Quit => lifecycle::quit(ctx),
-        WindowCommand::QuitNow => ctx.effect(Effect::Quit),
+        WindowCommand::QuitNow => leaving::leave(ctx, End::Browser, None),
     }
 }
 

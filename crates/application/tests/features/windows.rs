@@ -6,6 +6,7 @@
 )]
 
 mod dismissing;
+mod leaving;
 
 use solstice_application::effect::WindowRequest;
 use solstice_application::event::WindowEvent;

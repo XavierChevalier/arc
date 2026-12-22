@@ -380,6 +380,8 @@ pub fn boot_with(documents: Documents) -> Boot {
         system: SystemPreferences::default(),
         documents,
         recovered: false,
+        started_over: false,
+        history_trouble: None,
         addresses: Vec::new(),
     }
 }

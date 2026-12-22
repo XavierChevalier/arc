@@ -36,7 +36,7 @@ fn next(answers: &Receiver<Answer>) -> StorageEvent {
 #[test]
 fn a_recorded_visit_is_found_again() {
     let (answers, received) = answers();
-    let records = Records::new(SqliteHistory::in_memory().unwrap(), answers).unwrap();
+    let records = Records::new(SqliteHistory::in_memory().unwrap(), None, answers).unwrap();
     records.request(HistoryRequest::Record(Visit {
         profile: ProfileId(1),
         url: "https://example.com/".into(),
@@ -62,7 +62,7 @@ fn a_history_that_could_not_be_cleared_says_so() {
     let path = directory.path().join("history.db");
     let history = SqliteHistory::open(&path).unwrap();
     let (answers, received) = answers();
-    let records = Records::new(history, answers).unwrap();
+    let records = Records::new(history, None, answers).unwrap();
     for entry in std::fs::read_dir(directory.path()).unwrap() {
         std::fs::write(entry.unwrap().path(), "the disk is failing").unwrap();
     }
@@ -71,6 +71,20 @@ fn a_history_that_could_not_be_cleared_says_so() {
         what: HistoryDeletion::Everything,
     });
     assert!(matches!(next(&received), StorageEvent::HistoryRefused(_)));
+}
+
+/// The user would believe that their history is gone, and find all of it at the next launch.
+#[test]
+fn clearing_what_is_only_in_memory_does_not_pass_for_clearing_the_history() {
+    let trouble = StorageError::TooRecent("history.db".into());
+    let (answers, received) = answers();
+    let memory = SqliteHistory::in_memory().unwrap();
+    let records = Records::new(memory, Some(trouble.clone()), answers).unwrap();
+    records.request(HistoryRequest::Delete {
+        profile: ProfileId(1),
+        what: HistoryDeletion::Everything,
+    });
+    assert_eq!(next(&received), StorageEvent::HistoryRefused(trouble));
 }
 
 fn safe(store: Option<MemoryKeyStore>) -> (Safe, Receiver<Answer>, TempDir) {

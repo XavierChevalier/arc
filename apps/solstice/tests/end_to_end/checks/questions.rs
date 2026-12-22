@@ -106,6 +106,44 @@ pub(crate) fn a_page_with_unsaved_work_is_not_closed_without_asking(directory: &
     session.quit();
 }
 
+pub(crate) fn the_browser_does_not_quit_on_unsaved_work_without_asking(directory: &Path) {
+    let script = "<textarea class=all autofocus oninput='document.title = value;
+        onbeforeunload = event => event.preventDefault()'></textarea>";
+    let site = Site::new()
+        .page("/letter", paper("Letter", DUNE, script))
+        .page("/map", sheet("Map", DUNE));
+    let mut session = launch(directory, site);
+    session.visit("/letter", "Letter");
+    session.click_page(200.0, 200.0);
+    session.type_text("Dear");
+    session.wait_for_page("Dear");
+    session.visit("/map", "Map");
+
+    // The map has nothing to lose and goes; the letter comes from the background to ask.
+    session.press(Modifiers::CONTROL, 'q');
+    session.find(question("Quit now?"));
+    session.push("Stay");
+    session.wait_until_gone(question("Quit now?"));
+    session.wait_for_page("Dear");
+    session.click_page(200.0, 200.0);
+    session.type_text("!");
+    session.wait("the letter to go on", |session| {
+        let title = &session.live_page()?.title;
+        (title.contains('!') && title.contains("Dear")).then_some(())
+    });
+    session.click(tab("Map"));
+    session.wait_for_page("Map");
+    assert!(!session.browser.host.has_quit);
+
+    session.press(Modifiers::CONTROL, 'q');
+    session.find(question("Quit now?"));
+    session.push("Quit");
+    session.wait("the end", |session| {
+        session.browser.host.has_quit.then_some(())
+    });
+    session.quit();
+}
+
 pub(crate) fn a_protected_page_opens_with_the_right_password(directory: &Path) {
     let site = Site::new()
         .page("/private/", sheet("Vault", DUNE))
