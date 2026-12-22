@@ -9,7 +9,7 @@ use crate::locks::{lock, read, write};
 use crate::mapping::paper::Paper;
 use crate::outbox::Outbox;
 use crate::questions::Questions;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 /// What every page needs, from any thread.
@@ -27,7 +27,12 @@ pub(crate) struct Shared {
     /// Script that applies the tweaks of the user, if there are any.
     tweaks: Mutex<Option<Arc<str>>>,
     pages: AtomicU64,
+    /// Pictures per second of the screen pages are shown on.
+    frame_rate: AtomicI32,
 }
+
+/// Until the screen is known.
+const USUAL_FRAME_RATE: i32 = 60;
 
 impl Shared {
     pub(crate) fn new(options: &EngineOptions) -> Arc<Self> {
@@ -43,7 +48,17 @@ impl Shared {
             policy: RwLock::default(),
             tweaks: Mutex::default(),
             pages: AtomicU64::new(0),
+            frame_rate: AtomicI32::new(USUAL_FRAME_RATE),
         })
+    }
+
+    pub(crate) fn frame_rate(&self) -> i32 {
+        self.frame_rate.load(Ordering::Relaxed)
+    }
+
+    /// Returns whether it is another one.
+    pub(crate) fn set_frame_rate(&self, per_second: i32) -> bool {
+        self.frame_rate.swap(per_second, Ordering::Relaxed) != per_second
     }
 
     pub(crate) fn next_page(&self) -> PageKey {

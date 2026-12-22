@@ -11,7 +11,6 @@ use solstice_domain::geometry::Size;
 use std::sync::Arc;
 use std::time::Instant;
 
-const FRAMES_PER_SECOND: i32 = 60;
 const WHITE: u32 = 0xffff_ffff;
 
 /// A window that does not exist.
@@ -23,9 +22,10 @@ pub(crate) fn window() -> WindowInfo {
     }
 }
 
-pub(crate) fn settings() -> BrowserSettings {
+/// `frame_rate` is the most pictures per second the page has to paint.
+pub(crate) fn settings(frame_rate: i32) -> BrowserSettings {
     BrowserSettings {
-        windowless_frame_rate: FRAMES_PER_SECOND,
+        windowless_frame_rate: frame_rate,
         // Pages expect to be opaque.
         background_color: WHITE,
         // Pages read the clipboard after asking, like everywhere else.
@@ -48,7 +48,7 @@ pub(crate) fn create(page: &Arc<Page>, context: &mut RequestContext, address: &s
         Some(&window()),
         Some(&mut client),
         None,
-        Some(&settings()),
+        Some(&settings(page.shared.frame_rate())),
         None,
         Some(context),
     );
@@ -85,6 +85,8 @@ impl Page {
         let Some(host) = self.host() else { return };
         let view = lock(&self.view).clone();
         host.was_resized();
+        // It may have changed since the browser was asked for.
+        host.set_windowless_frame_rate(self.shared.frame_rate());
         if view.muted {
             host.set_audio_muted(1);
         }

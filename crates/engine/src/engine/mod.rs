@@ -16,9 +16,12 @@ pub(crate) mod storage;
 use crate::filter::RequestFilter;
 use crate::locks::lock;
 use crate::page::{Life, Page, Role, Shared};
-use crate::process::{self, Conversation, StartError};
+#[cfg(target_os = "linux")]
+use crate::process::Desktop;
+use crate::process::{self, StartError};
+use cef::ImplBrowserHost;
 use clearing::Clearing;
-use options::{EngineOptions, Wake};
+use options::EngineOptions;
 use solstice_application::ports::engine::{
     Cursor, EngineEvent, EngineRequest, FrameSink, PageInput, StorageKind, WebEngine,
 };
@@ -47,8 +50,8 @@ pub struct CefEngine {
     others: Vec<Arc<Page>>,
     opening: Vec<Opening>,
     storages: Storages,
-    desktop: Conversation,
-    wake: Wake,
+    #[cfg(target_os = "linux")]
+    desktop: Desktop,
     /// Keeps the engine on its thread: Chromium does not accept calls from another one.
     here: PhantomData<*const ()>,
 }
@@ -90,8 +93,8 @@ impl CefEngine {
             others: Vec::new(),
             opening: Vec::new(),
             storages: Storages::new(options.data_directory.clone()),
-            desktop: Conversation::default(),
-            wake: options.wake.clone(),
+            #[cfg(target_os = "linux")]
+            desktop: Desktop::new(options.wake.clone()),
             here: PhantomData,
         })
     }
@@ -102,18 +105,26 @@ impl CefEngine {
         self.shared.change_policy(|policy| policy.filter = filter);
     }
 
+    /// Pages paint at most this many pictures per second: those of the screen they are shown on.
+    pub fn paint_at(&mut self, per_second: u32) {
+        let rate = i32::try_from(per_second).unwrap_or(i32::MAX).max(1);
+        if !self.shared.set_frame_rate(rate) {
+            return;
+        }
+        for host in self.everyone().iter().filter_map(|page| page.host()) {
+            host.set_windowless_frame_rate(rate);
+        }
+    }
+
     fn work(&mut self) {
         for page in self.everyone() {
             page.repaint_if_missed();
             page.refresh_color_scheme();
         }
-        let heard = process::turn();
+        self.turn();
         self.open_leaflets();
         self.open_ready_pages();
         let now = Instant::now();
-        if let Some(delay) = self.desktop.follow(heard, now) {
-            self.wake.after(delay);
-        }
         for page in self.everyone() {
             page.advance_drag(now);
             page.release_console();
@@ -124,6 +135,20 @@ impl CefEngine {
             self.others.push(page);
         }
         self.forget_closed_pages();
+    }
+
+    /// Lets Chromium, and what it hears from the desktop, do the work that is due.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(
+            clippy::unused_self,
+            reason = "the desktop speaks to the application itself"
+        )
+    )]
+    fn turn(&self) {
+        cef::do_message_loop_work();
+        #[cfg(target_os = "linux")]
+        self.desktop.listen();
     }
 
     fn everyone(&self) -> Vec<Arc<Page>> {
@@ -205,7 +230,7 @@ impl CefEngine {
         let deadline = Instant::now() + FAREWELL;
         let closed = |page: &Arc<Page>| page.browser().is_none();
         while !pages.iter().all(closed) && Instant::now() < deadline {
-            process::turn();
+            self.turn();
             // The host no longer waits for us, so nothing tells when Chromium has work to do.
             std::thread::park_timeout(BREATH);
         }

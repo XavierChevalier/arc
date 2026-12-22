@@ -4,11 +4,12 @@ mod app;
 #[cfg(target_os = "macos")]
 mod application;
 #[cfg(target_os = "linux")]
+mod desktop;
+#[cfg(target_os = "linux")]
 mod locale;
 #[cfg(target_os = "macos")]
 mod macos;
 pub(crate) mod switches;
-mod turn;
 
 use crate::engine::options::{EngineOptions, Sandbox};
 use crate::engine::profile;
@@ -21,7 +22,8 @@ use std::sync::Arc;
 
 #[cfg(target_os = "macos")]
 pub use application::prepare_application;
-pub(crate) use turn::{Conversation, turn};
+#[cfg(target_os = "linux")]
+pub(crate) use desktop::Desktop;
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum StartError {
