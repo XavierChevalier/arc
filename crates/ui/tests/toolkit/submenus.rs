@@ -57,8 +57,13 @@ fn the_keyboard_can_ask_for_a_context_menu() {
     for _ in 0..3 {
         screen.press_key(Key::Tab);
     }
-    assert!(screen.press_key((Modifiers::SHIFT, Key::Function(10))));
-    assert!(screen.is_focused("Pin"));
+    let by_function = solstice_ui::input::Chord::from((Modifiers::SHIFT, Key::Function(10)));
+    for keys in [by_function, Key::ContextMenu.into()] {
+        assert!(screen.press_key(keys));
+        assert!(screen.is_focused("Pin"));
+        screen.press_key(Key::Escape);
+        assert!(!screen.exists("Pin"));
+    }
 }
 
 #[test]

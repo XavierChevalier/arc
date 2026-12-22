@@ -34,8 +34,10 @@ impl<M: Clone + 'static> Ui<M> {
         let press = self.interaction.press.filter(|_| self.carrying.is_none());
         let held = press.map(|press| press.id);
         let open = self.popups.open.iter().map(|popup| popup.trigger);
+        let focus = &self.interaction.focus;
+        let keyboard = focus.current.filter(|_| focus.by_keyboard);
         let mut occupied = Vec::new();
-        for id in below.into_iter().chain(held).chain(open) {
+        for id in below.into_iter().chain(held).chain(open).chain(keyboard) {
             // Through the menus, up to what they hang from.
             for node in self.tree.path_of(id) {
                 if linger(node).is_some() && !occupied.contains(&node.id) {

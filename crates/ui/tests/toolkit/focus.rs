@@ -199,6 +199,35 @@ fn the_shell_can_move_the_focus() {
     assert!(screen.is_focused(key("B")));
 }
 
+#[test]
+fn the_shell_can_take_the_keyboard_to_a_part_of_the_view() {
+    let part = |name: &'static str, first: &'static str| {
+        let hidden = action(first).key("skipped").skip_tab(true);
+        column().key(name).child(hidden).child(action(first))
+    };
+    let view = move || column().child(part("one", "A")).child(part("two", "B"));
+    let mut screen = Harness::of(view);
+    assert!(!screen.ui().holds_focus("two"));
+    assert!(screen.ui().enter("two").consumed);
+    screen.refresh();
+    assert!(screen.is_focused(key("B")));
+    assert!(screen.ui().holds_focus("two") && !screen.ui().holds_focus("one"));
+    assert!(!screen.ui().enter("nowhere").consumed);
+    assert!(screen.is_focused(key("B")));
+}
+
+#[test]
+fn an_open_dialog_keeps_the_keyboard() {
+    let mut screen = Harness::of(|| {
+        let page = column().key("page").child(action("A"));
+        let dialog = column().focus_trap().child(action("Yes"));
+        column().child(page).child(dialog)
+    });
+    assert!(!screen.ui().enter("page").consumed);
+    screen.refresh();
+    assert!(screen.is_focused(key("Yes")));
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(32))]
 

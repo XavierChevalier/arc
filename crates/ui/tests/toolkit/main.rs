@@ -35,6 +35,7 @@ mod pointer;
 mod popups;
 mod presence;
 mod robustness;
+mod scripts;
 mod scrolling;
 mod state_styles;
 mod submenus;

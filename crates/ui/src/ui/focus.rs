@@ -124,6 +124,20 @@ impl<M: Clone + 'static> Ui<M> {
         found.map(|node| node.id)
     }
 
+    /// Where Tab stops first inside an element, when nothing is open above it.
+    pub(super) fn first_stop_in(&self, key: &ElementKey) -> Option<ElementId> {
+        let scope = self.trap();
+        let nodes = self.tree.reading_order.iter();
+        let mut parts = nodes.filter(|index| self.tree.nodes[**index].key.as_ref() == Some(key));
+        parts.find_map(|part| {
+            let mut inside = Vec::new();
+            self.tree.walk(*part, |_| true, &mut inside);
+            let mut stops = inside.iter().map(|index| &self.tree.nodes[*index]);
+            let stop = stops.find(|node| can_tab(node) && self.in_scope(node.id, scope));
+            stop.map(|node| node.id)
+        })
+    }
+
     /// The topmost open dialog.
     pub(super) fn trap(&self) -> Option<Index> {
         let trap = self.interaction.focus.traps.last()?;

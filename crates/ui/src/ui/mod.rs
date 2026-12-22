@@ -209,6 +209,30 @@ impl<M: Clone + 'static> Ui<M> {
         })
     }
 
+    /// Takes the keyboard, in sight of the user, to a part of the last view: where Tab stops first
+    /// inside the element with this key. Nothing happens when a dialog is open above it.
+    pub fn enter(&mut self, key: impl Into<ElementKey>) -> Response<M> {
+        let key = key.into();
+        self.respond(|ui, out| {
+            if let Some(id) = ui.first_stop_in(&key) {
+                ui.show_focus(out);
+                ui.set_focus(Some(id), out);
+                ui.reveals.push(Reveal::Id(id));
+                out.redraw |= !ui.scrollers_around(id).is_empty();
+                out.consumed = true;
+            }
+        })
+    }
+
+    /// Whether the focus is in a part of the view: the element with this key.
+    pub fn holds_focus(&self, key: impl Into<ElementKey>) -> bool {
+        let key = key.into();
+        self.interaction.focus.current.is_some_and(|id| {
+            let mut around = self.tree.path_of(id);
+            around.any(|node| node.key.as_ref() == Some(&key))
+        })
+    }
+
     /// Moves the focus as Tab does. Works even when a page keeps the Tab key for itself.
     pub fn move_focus(&mut self, step: FocusMove) -> Response<M> {
         self.respond(|ui, out| ui.step_focus(step, out))

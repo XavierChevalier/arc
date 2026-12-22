@@ -45,8 +45,8 @@ pub(crate) fn command(input: &KeyInput, platform: Platform) -> Option<Command> {
             .then_some(Command::Enter { insist });
     }
     let special = match platform {
-        Platform::MacOs => mac_command(&input.key, modifiers),
-        Platform::Linux => linux_command(&input.key, modifiers),
+        Platform::MacOs => mac_command(input),
+        Platform::Linux => linux_command(input),
     };
     special.or_else(|| typed(input, platform).map(Command::Insert))
 }
@@ -64,19 +64,9 @@ fn typed(input: &KeyInput, platform: Platform) -> Option<String> {
     printable.then(|| text.clone())
 }
 
-fn letter(key: &Key) -> Option<char> {
-    match key {
-        Key::Character(text) => text
-            .chars()
-            .next()
-            .map(|letter| letter.to_ascii_lowercase()),
-        _ => None,
-    }
-}
-
 /// The shortcuts held with the main modifier: Command on macOS, Control elsewhere.
-fn shortcut(key: &Key, shift: bool) -> Option<Command> {
-    Some(match (letter(key)?, shift) {
+fn shortcut(letter: char, shift: bool) -> Option<Command> {
+    Some(match (letter, shift) {
         ('a', false) => Command::SelectAll,
         ('c', false) => Command::Copy,
         ('x', false) => Command::Cut,
@@ -88,24 +78,26 @@ fn shortcut(key: &Key, shift: bool) -> Option<Command> {
     })
 }
 
-fn mac_command(key: &Key, modifiers: Modifiers) -> Option<Command> {
+fn mac_command(input: &KeyInput) -> Option<Command> {
     let Modifiers {
         shift,
         control,
         alt,
         meta,
-    } = modifiers;
+    } = input.modifiers;
+    let key = &input.key;
     let to = |to| Some(Command::Move { to, extend: shift });
     let back = |forward| match (alt, meta) {
         (_, true) => Destination::Line(forward),
         (true, false) => Destination::Step(Step::Word, forward),
         (false, false) => Destination::Step(Step::Grapheme, forward),
     };
-    if meta && !control && !alt && letter(key).is_some() {
-        return shortcut(key, shift);
+    let letter = input.shortcut_character();
+    if let Some(letter) = letter.filter(|_| meta && !control && !alt) {
+        return shortcut(letter, shift);
     }
     if control && !meta && !alt {
-        return mac_control(key, shift);
+        return mac_control(letter?, shift);
     }
     match key {
         Key::ArrowLeft if !meta && !alt => to(Destination::Left),
@@ -131,11 +123,11 @@ fn mac_command(key: &Key, modifiers: Modifiers) -> Option<Command> {
 }
 
 /// The old shortcuts that every text field of macOS still knows.
-fn mac_control(key: &Key, shift: bool) -> Option<Command> {
+fn mac_control(letter: char, shift: bool) -> Option<Command> {
     let to = |to| Some(Command::Move { to, extend: shift });
     let grapheme = |forward| Destination::Step(Step::Grapheme, forward);
     let paragraph = |forward| Destination::Step(Step::Paragraph, forward);
-    match letter(key)? {
+    match letter {
         'a' => to(paragraph(false)),
         'e' => to(paragraph(true)),
         'b' => to(grapheme(false)),
@@ -149,13 +141,14 @@ fn mac_control(key: &Key, shift: bool) -> Option<Command> {
     }
 }
 
-fn linux_command(key: &Key, modifiers: Modifiers) -> Option<Command> {
+fn linux_command(input: &KeyInput) -> Option<Command> {
     let Modifiers {
         shift,
         control,
         alt,
         meta,
-    } = modifiers;
+    } = input.modifiers;
+    let key = &input.key;
     if alt || meta {
         return None;
     }
@@ -165,9 +158,9 @@ fn linux_command(key: &Key, modifiers: Modifiers) -> Option<Command> {
         Destination::Step(step, forward)
     };
     match key {
-        Key::Character(_) if control => match letter(key)? {
+        Key::Character(_) if control => match input.shortcut_character()? {
             'y' if !shift => Some(Command::Redo),
-            _ => shortcut(key, shift),
+            letter => shortcut(letter, shift),
         },
         Key::Insert if shift && !control => Some(Command::Paste),
         Key::Insert if control && !shift => Some(Command::Copy),
@@ -261,5 +254,17 @@ mod tests {
         for key in [Key::Function(5), Key::Escape, Key::Tab, Key::Other] {
             assert_eq!(on(Platform::Linux, Modifiers::NONE, key), None);
         }
+    }
+
+    #[test]
+    fn a_keyboard_without_latin_letters_has_the_same_shortcuts() {
+        // The key of C on a Russian keyboard.
+        let mut input = KeyInput::new((Modifiers::CONTROL, Key::from('с')));
+        input.native.virtual_key = u16::from(b'C');
+        assert_eq!(command(&input, Platform::Linux), Some(Command::Copy));
+        // The letter written on the key goes first: this one types A on a French keyboard.
+        let mut input = KeyInput::new((Modifiers::CONTROL, Key::from('a')));
+        input.native.virtual_key = u16::from(b'Q');
+        assert_eq!(command(&input, Platform::Linux), Some(Command::SelectAll));
     }
 }
