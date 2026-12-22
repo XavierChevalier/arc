@@ -6,7 +6,7 @@ use solstice_application::event::{Event, StorageEvent, WindowEvent};
 use solstice_application::features::downloads::DownloadCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, TransferState};
-use solstice_domain::ids::DownloadId;
+use solstice_domain::ids::{DownloadId, TabId};
 use solstice_domain::library::Download;
 
 /// The one that really comes from a page, with a speed.
@@ -83,8 +83,8 @@ pub(super) fn fill(browser: &mut Browser) {
     download(browser, "harbour-at-dawn-original.tiff", Some(84_000_000));
 }
 
-/// A file comes for three seconds, two million bytes at a time.
-fn download(browser: &mut Browser, name: &str, total_bytes: Option<u64>) {
+/// A page of the harbour sends a file.
+fn offer(browser: &mut Browser, name: &str, total_bytes: Option<u64>) -> TabId {
     let tab = browser.open("https://harbour.example/photos");
     browser.report(EngineEvent::DownloadOffered {
         download: RUNNING,
@@ -94,6 +94,12 @@ fn download(browser: &mut Browser, name: &str, total_bytes: Option<u64>) {
         mime_type: "image/tiff".into(),
         total_bytes,
     });
+    tab
+}
+
+/// A file comes for three seconds, two million bytes at a time.
+fn download(browser: &mut Browser, name: &str, total_bytes: Option<u64>) {
+    offer(browser, name, total_bytes);
     let ask = browser
         .take_effects()
         .into_iter()
@@ -203,4 +209,19 @@ fn files_of_private_windows_are_listed_in_those_only() {
     });
     screen.settle();
     assert!(!screen.exists(row(SECRET)));
+}
+
+/// A site may send a file, then lead its tab to a page that people trust.
+#[test]
+fn a_question_about_a_file_names_the_site_that_sent_it() {
+    let mut browser = Browser::new();
+    let tab = offer(&mut browser, "update.sh", Some(4_000));
+    browser.load(tab, "https://bank.example/", "Bank");
+    let screen = screen(browser);
+    let question = screen.dump();
+    let question: Vec<_> = question
+        .lines()
+        .filter(|line| line.contains("harbour.example"))
+        .collect();
+    assert!(!question.is_empty(), "{}", screen.dump());
 }
