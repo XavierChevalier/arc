@@ -90,6 +90,8 @@ pub struct HeadlessWindow {
     pub paints: usize,
     /// What the window was asked, except to open.
     pub requests: Vec<WindowRequest>,
+    /// What assistive technologies were told, once one of them asked.
+    pub said: Vec<TreeUpdate>,
 }
 
 struct Screen {
@@ -168,6 +170,7 @@ impl HeadlessHost {
                 scene: Scene::default(),
                 paints: 0,
                 requests: Vec::new(),
+                said: Vec::new(),
             },
         );
         self.news
@@ -267,8 +270,11 @@ impl Host for HeadlessHost {
         }
     }
 
-    /// Tests ask [`Shell::accessibility_tree`].
-    fn publish(&mut self, _id: WindowId, _describe: &mut dyn FnMut() -> TreeUpdate) {}
+    fn publish(&mut self, id: WindowId, describe: &mut dyn FnMut() -> TreeUpdate) {
+        if let Some(window) = self.windows.get_mut(&id) {
+            window.said.push(describe());
+        }
+    }
 
     fn pictures(&mut self) -> Option<&mut Pictures> {
         let screen = self.screen.as_mut()?;

@@ -11,7 +11,7 @@ use solstice_domain::geometry::Point;
 use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::page::Disposition;
 use solstice_domain::shortcuts::ids;
-use solstice_platform::{AccessibilityRequest, page_button, page_key, page_modifiers};
+use solstice_platform::{page_button, page_key, page_modifiers};
 use solstice_ui::input::{Input, PointerButton};
 use solstice_ui::{ClipboardRequest, Passthrough, Response, SurfaceEvent, geometry};
 use std::path::PathBuf;
@@ -185,20 +185,6 @@ impl Shell {
                 Ok(None) => {}
                 Err(error) => tracing::warn!(%error, "nothing was pasted"),
             },
-        }
-    }
-
-    fn assist(&mut self, host: &mut dyn Host, id: WindowId, request: &AccessibilityRequest) {
-        let Some(view) = self.windows.get_mut(&id) else {
-            return;
-        };
-        match request {
-            AccessibilityRequest::Tree => host.publish(id, &mut || view.describe()),
-            AccessibilityRequest::Action(action) => {
-                let response = view.ui.accessibility_action(action);
-                self.follow(host, id, response);
-            }
-            AccessibilityRequest::Stop => {}
         }
     }
 

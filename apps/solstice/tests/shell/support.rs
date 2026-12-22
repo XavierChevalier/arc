@@ -11,13 +11,15 @@ use solstice_domain::geometry::Rect;
 use solstice_domain::ids::{TabId, WindowId};
 use solstice_domain::page::{ConnectionSecurity, Disposition};
 use solstice_domain::time::Timestamp;
-use solstice_engine::RequestFilter;
+use solstice_engine::{PageDescription, RequestFilter, Telling};
 use solstice_platform::UserFolders;
 use solstice_render::{AdapterChoice, Offscreen};
 use solstice_storage::{Directories, MemoryKeyStore, Vault};
+use solstice_ui::accesskit::{ActionRequest, NodeId};
 use solstice_ui::input::{Input, PointerButton};
 use solstice_ui::{Fonts, Point};
 use std::cell::{Ref, RefCell};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 use tempfile::TempDir;
@@ -36,6 +38,12 @@ pub(crate) struct Script {
     pub(crate) composition: Option<Rect>,
     pub(crate) pumps: usize,
     pub(crate) filters: usize,
+    /// Whether pages were asked to say what they show.
+    pub(crate) describes: bool,
+    /// What pages say to assistive technologies, until it is told.
+    pub(crate) descriptions: BTreeMap<TabId, PageDescription>,
+    pub(crate) tellings: Vec<(TabId, Telling)>,
+    pub(crate) acts: Vec<(TabId, ActionRequest)>,
 }
 
 /// A plain picture of a page.
@@ -91,6 +99,29 @@ impl WebEngine for ScriptedEngine {
 impl Engine for ScriptedEngine {
     fn set_filter(&mut self, _filter: Arc<dyn RequestFilter>) {
         self.0.borrow_mut().filters += 1;
+    }
+
+    fn describe_pages(&mut self, wanted: bool) {
+        self.0.borrow_mut().describes = wanted;
+    }
+
+    fn has_news(&self, tab: TabId) -> bool {
+        self.0.borrow().descriptions.contains_key(&tab)
+    }
+
+    fn page_description(&mut self, tab: TabId, telling: Telling) -> Option<PageDescription> {
+        let mut script = self.0.borrow_mut();
+        script.tellings.push((tab, telling));
+        script.descriptions.remove(&tab)
+    }
+
+    /// The nodes of a page start with the number of its tab.
+    fn is_in_page(&self, tab: TabId, node: NodeId) -> bool {
+        node.0 / 100 == tab.0
+    }
+
+    fn act_on_page(&mut self, tab: TabId, request: &ActionRequest) {
+        self.0.borrow_mut().acts.push((tab, request.clone()));
     }
 }
 

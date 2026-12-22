@@ -45,9 +45,9 @@ impl Shell {
         let frame = view.ui.frame(element, viewport, time);
         self.gallery.drawn(id, state, now);
         let (messages, passthrough) = view.take(frame);
-        host.publish(id, &mut || view.describe());
         self.pass_to_pages(passthrough);
         self.run(host, id, messages);
+        self.enter_awaited(host, id);
         self.place_focus(host, id);
     }
 
@@ -86,7 +86,7 @@ impl Shell {
         }
     }
 
-    /// The content of a window as assistive technologies see it.
+    /// The interface of a window as assistive technologies see it, without what is in its pages.
     pub fn accessibility_tree(&self, id: WindowId) -> Option<TreeUpdate> {
         let view = self.windows.get(&id)?;
         Some(view.describe())
@@ -99,6 +99,7 @@ impl WindowView {
     /// Remembers a frame; what it says to others is returned.
     fn take(&mut self, frame: Frame<Command>) -> Messages {
         self.is_old = false;
+        self.audience.is_behind = true;
         self.wake = frame.wake;
         self.cursor = frame.cursor;
         self.surfaces = frame.surfaces;

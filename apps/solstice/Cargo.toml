@@ -49,6 +49,8 @@ tracing-subscriber.workspace = true
 winit.workspace = true
 
 [dev-dependencies]
+# Reads what assistive technologies are told, as they do.
+accesskit_consumer = "0.39"
 proptest.workspace = true
 solstice-testkit.workspace = true
 tempfile.workspace = true

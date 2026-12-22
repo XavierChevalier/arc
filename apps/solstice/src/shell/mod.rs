@@ -1,6 +1,8 @@
 //! The loop: events go to the core, its effects to the world, and windows are drawn when what
 //! they show has changed.
 
+mod access;
+mod areas;
 mod drawing;
 mod effects;
 mod focus;
