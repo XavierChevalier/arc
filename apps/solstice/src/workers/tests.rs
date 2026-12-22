@@ -4,7 +4,7 @@ use solstice_application::effect::{FileRequest, HistoryRequest, VaultRequest};
 use solstice_application::event::StorageEvent;
 use solstice_application::ports::engine::Secret;
 use solstice_application::ports::storage::{
-    HistoryQuery, NewCredential, StorageError, VaultError, VaultState, Visit,
+    HistoryQuery, NewCredential, PasswordVault, StorageError, VaultError, VaultState, Visit,
 };
 use solstice_domain::geometry::Size;
 use solstice_domain::ids::ProfileId;
@@ -125,6 +125,31 @@ fn a_vault_that_does_not_open_says_so_at_every_request() {
             StorageEvent::VaultRefused(VaultError::Storage(_))
         ));
     }
+}
+
+/// An empty list would tell the user that every password is gone.
+#[test]
+fn passwords_that_cannot_be_read_are_a_failure_and_not_an_empty_list() {
+    /// The first page tells which tables there are: without the others, the file still opens.
+    const PAGE: usize = 4_096;
+    let directory = tempfile::tempdir().unwrap();
+    let file = directory.path().join("passwords.db");
+    let mut vault = Vault::open(&file, MemoryKeyStore::default()).unwrap();
+    vault.store(&credential(ProfileId(1))).unwrap();
+    drop(vault);
+    let mut bytes = std::fs::read(&file).unwrap();
+    bytes[PAGE..].fill(7);
+    std::fs::write(&file, bytes).unwrap();
+
+    let (answers, received) = answers();
+    let open = move || Vault::open(&file, MemoryKeyStore::default());
+    let safe = Safe::new(open, answers).unwrap();
+    safe.request(VaultRequest::Refresh, vec![ProfileId(1)]);
+    let answer = next(&received);
+    assert!(
+        matches!(answer, StorageEvent::VaultRefused(VaultError::Storage(_))),
+        "{answer:?}"
+    );
 }
 
 struct Office {
