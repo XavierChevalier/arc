@@ -3,6 +3,7 @@
 use super::{draft, editing, editing_with, editor};
 use crate::support::Screen;
 use solstice_domain::theme::{MAX_COLORS, Rgb, WheelPosition};
+use solstice_ui::PointerButton;
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{Query, button, role};
 
@@ -26,15 +27,18 @@ fn saturation(color: Rgb) -> f32 {
 
 #[test]
 fn dragging_a_handle_out_gives_a_stronger_colour_of_the_same_brightness() {
-    let mut screen = editing();
-    let before = colors(&screen);
-    let place = WheelPosition::of(before[0]);
-    let out = 30.0 / place.x.hypot(place.y);
-    screen.drag_by(well(1), place.x * out, place.y * out);
-    let after = colors(&screen);
-    assert!(saturation(after[0]) > saturation(before[0]) + 0.1);
-    assert!((after[0].lightness() - before[0].lightness()).abs() < 0.03);
-    assert_eq!(after[1..], before[1..], "the others stay");
+    for rank in 0..2 {
+        let mut screen = editing();
+        let before = colors(&screen);
+        let place = WheelPosition::of(before[rank]);
+        let out = 30.0 / place.x.hypot(place.y);
+        screen.drag_by(well(rank + 1), place.x * out, place.y * out);
+        let mut after = colors(&screen);
+        assert!(saturation(after[rank]) > saturation(before[rank]) + 0.1);
+        assert!((after[rank].lightness() - before[rank].lightness()).abs() < 0.03);
+        after[rank] = before[rank];
+        assert_eq!(after, before, "the others stay");
+    }
 }
 
 #[test]
@@ -51,6 +55,31 @@ fn a_press_on_the_wheel_brings_the_nearest_handle_there() {
     let there = screen.bounds(well(3)).center();
     let missed = (there[0] - target[0]).hypot(there[1] - target[1]);
     assert!(missed < 3.0, "{target:?} {there:?}");
+}
+
+#[test]
+fn the_handle_brought_by_a_press_stays_with_the_pointer_near_another_one() {
+    let mut screen = editing();
+    let before = colors(&screen);
+    let [from, to] = [3, 2].map(|rank| screen.bounds(well(rank)).center());
+    screen.move_pointer(from[0] - 14.0, from[1] - 14.0);
+    screen.press_button(PointerButton::Primary);
+    // Past the second handle, which must not be caught on the way.
+    let end = [to[0] + 16.0, to[1] - 20.0];
+    for step in 1..=10 {
+        let share = step as f32 / 10.0;
+        let [x, y] =
+            [0, 1].map(|axis| from[axis] + 14.0 * (1.0 - share) + share * (end[axis] - from[axis]));
+        screen.move_pointer(x, y);
+    }
+    screen.release_button(PointerButton::Primary);
+    screen.settle();
+    assert_eq!(colors(&screen)[..2], before[..2]);
+    let there = screen.bounds(well(3)).center();
+    assert!(
+        (there[0] - end[0]).hypot(there[1] - end[1]) < 4.0,
+        "{there:?} {end:?}"
+    );
 }
 
 #[test]

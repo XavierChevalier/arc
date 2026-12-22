@@ -112,6 +112,19 @@ fn a_short_swipe_comes_back_and_a_long_one_goes_to_the_next_space() {
 }
 
 #[test]
+fn a_quick_flick_is_enough_to_go_to_the_next_space() {
+    let (browser, _) = three_spaces();
+    let mut screen = screen(browser);
+    for _ in 0..4 {
+        screen.swipe(sidebar(), -12.0, 0.0);
+        screen.advance(8.0);
+    }
+    screen.advance(300.0);
+    screen.settle();
+    assert!(screen.find(sun("Garden")).selected);
+}
+
+#[test]
 fn the_colours_of_the_window_are_between_two_spaces_during_a_swipe() {
     let (browser, _) = three_spaces();
     let mut screen = screen(browser);
