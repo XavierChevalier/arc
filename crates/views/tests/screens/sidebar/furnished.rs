@@ -15,7 +15,8 @@ use solstice_testkit::browser::{Browser, START};
 use solstice_ui::prelude::Role;
 use solstice_ui::testing::{Query, role};
 
-/// Opens the pages of some tabs as if they had been visited, and arranges each of them.
+/// Opens the pages of some tabs as if they had been visited, and arranges each of them. They have
+/// arrived: nothing turns on the screen unless `arrange` says so.
 pub(crate) fn wake(browser: &mut Browser, tabs: &[TabId], arrange: impl Fn(&mut Page)) {
     let now = browser.now();
     browser.arrange(|state| {
@@ -26,6 +27,7 @@ pub(crate) fn wake(browser: &mut Browser, tabs: &[TabId], arrange: impl Fn(&mut 
             let live = LivePage::new(tab, known.url.clone(), storage, now);
             let live = state.pages.entry(tab).or_insert(live);
             live.page.security = ConnectionSecurity::Secure;
+            live.page.loading = false;
             arrange(&mut live.page);
         }
     });

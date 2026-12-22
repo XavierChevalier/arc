@@ -127,12 +127,17 @@ words! {
     space_name => "Name" | "Nom";
     space_name_hint => "Work, travel, home…" | "Travail, voyage, maison…";
     space_icon => "Icon" | "Icône";
-    space_emoji => "Or an emoji" | "Ou un emoji";
+    space_glyphs => "Drawings" | "Dessins";
+    space_emoji => "Emoji" | "Emoji";
+    space_emoji_field => "Another emoji" | "Un autre emoji";
+    space_emoji_hint => "Type or paste another one" | "Saisissez ou collez-en un autre";
     space_presets => "Skies" | "Ciels";
     space_colors => "Colours" | "Couleurs";
     space_color(rank: usize) => "Colour {rank}" | "Couleur {rank}";
+    space_lightness(rank: usize) => "Brightness of colour {rank}"
+        | "Luminosité de la couleur {rank}";
     space_add_color => "Add a colour" | "Ajouter une couleur";
-    space_remove_color => "Remove the last colour" | "Retirer la dernière couleur";
+    space_remove_color(rank: usize) => "Remove colour {rank}" | "Retirer la couleur {rank}";
     space_intensity => "Strength" | "Force";
     space_grain => "Grain" | "Grain";
     space_angle => "Direction of the light" | "Direction de la lumière";
@@ -163,10 +168,13 @@ words! {
     // Editor of live folders.
     feed_editor_new => "New live folder" | "Nouveau dossier vivant";
     feed_editor_edit => "Edit the feed" | "Modifier le flux";
+    /// An ordinary folder starts to follow a feed.
+    feed_editor_for(folder: &str) => "A feed for {folder}" | "Un flux pour {folder}";
     feed_editor_note =>
         "A live folder keeps the latest entries of a site at hand."
         | "Un dossier vivant garde sous la main les dernières publications d’un site.";
     feed_address => "Address of the site or of its feed" | "Adresse du site ou de son flux";
+    feed_address_hint => "example.com/blog" | "exemple.fr/blog";
     feed_checking => "Reading the address…" | "Lecture de l’adresse…";
     feed_found => "This page offers several feeds. Choose one."
         | "Cette page propose plusieurs flux. Choisissez-en un.";

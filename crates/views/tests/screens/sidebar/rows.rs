@@ -206,7 +206,7 @@ fn a_kept_tab_away_from_home_shows_the_way_back() {
         state.workspace.set_url(handbook, elsewhere).unwrap();
     });
     let mut screen = screen(known.browser);
-    screen.click(button("Return to docs.example.org/").within(row("Handbook")));
+    screen.click(button("Return to docs.example.org").within(row("Handbook")));
     assert_eq!(screen.messages(), [TabCommand::ReturnHome(handbook).into()]);
 }
 
