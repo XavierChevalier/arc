@@ -13,6 +13,8 @@ pub enum Input {
     /// The pointer left the window.
     PointerLeft,
     Wheel(WheelDelta),
+    /// The fingers left the touchpad. Not every system tells.
+    WheelEnded,
     ModifiersChanged(Modifiers),
     KeyDown(KeyInput),
     KeyUp(KeyInput),

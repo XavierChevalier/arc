@@ -244,6 +244,7 @@ fn act() -> impl Strategy<Value = Act> {
         1 => button.clone().prop_map(Input::PointerPressed),
         1 => button.clone().prop_map(Input::PointerReleased),
         1 => Just(Input::PointerLeft),
+        1 => Just(Input::WheelEnded),
         1 => (-200.0_f32..200.0).prop_map(|y| Input::Wheel(WheelDelta::Pixels { x: 0.0, y })),
         1 => Just(Input::ImePreedit { text: "かん".to_owned(), cursor: Some((3, 6)) }),
         1 => Just(Input::ImeCommit("漢".to_owned())),

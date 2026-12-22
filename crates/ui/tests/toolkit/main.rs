@@ -28,6 +28,7 @@ mod layout;
 mod letting_go;
 mod lingering;
 mod long_lists;
+mod mood;
 mod multiline;
 mod overlays;
 mod painting;

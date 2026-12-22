@@ -96,9 +96,17 @@ pub(crate) struct Choreography {
     pub arrival: Arrival,
     pub enter: Option<(Presence, Motion)>,
     pub exit: Option<(Presence, Motion)>,
+    /// Tells one light from another, for the colours of everything inside.
+    pub mood: Option<(u64, Motion)>,
 }
 
 impl Choreography {
+    /// The properties that have a movement of their own.
+    pub(crate) fn animated(&self) -> Properties {
+        let each = self.transitions.iter().map(|(properties, _)| *properties);
+        each.fold(Properties::default(), Properties::and)
+    }
+
     pub(crate) fn motion_of(&self, property: Property) -> Option<Motion> {
         let mut latest = self.transitions.iter().rev();
         let found = latest.find(|(properties, _)| properties.contains(property));
@@ -136,6 +144,14 @@ impl<M> Element<M> {
     ) -> Self {
         let some = (properties.into_iter().collect(), motion.into());
         self.choreography().transitions.push(some);
+        self
+    }
+
+    /// The colours of everything inside go together to their new values, with this motion, each
+    /// time `mood` is another number: the light of a window that changes. The rest of the time,
+    /// each element does what it wants.
+    pub fn mood(mut self, mood: u64, motion: impl Into<Motion>) -> Self {
+        self.choreography().mood = Some((mood, motion.into()));
         self
     }
 

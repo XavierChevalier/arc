@@ -1,4 +1,5 @@
-use super::cache::TextEngine;
+use super::cache::{Request, TextEngine};
+use crate::style::Type;
 use cosmic_text::{FontSystem, fontdb};
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -35,6 +36,14 @@ impl Fonts {
         Self(Arc::new(Mutex::new(TextEngine::new(system))))
     }
 
+    /// Whether a font has a drawing for everything in this text. What is missing shows as boxes.
+    pub fn can_draw(&self, text: &str) -> bool {
+        let request = Request::new(text, &Type::default(), &[]);
+        let paragraph = self.lock().natural(&request);
+        let mut glyphs = paragraph.lines.iter().flat_map(|line| &line.glyphs);
+        glyphs.all(|glyph| glyph.glyph_id != 0)
+    }
+
     /// Gives the renderer access to the fonts, to draw the glyphs of a scene.
     pub fn with_font_system<R>(&self, body: impl FnOnce(&mut FontSystem) -> R) -> R {
         body(self.lock().font_system())
@@ -64,9 +73,7 @@ fn database() -> fontdb::Database {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Request;
     use super::*;
-    use crate::style::Type;
 
     fn font_of(fonts: &Fonts, text: &str) -> fontdb::ID {
         let paragraph = fonts
@@ -93,6 +100,14 @@ mod tests {
         if has_emoji {
             assert_ne!(font_of(&fonts, "\u{1f33b}"), interface);
         }
+    }
+
+    #[test]
+    fn what_no_font_can_draw_is_known() {
+        let fonts = Fonts::embedded();
+        assert!(fonts.can_draw("Été à Lisbonne"));
+        assert!(!fonts.can_draw("\u{1f33b}"));
+        assert!(!fonts.can_draw("Sun \u{1f33b}"));
     }
 
     #[test]

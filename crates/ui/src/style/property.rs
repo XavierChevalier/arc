@@ -33,6 +33,9 @@ pub enum Property {
 }
 
 impl Property {
+    /// Those that depend on the light.
+    pub(crate) const COLORS: [Self; 4] = [Self::Fill, Self::Border, Self::Shadow, Self::TextColor];
+
     const ALL: [Self; 24] = [
         Self::Fill,
         Self::Border,
@@ -70,6 +73,14 @@ impl Properties {
 
     pub(crate) fn contains(self, property: Property) -> bool {
         self.0 & (1 << property as u32) != 0
+    }
+
+    pub(crate) fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub(crate) fn and(self, others: Self) -> Self {
+        Self(self.0 | others.0)
     }
 
     pub(crate) fn iter(self) -> impl Iterator<Item = Property> {

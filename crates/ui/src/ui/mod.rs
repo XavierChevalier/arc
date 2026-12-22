@@ -15,6 +15,7 @@ mod hover;
 mod interaction;
 mod keyboard;
 mod linger;
+mod mood;
 mod past;
 mod popups;
 mod press;
@@ -64,6 +65,8 @@ pub struct Ui<M> {
     reveals: Vec<Reveal>,
     latch: Option<WheelLatch>,
     swiping: Option<Swiping<M>>,
+    /// When the momentum of a swipe that is over was last felt.
+    coasting: Option<Time>,
     bar_drag: Option<BarDrag>,
     /// The element whose scrollbar is under the pointer.
     bar_hover: Option<ElementId>,
@@ -96,6 +99,7 @@ impl<M: Clone + 'static> Ui<M> {
             reveals: Vec::new(),
             latch: None,
             swiping: None,
+            coasting: None,
             bar_drag: None,
             bar_hover: None,
             popups: Popups::default(),
@@ -136,6 +140,7 @@ impl<M: Clone + 'static> Ui<M> {
             Input::PointerReleased(button) => self.pointer_released(button, out),
             Input::PointerLeft => self.pointer_left(out),
             Input::Wheel(delta) => self.wheel(delta, out),
+            Input::WheelEnded => self.fingers_lifted(out),
             Input::ModifiersChanged(modifiers) => self.interaction.modifiers = modifiers,
             Input::KeyDown(input) => self.key_down(input, out),
             Input::KeyUp(input) => self.key_up(input, out),

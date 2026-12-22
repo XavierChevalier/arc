@@ -1,4 +1,4 @@
-//! Two fingers going sideways. Touchpads do not tell when the fingers are lifted: a pause does.
+//! Two fingers going sideways. Some systems do not tell when they are lifted: a pause does.
 
 use super::wheel::is_sideways;
 use crate::element::{ElementId, Reaction, Swipe};
@@ -68,8 +68,13 @@ impl<M: Clone + 'static> Ui<M> {
             return true;
         }
         self.end_swipe(out);
+        let coasting = self.coasting.take();
         if !is_sideways(delta) || self.is_scrolling() {
             return false;
+        }
+        if coasting.is_some_and(|last| now.since(last) < PAUSE) {
+            self.coasting = Some(now);
+            return true;
         }
         let listener = self.responder(target, |handlers| handlers.swipe.is_some());
         let begun = listener.and_then(|node| {
@@ -86,6 +91,13 @@ impl<M: Clone + 'static> Ui<M> {
             moves: VecDeque::from([(now, distance)]),
         });
         true
+    }
+
+    /// The swipe is let go at once. What still comes is its momentum, given by the system: the
+    /// element that was thrown has its own.
+    pub(in crate::ui) fn fingers_lifted(&mut self, out: &mut Outcome<M>) {
+        self.coasting = self.swiping.is_some().then_some(self.now);
+        self.end_swipe(out);
     }
 
     /// Ends the swipe once the fingers have stopped, or asks to be woken up then.

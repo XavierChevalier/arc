@@ -1,11 +1,13 @@
 //! Styles on their way from one value to another, entrances and exits.
 
 use super::interaction::Interaction;
+use super::mood::Light;
 use crate::element::{Choreography, Content, ElementId, Presence, fade_along};
 use crate::memory::Memory;
 use crate::motion::{Motion, Track};
 use crate::style::{
-    BoxStyle, Direction, Edges, Length, NUMBERS, Numbers, Property, StateSet, Style, Type,
+    BoxStyle, Direction, Edges, Length, NUMBERS, Numbers, Properties, Property, StateSet, Style,
+    Type,
 };
 use crate::time::Time;
 use crate::tree::{self, Collapse, Node, Shown, Tree};
@@ -43,6 +45,7 @@ pub(super) struct Dresser<'a, M> {
     pub pace: Pace,
     /// Something will look different at the next frame.
     pub moving: bool,
+    pub light: Light,
 }
 
 /// The properties of an element that have not reached their goal.
@@ -72,14 +75,16 @@ impl<M> tree::Dresser<M> for Dresser<'_, M> {
     }
 
     fn dress(&mut self, node: &mut Node<M>, parent: Option<&Node<M>>) {
-        if let Some(motion) = node.motion.take() {
-            self.change_style(node, parent, &motion);
-            node.shown = Shown::from(&node.style.look);
-            self.appear(node, parent, &motion);
-            node.motion = Some(motion);
-        } else {
-            node.shown = Shown::from(&node.style.look);
+        let motion = node.motion.take();
+        let light = motion.as_ref();
+        let light = light.and_then(|motion| Light::of(node.id, motion, self.memory, self.pace));
+        self.light = light.unwrap_or(self.light);
+        self.change_style(node, parent, motion.as_deref());
+        node.shown = Shown::from(&node.style.look);
+        if let Some(motion) = &motion {
+            self.appear(node, parent, motion);
         }
+        node.motion = motion;
         if let Content::Gauge(gauge) = &mut node.content {
             let track = self.memory.take::<GaugeTrack>(node.id).map(|gauge| gauge.0);
             let mut track = track.unwrap_or_else(|| Track::at_rest([gauge.goal], 0.001));
@@ -98,9 +103,13 @@ impl<M> Dresser<'_, M> {
         &mut self,
         node: &mut Node<M>,
         parent: Option<&Node<M>>,
-        motion: &Choreography,
+        motion: Option<&Choreography>,
     ) {
-        if motion.transitions.is_empty() {
+        let own = motion.map_or_else(Properties::default, Choreography::animated);
+        let animated = own.and(self.light.properties());
+        if animated.is_empty() {
+            // What the light began is over.
+            self.memory.remove::<StyleTracks>(node.id);
             return;
         }
         // An element that has just appeared has no other style to come from.
@@ -116,25 +125,21 @@ impl<M> Dresser<'_, M> {
         let families = [parent, old_parent].map(|parent| parent.map(|p| p.style.text));
 
         let mut moving = StyleTracks::default();
-        for (properties, _) in &motion.transitions {
-            for property in properties.iter() {
-                let done = moving.0.iter().any(|(known, ..)| *known == property);
-                let Some(motion) = motion.motion_of(property).filter(|_| !done) else {
-                    continue;
-                };
-                let known = tracks.0.iter().find(|(known, ..)| *known == property);
-                if known.is_none() && inherits(property, [&node.style, &old.style], families) {
-                    continue;
-                }
-                let motion = if property == Property::Opacity {
-                    self.pace.of_opacity(motion)
-                } else {
-                    self.pace.of(motion)
-                };
-                let known = known.map(|(_, numbers, track)| (numbers, track));
-                let step = self.step(property, known, &old.style, &node.style, motion);
-                moving.0.extend(step);
+        for property in animated.iter() {
+            let own = motion.and_then(|motion| motion.motion_of(property));
+            let motion = self.light.motion(property, own);
+            let known = tracks.0.iter().find(|(known, ..)| *known == property);
+            if known.is_none() && inherits(property, [&node.style, &old.style], families) {
+                continue;
             }
+            let motion = if property == Property::Opacity {
+                self.pace.of_opacity(motion)
+            } else {
+                self.pace.of(motion)
+            };
+            let known = known.map(|(_, numbers, track)| (numbers, track));
+            let step = self.step(property, known, &old.style, &node.style, motion);
+            moving.0.extend(step);
         }
         for (property, numbers, track) in &moving.0 {
             let values = track.values(self.pace.now);
