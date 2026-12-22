@@ -16,7 +16,7 @@ pub(super) fn shape(request: &Request<'_>) -> Buffer {
     let metrics = Metrics::new(request.size.max(1.0), request.line_height.max(1.0));
     let mut buffer = Buffer::new_empty(metrics);
     let base = attributes(request.family, request.weight);
-    let text = without_line_breaks(request);
+    let text = without_separators(request);
     if request.bold.is_empty() {
         buffer.set_text(&text, &base, Shaping::Advanced, None);
     } else {
@@ -41,14 +41,30 @@ pub(super) fn break_lines(
     collect(buffer, request)
 }
 
-/// Texts with a limited number of lines show line breaks as spaces.
-fn without_line_breaks<'a>(request: &Request<'a>) -> Cow<'a, str> {
-    if request.lines != LineMode::Wrap && request.text.contains(['\n', '\r']) {
-        // Same number of bytes, so that highlighted ranges stay valid.
-        request.text.replace(['\n', '\r'], " ").into()
-    } else {
-        request.text.into()
+/// Ends of paragraphs that are not ends of lines. Pages can write them, and the layout library
+/// panics when a line contains one between two directions of writing.
+const SEPARATORS: [char; 5] = ['\u{1c}', '\u{1d}', '\u{1e}', '\u{85}', '\u{2029}'];
+const LINE_BREAKS: [char; 2] = ['\n', '\r'];
+
+/// Separators are shown as spaces, and so are line breaks if the number of lines is limited.
+fn without_separators<'a>(request: &Request<'a>) -> Cow<'a, str> {
+    let is_limited = request.lines != LineMode::Wrap;
+    let leaves = |letter: char| {
+        SEPARATORS.contains(&letter) || (is_limited && LINE_BREAKS.contains(&letter))
+    };
+    if !request.text.contains(leaves) {
+        return request.text.into();
     }
+    let mut text = String::with_capacity(request.text.len());
+    for letter in request.text.chars() {
+        if leaves(letter) {
+            // Same number of bytes, so that highlighted ranges stay valid.
+            text.extend(std::iter::repeat_n(' ', letter.len_utf8()));
+        } else {
+            text.push(letter);
+        }
+    }
+    text.into()
 }
 
 fn line_breaking(lines: LineMode, width: Option<f32>) -> (Wrap, Ellipsize) {

@@ -70,6 +70,7 @@ impl Shell {
             Input::PointerReleased(_) => {
                 if let Some(view) = self.windows.get_mut(&id) {
                     view.buttons_held = view.buttons_held.saturating_sub(1);
+                    view.grip = None;
                 }
                 self.forward(host, id, input);
                 self.peek(host, id);
@@ -88,7 +89,7 @@ impl Shell {
                     self.abandon_switcher(host, id);
                 }
             }
-            Input::FilesDropped(paths) => self.files_dropped(host, id, paths),
+            Input::FilesDropped(paths) => self.files_dropped(host, id, &paths),
             input => {
                 self.forward(host, id, input);
             }
@@ -100,8 +101,8 @@ impl Shell {
     }
 
     /// Files nobody wants are opened, as they would be from the file manager.
-    fn files_dropped(&mut self, host: &mut dyn Host, id: WindowId, paths: Vec<PathBuf>) {
-        if self.forward(host, id, Input::FilesDropped(paths.clone())) {
+    fn files_dropped(&mut self, host: &mut dyn Host, id: WindowId, paths: &[PathBuf]) {
+        if self.forward(host, id, Input::FilesDropped(paths.to_vec())) {
             return;
         }
         let here = PathBuf::new();
@@ -128,21 +129,9 @@ impl Shell {
         };
         view.has_moved = false;
         if let Some(position) = view.pointer {
+            self.pull(host, id);
             self.forward(host, id, Input::PointerMoved(position));
             self.peek(host, id);
-        }
-    }
-
-    /// The system never tells when the button that moves a window is released.
-    pub(super) fn end_moves(&mut self, host: &mut dyn Host) {
-        let moving = self.windows.iter().filter(|(_, view)| view.is_moving);
-        let moving: Vec<_> = moving.map(|(id, _)| *id).collect();
-        for id in moving {
-            if let Some(view) = self.windows.get_mut(&id) {
-                view.is_moving = false;
-                view.buttons_held = 0;
-            }
-            self.forward(host, id, Input::PointerReleased(PointerButton::Primary));
         }
     }
 
@@ -156,7 +145,12 @@ impl Shell {
         self.follow(host, id, response)
     }
 
-    fn follow(&mut self, host: &mut dyn Host, id: WindowId, response: Response<Command>) -> bool {
+    pub(super) fn follow(
+        &mut self,
+        host: &mut dyn Host,
+        id: WindowId,
+        response: Response<Command>,
+    ) -> bool {
         if let Some(view) = self.windows.get_mut(&id) {
             view.cursor = response.cursor;
             view.wake = view.wake.or_sooner(response.wake);
@@ -199,7 +193,7 @@ impl Shell {
             return;
         };
         match request {
-            AccessibilityRequest::Tree => host.publish(id, &mut || view.ui.accessibility_tree()),
+            AccessibilityRequest::Tree => host.publish(id, &mut || view.describe()),
             AccessibilityRequest::Action(action) => {
                 let response = view.ui.accessibility_action(action);
                 self.follow(host, id, response);

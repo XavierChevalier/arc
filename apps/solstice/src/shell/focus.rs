@@ -15,7 +15,7 @@ use solstice_views::SURFACE_KEY;
 impl Shell {
     /// After a frame: gives the keyboard to the page when nothing of the interface has it, and
     /// follows the user from one page to another.
-    pub(super) fn place_focus(&mut self, id: WindowId) {
+    pub(super) fn place_focus(&mut self, host: &mut dyn Host, id: WindowId) {
         let state = self.core.state();
         let (Some(view), Some(window)) = (self.windows.get_mut(&id), state.window(id)) else {
             return;
@@ -32,22 +32,21 @@ impl Shell {
         }
         let must_follow = in_page.is_some() && in_page != subject && view.subject != subject;
         let must_offer = !has_focus && view.offered != subject;
+        if window.focused {
+            view.subject = subject;
+        }
         if let Some(tab) = subject
             && (must_follow || must_offer)
         {
             // Once: if the interface refuses, insisting would draw forever.
             view.offered = Some(tab);
-            view.ui.request_focus((SURFACE_KEY, tab.0));
-            view.is_old = true;
-        }
-        if window.focused {
-            view.subject = subject;
+            let response = view.ui.focus((SURFACE_KEY, tab.0));
+            self.follow(host, id, response);
         }
     }
 
     /// Tells the core where the keyboard goes, and the system what to show around.
     pub(super) fn settle(&mut self, host: &mut dyn Host) {
-        self.end_moves(host);
         self.report_focus(host);
         self.release_switcher_if_closed();
         self.show_menus(host);

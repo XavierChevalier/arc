@@ -16,7 +16,7 @@ use solstice_application::ports::system::{Preferences as _, SystemPreferences};
 use solstice_engine::{CefEngine, EngineOptions, Sandbox, StartError, Wake};
 use solstice_platform::{
     InstanceListener, PreferencesWatcher, Reporter, SystemClipboard, SystemDesktop, SystemDialogs,
-    SystemNotifier, UserFolders, WebFetcher, hand_over,
+    SystemNotifier, TerminationWatcher, UserFolders, WebFetcher, hand_over,
 };
 use solstice_storage::{Directories, InstanceLock, SystemKeychain, Vault};
 use solstice_ui::Fonts;
@@ -102,7 +102,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
     let Some(_lock) = lock_or_hand_over(&directories, &arguments.addresses)? else {
         return Ok(());
     };
-    let event_loop = EventLoop::<Signal>::with_user_event().build()?;
+    let event_loop = event_loop()?;
     let signals = event_loop.create_proxy();
     let wake = waker(&signals);
     let (reporter, events) = {
@@ -125,6 +125,8 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         &data,
         &signals,
     ))?;
+    let _end = termination_watcher(&signals)
+        .inspect_err(|error| tracing::warn!(%error, "the end of the session will be abrupt"));
     let dialogs = Dialogs(Rc::new(RefCell::new(SystemDialogs::new(reporter.clone()))));
     let system = System {
         clipboard: Box::new(SystemClipboard::new()),
@@ -142,7 +144,7 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
             directories,
             folders,
             data,
-            open_vault: Box::new(move || Vault::open(&passwords, SystemKeychain::default())),
+            open_vault: Box::new(move || Vault::open(&passwords, SystemKeychain)),
             fonts: fonts.join().unwrap_or_else(|_| Fonts::embedded()),
             preferences,
             addresses: arguments.addresses,
@@ -155,6 +157,20 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
     application
         .failure()
         .map_or(Ok(()), |reason| Err(LaunchError::Stopped(reason)))
+}
+
+fn event_loop() -> Result<EventLoop<Signal>, LaunchError> {
+    // Chromium needs an application of its own kind, created before winit makes a plain one.
+    #[cfg(target_os = "macos")]
+    solstice_engine::prepare_application()?;
+    let mut builder = EventLoop::with_user_event();
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::EventLoopBuilderExtMacOS as _;
+        // Ours takes its place.
+        builder.with_default_menu(false);
+    }
+    Ok(builder.build()?)
 }
 
 /// The lock on the data, or `None` when a running browser took over.
@@ -180,6 +196,11 @@ fn waker(signals: &EventLoopProxy<Signal>) -> Arc<dyn Fn() + Send + Sync> {
         // Too late if the loop is over: nobody has anything to do any more.
         let _ = signals.send_event(Signal::Wake);
     })
+}
+
+fn termination_watcher(signals: &EventLoopProxy<Signal>) -> io::Result<TerminationWatcher> {
+    let signals = signals.clone();
+    TerminationWatcher::new(move || drop(signals.send_event(Signal::Leave)))
 }
 
 /// The folders of fonts are long to read: it is done while Chromium starts.

@@ -2,6 +2,7 @@
 
 use crate::support::Bench;
 use solstice_app::WindowInput;
+use solstice_application::effect::WindowRequest;
 use solstice_application::ports::engine::{self, EngineRequest, PageInput};
 use solstice_domain::geometry::{Point, Rect};
 use solstice_ui::input::{Cursor, Input, PointerButton, WheelDelta};
@@ -152,16 +153,68 @@ fn files_dropped_beside_the_page_are_opened() {
     assert_eq!(opened, Some(format!("file://{}", file.display())));
 }
 
+/// Presses the empty area of the sidebar, below the tabs.
+fn hold_the_window() -> (Bench, (f32, f32)) {
+    let mut bench = Bench::new();
+    let sidebar = bench.browser.shell.state().layout(bench.window()).sidebar;
+    let sidebar = sidebar.expect("a sidebar");
+    let place = (sidebar.x + 10.0, sidebar.bottom() - 90.0);
+    bench.hover(place.0, place.1);
+    bench.browser.step();
+    bench.input(Input::PointerPressed(PointerButton::Primary));
+    (bench, place)
+}
+
+fn asked(bench: &Bench, request: &WindowRequest) -> bool {
+    bench.frame().requests.contains(request)
+}
+
+#[test]
+fn a_window_held_by_an_empty_area_follows_the_pointer() {
+    let (mut bench, _) = hold_the_window();
+    assert!(!asked(&bench, &WindowRequest::StartMoving));
+    bench.hover(200.0, 300.0);
+    bench.browser.step();
+    assert!(asked(&bench, &WindowRequest::StartMoving));
+}
+
+#[test]
+fn a_hand_that_shakes_does_not_move_the_window() {
+    let (mut bench, (x, y)) = hold_the_window();
+    bench.hover(x + 2.0, y - 2.0);
+    bench.browser.step();
+    assert!(!asked(&bench, &WindowRequest::StartMoving));
+}
+
+#[test]
+fn a_double_click_on_an_empty_area_enlarges_the_window_without_moving_it() {
+    let (mut bench, _) = hold_the_window();
+    bench.input(Input::PointerReleased(PointerButton::Primary));
+    assert!(!asked(&bench, &WindowRequest::ToggleMaximized));
+    bench.click();
+    assert!(asked(&bench, &WindowRequest::ToggleMaximized));
+    assert!(!asked(&bench, &WindowRequest::StartMoving));
+}
+
+#[test]
+fn a_window_moved_twice_in_a_hurry_is_not_enlarged() {
+    let (mut bench, (x, y)) = hold_the_window();
+    for _ in 0..2 {
+        bench.hover(x + 50.0, y);
+        bench.browser.step();
+        // The window followed the pointer, and the system kept the release for itself.
+        bench.hover(x, y);
+        bench.browser.step();
+        bench.input(Input::PointerPressed(PointerButton::Primary));
+    }
+    assert!(!asked(&bench, &WindowRequest::ToggleMaximized));
+}
+
 #[test]
 fn moving_the_window_leaves_no_button_held_behind() {
-    use solstice_application::features::windows::WindowCommand;
-    let (mut bench, place) = over_a_page();
-    bench.hover(1.0, 1.0);
-    bench.input(Input::PointerPressed(PointerButton::Primary));
-    let window = bench.window_id();
-    let command = WindowCommand::StartMoving.into();
-    let browser = &mut bench.browser;
-    browser.shell.command(&mut browser.host, window, command);
+    let (mut bench, _) = hold_the_window();
+    let tab = bench.open(PAGE);
+    let place = bench.place_of(tab);
     bench.take_inputs();
     // The system never said that the button was released.
     bench.hover(place.x + 5.0, place.y + 5.0);

@@ -2,6 +2,7 @@
 
 use solstice_application::Command;
 use solstice_domain::ids::TabId;
+use solstice_ui::accesskit::TreeUpdate;
 use solstice_ui::geometry::Point;
 use solstice_ui::input::{Cursor, Modifiers};
 use solstice_ui::scene::Scene;
@@ -10,8 +11,13 @@ use solstice_ui::{Fonts, SurfacePlacement, TextInputArea, Time, Ui, Wake};
 /// How long to wait when the system has nothing to draw on.
 const PATIENCE: f64 = 100.0;
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one independent reason to draw or not"
+)]
 pub(super) struct WindowView {
     pub(super) ui: Ui<Command>,
+    pub(super) title: String,
     /// The last picture made by the toolkit, without the drop-downs of pages.
     pub(super) scene: Scene,
     /// The state changed since the picture was made.
@@ -32,8 +38,8 @@ pub(super) struct WindowView {
     /// The pointer moved since the toolkit was told.
     pub(super) has_moved: bool,
     pub(super) buttons_held: u8,
-    /// The system took over the button that is held, to move the window.
-    pub(super) is_moving: bool,
+    /// Where the pointer holds the window, until it moves it or lets it go.
+    pub(super) grip: Option<Point>,
     /// The modifiers held since the switcher of tabs was opened.
     pub(super) switching: Option<Modifiers>,
     /// The page the user is on, as of the last time the window had the keyboard.
@@ -61,6 +67,7 @@ impl WindowView {
     pub(super) fn new(fonts: Fonts) -> Self {
         Self {
             ui: Ui::new(fonts),
+            title: String::new(),
             scene: Scene::default(),
             is_old: true,
             is_unpainted: true,
@@ -74,7 +81,7 @@ impl WindowView {
             pointer: None,
             has_moved: false,
             buttons_held: 0,
-            is_moving: false,
+            grip: None,
             switching: None,
             subject: None,
             offered: None,
@@ -82,6 +89,17 @@ impl WindowView {
             shown_cursor: Cursor::Default,
             told_text_area: None,
         }
+    }
+
+    /// The window for assistive technologies, which say its name when the user comes to it.
+    pub(super) fn describe(&self) -> TreeUpdate {
+        let mut description = self.ui.accessibility_tree();
+        let root = description.tree.as_ref().map(|tree| tree.root);
+        let mut nodes = description.nodes.iter_mut();
+        if let Some((_, window)) = nodes.find(|(id, _)| Some(*id) == root) {
+            window.set_label(self.title.as_str());
+        }
+        description
     }
 
     /// Whether the toolkit has something new to draw.

@@ -2,6 +2,7 @@
 
 use crate::support::{Bench, Sheet};
 use solstice_app::WindowInput;
+use solstice_app::headless::Headless;
 use solstice_application::ports::engine::{EngineRequest, FrameLayer};
 use solstice_domain::geometry::{Rect, Size};
 use solstice_domain::ids::TabId;
@@ -116,6 +117,9 @@ fn a_covered_window_waits_to_be_uncovered() {
     };
     cover(&mut bench, true);
     bench.show(sheet(tab, RED));
+    // Some systems ask for a picture of windows that nobody sees.
+    let Headless { shell, host } = &mut bench.browser;
+    shell.draw(host, window);
     assert_eq!(bench.frame().paints, paints);
     cover(&mut bench, false);
     bench.settle();
@@ -176,6 +180,8 @@ fn the_engine_works_when_it_asks_and_about_thirty_times_per_second_with_a_page()
     let calls = bench.script().pumps - before;
     assert!((30..=55).contains(&calls), "{calls} calls");
 
+    // Its regular turn is over; it wants another one.
+    bench.browser.step();
     let now = bench.browser.host.clock.time();
     bench.browser.shell.engine_wants(now);
     assert_eq!(bench.browser.shell.next_turn(), Wake::At(now));

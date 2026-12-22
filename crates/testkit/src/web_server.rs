@@ -125,7 +125,12 @@ pub struct WebServer {
 impl WebServer {
     /// Listens on a free port chosen by the system.
     pub fn start(site: Site) -> io::Result<Self> {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
+        Self::start_at(0, site)
+    }
+
+    /// Listens on the port of a server that stopped, for clients that remember its address.
+    pub fn start_at(port: u16, site: Site) -> io::Result<Self> {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
         let address = listener.local_addr()?;
         let shared = Arc::new(Shared {
             site,

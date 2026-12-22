@@ -93,11 +93,11 @@ impl Shelf {
     /// that must leave to make room.
     pub(super) fn put(
         &mut self,
-        key: ImageKey,
+        key: &ImageKey,
         size: Size,
         bytes: usize,
     ) -> (TextureId, Vec<TextureId>) {
-        let replaced = self.remove(&key);
+        let replaced = self.remove(key);
         self.last_texture += 1;
         self.clock += 1;
         let texture = TextureId::Image(self.last_texture);
@@ -109,7 +109,7 @@ impl Shelf {
         self.places.insert(key.clone(), place);
         self.used += bytes;
         let mut leaving: Vec<_> = replaced.into_iter().collect();
-        leaving.extend(self.make_room(&key));
+        leaving.extend(self.make_room(key));
         (texture, leaving)
     }
 
@@ -189,7 +189,7 @@ mod tests {
         assert_eq!(shelf.look(&icon(1)), None);
         assert_eq!(shelf.look(&icon(1)), None);
         assert_eq!(shelf.take_wanted(), [icon(1)]);
-        let (texture, _) = shelf.put(icon(1), SIZE, 10);
+        let (texture, _) = shelf.put(&icon(1), SIZE, 10);
         assert_eq!(shelf.look(&icon(1)).unwrap().texture, texture);
         assert!(shelf.take_wanted().is_empty());
     }
@@ -197,10 +197,10 @@ mod tests {
     #[test]
     fn the_picture_used_the_longest_time_ago_leaves_first() {
         let mut shelf = Shelf::new(20);
-        let (first, _) = shelf.put(icon(1), SIZE, 10);
-        let (second, _) = shelf.put(icon(2), SIZE, 10);
+        let (first, _) = shelf.put(&icon(1), SIZE, 10);
+        let (second, _) = shelf.put(&icon(2), SIZE, 10);
         shelf.look(&icon(1));
-        let (_, leaving) = shelf.put(icon(3), SIZE, 10);
+        let (_, leaving) = shelf.put(&icon(3), SIZE, 10);
         assert_eq!(leaving, [second]);
         assert_eq!(shelf.look(&icon(1)).unwrap().texture, first);
         assert_eq!(shelf.look(&icon(2)), None);
@@ -209,13 +209,13 @@ mod tests {
     #[test]
     fn what_a_window_shows_never_leaves() {
         let mut shelf = Shelf::new(10);
-        shelf.put(icon(1), SIZE, 10);
+        shelf.put(&icon(1), SIZE, 10);
         shelf.look(&icon(1));
         shelf.drawn(WINDOW);
-        let (_, leaving) = shelf.put(icon(2), SIZE, 10);
+        let (_, leaving) = shelf.put(&icon(2), SIZE, 10);
         assert!(leaving.is_empty());
         shelf.window_closed(WINDOW);
-        let (_, leaving) = shelf.put(icon(3), SIZE, 10);
+        let (_, leaving) = shelf.put(&icon(3), SIZE, 10);
         assert_eq!(leaving.len(), 2);
     }
 
@@ -236,8 +236,8 @@ mod tests {
     #[test]
     fn a_new_version_replaces_the_old_one() {
         let mut shelf = Shelf::new(100);
-        let (old, _) = shelf.put(icon(1), SIZE, 10);
-        let (_, leaving) = shelf.put(icon(1), SIZE, 20);
+        let (old, _) = shelf.put(&icon(1), SIZE, 10);
+        let (_, leaving) = shelf.put(&icon(1), SIZE, 20);
         assert_eq!(leaving, [old]);
     }
 
@@ -249,7 +249,7 @@ mod tests {
             let mut shelf = Shelf::new(100);
             let mut alive = HashSet::new();
             for (name, bytes) in sizes {
-                let (texture, leaving) = shelf.put(icon(name), SIZE, bytes);
+                let (texture, leaving) = shelf.put(&icon(name), SIZE, bytes);
                 alive.insert(texture);
                 for texture in leaving {
                     prop_assert!(alive.remove(&texture));

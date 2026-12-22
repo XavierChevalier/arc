@@ -20,7 +20,56 @@
 - **engine**, **storage**, **platform** implement the ports.
 - **apps/solstice** wires everything and runs the event loop.
 
-The frame loop: collect events, let Chromium work, run the core, perform effects, and if something
-visible changed, build the view, paint the scene and present it. Nothing is drawn while idle.
+## The program
+
+`apps/solstice` is a library with a thin `main`, so that tests run the same loop as users.
+
+- **launch** goes from the command line to the loop. Chromium starts the program again for its other
+  processes: `run_subprocess_if_needed` comes first. Then the lock on the data (a second launch
+  gives its addresses to the first one and leaves), the documents (a damaged one is kept aside and
+  its last good copy used), Chromium, and the event loop.
+- **shell** is the loop. It gives events to the core, performs effects in order, routes input and
+  draws windows. It reaches clocks, windows and system services through the `Host` trait.
+- **desktop** is the host of users: winit windows, one surface and one toolkit per window, one
+  graphics device for all. **headless** is the host of tests: windows in memory, input injected.
+- **workers** own what is slow, each on its thread: history, passwords, files. **pictures** decodes
+  icons and images, which are untrusted, within limits of size and memory. **filters** compiles the
+  lists of trackers. They answer with messages that wake the loop up.
+
+A turn: collect what the system and the threads said, let Chromium work if it asked for it (or every
+33 ms while pages are open, because it does not announce everything), run the core, perform the
+effects, and ask the display for a frame of each window that shows something new. At the next
+refresh the view is built, painted and presented. Nothing is drawn while idle, and nothing at all
+for a window nobody sees.
+
+Pages are painted by Chromium into pictures, copied to textures by damaged areas, and composed with
+the interface. A drop-down of a page is a second picture right above its page. Textures of pages out
+of sight are kept for the last eight, and leave with their page. When the graphics device is lost,
+everything is uploaded and drawn again.
+
+Input: a shortcut first (unless the settings are recording one), then the toolkit, then the page
+that has the keyboard. Pointer and wheel events of a page go straight to Chromium, without waiting
+for the core or for a frame. Moves are grouped: only the last position before a turn counts. Escape
+that nobody wanted becomes `Command::Dismiss`.
+
+A window held by an empty area follows the pointer only once it has moved a little: the system takes
+the pointer from then on, and would keep the second press of a double click.
+
+Each window describes itself to assistive technologies through AccessKit, only while one listens.
+They may ask before the first frame. The content of pages is not described yet.
+
+The program ends when the core says so, or when the system asks (`SIGTERM`, the end of the session):
+documents are flushed, threads finish their jobs, and Chromium closes its pages.
+Chromium listens to these signals too and would end the program its own way, so
+`TerminationWatcher` takes its place once it has started.
+
+### Testing the program
+
+- `tests/shell`: the loop with a pretend engine and a clock moved by hand.
+- `tests/end_to_end`: the loop with a real Chromium and pages served on this machine. Scenarios use
+  the interface by role and name, through the accessibility tree. Each launch is a process of its
+  own, because Chromium starts once per process. `cargo test -p solstice --test end_to_end -- word`
+  runs the scenarios whose name contains `word`; a failure leaves a picture of the window.
+- `tests/program`: the real binary on a display in memory (needs `Xvfb`).
 
 Decisions are recorded in `docs/adr`.

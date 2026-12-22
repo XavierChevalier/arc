@@ -65,7 +65,7 @@ fn folder(list: &str, name: &str, home: &Path) -> Option<PathBuf> {
         (key.trim() == name).then_some(value)
     })?;
     let value = value.trim().strip_prefix('"')?.strip_suffix('"')?;
-    let value = value.replace(r"\", "");
+    let value = value.replace('\\', "");
     let path = match value.strip_prefix("$HOME") {
         Some(rest) => home.join(rest.trim_start_matches('/')),
         None => PathBuf::from(value),

@@ -20,7 +20,9 @@ struct Lazy {
 
 impl fmt::Debug for Lazy {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Lazy").field("vault", &self.vault).finish()
+        f.debug_struct("Lazy")
+            .field("vault", &self.vault)
+            .finish_non_exhaustive()
     }
 }
 

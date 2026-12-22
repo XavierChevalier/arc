@@ -45,10 +45,10 @@ impl Shell {
         let frame = view.ui.frame(element, viewport, time);
         self.gallery.drawn(id, state, now);
         let (messages, passthrough) = view.take(frame);
-        host.publish(id, &mut || view.ui.accessibility_tree());
+        host.publish(id, &mut || view.describe());
         self.pass_to_pages(passthrough);
         self.run(host, id, messages);
-        self.place_focus(id);
+        self.place_focus(host, id);
     }
 
     fn paint(&mut self, host: &mut dyn Host, id: WindowId) {
@@ -89,7 +89,7 @@ impl Shell {
     /// The content of a window as assistive technologies see it.
     pub fn accessibility_tree(&self, id: WindowId) -> Option<TreeUpdate> {
         let view = self.windows.get(&id)?;
-        Some(view.ui.accessibility_tree())
+        Some(view.describe())
     }
 }
 

@@ -91,7 +91,7 @@ impl Shell {
     }
 
     fn change_window(&mut self, host: &mut dyn Host, id: WindowId, request: WindowRequest) {
-        match request {
+        match &request {
             WindowRequest::Open { .. } => {
                 self.windows.insert(id, WindowView::new(self.fonts.clone()));
             }
@@ -99,12 +99,16 @@ impl Shell {
                 self.windows.remove(&id);
                 self.gallery.window_closed(id);
             }
+            WindowRequest::StartMoving => {
+                self.grip(id);
+                return;
+            }
+            WindowRequest::SetTitle(title) => {
+                if let Some(view) = self.windows.get_mut(&id) {
+                    view.title.clone_from(title);
+                }
+            }
             _ => {}
-        }
-        if matches!(request, WindowRequest::StartMoving)
-            && let Some(view) = self.windows.get_mut(&id)
-        {
-            view.is_moving = true;
         }
         if let Err(error) = host.window(id, request) {
             tracing::error!(%error, "a window cannot be opened");

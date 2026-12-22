@@ -235,7 +235,7 @@ impl Gallery {
     ) {
         let size = Size::new(bitmap.width as f32, bitmap.height as f32);
         let shelf = self.shelf.get_mut();
-        let (texture, leaving) = shelf.put(key.clone(), size, bitmap.data.len());
+        let (texture, leaving) = shelf.put(&key, size, bitmap.data.len());
         for texture in leaving {
             textures.remove(texture);
         }

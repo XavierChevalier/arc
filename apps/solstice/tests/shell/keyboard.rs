@@ -2,8 +2,9 @@
 
 use crate::support::Bench;
 use solstice_application::features::tabs::TabCommand;
-use solstice_application::ports::engine::{EngineRequest, PageInput};
+use solstice_application::ports::engine::{EngineEvent, EngineRequest, PageInput, RequestId};
 use solstice_domain::ids::TabId;
+use solstice_domain::permissions::PermissionKind;
 use solstice_ui::input::{Input, Key, KeyInput, Modifiers, NativeKey};
 
 const PAGE: &str = "https://example.com/";
@@ -116,4 +117,61 @@ fn escape_reaches_the_page_when_nothing_floats_above_it() {
     bench.take_inputs();
     bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Escape)));
     assert_eq!(bench.take_inputs().len(), 1);
+}
+
+fn type_text(bench: &mut Bench, text: &str) {
+    for character in text.chars() {
+        let key = key(Modifiers::NONE, Key::from(character));
+        bench.input(Input::KeyDown(key.clone()));
+        bench.input(Input::KeyUp(key));
+    }
+}
+
+/// What is written in the command bar; `None` when it is closed.
+fn written(bench: &Bench) -> Option<String> {
+    let bar = bench.window().command_bar()?;
+    Some(bar.text.clone())
+}
+
+fn open_command_bar(bench: &mut Bench) {
+    bench.input(Input::KeyDown(key(Modifiers::CONTROL, Key::from('t'))));
+}
+
+#[test]
+fn what_is_typed_right_after_opening_the_command_bar_is_written_there() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    bench.settle();
+    open_command_bar(&mut bench);
+    bench.browser.step();
+    type_text(&mut bench, "tea");
+    assert_eq!(written(&bench).as_deref(), Some("tea"));
+}
+
+#[test]
+fn the_keyboard_offered_to_a_page_does_not_take_it_from_the_command_bar() {
+    let mut bench = Bench::new();
+    let tab = bench.open(PAGE);
+    bench.report(EngineEvent::PermissionAsked {
+        request: RequestId(1),
+        tab,
+        origin: PAGE.into(),
+        permissions: vec![PermissionKind::Notifications],
+        user_gesture: true,
+    });
+    bench.settle();
+    // The question had the keyboard, and leaves with it.
+    bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Escape)));
+    for frames in 0..12 {
+        open_command_bar(&mut bench);
+        bench.browser.step();
+        type_text(&mut bench, "tea");
+        assert_eq!(
+            written(&bench).as_deref(),
+            Some("tea"),
+            "after {frames} frames"
+        );
+        bench.input(Input::KeyDown(key(Modifiers::NONE, Key::Escape)));
+        bench.run(16 * frames);
+    }
 }
