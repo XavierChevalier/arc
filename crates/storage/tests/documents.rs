@@ -182,3 +182,13 @@ fn a_save_that_fails_is_reported_once() {
     assert_eq!(failures[0].key, KEY);
     assert!(documents.flush().is_empty());
 }
+
+#[test]
+fn a_directory_that_does_not_exist_yet_is_created() {
+    let place = tempfile::tempdir().unwrap();
+    let directory = place.path().join("profile/documents");
+    let documents = JsonDocuments::open(&directory, Migrations::default()).unwrap();
+    documents.save(KEY, Preferences { size: 1 });
+    assert_eq!(documents.flush(), []);
+    assert!(directory.join("settings.json").exists());
+}

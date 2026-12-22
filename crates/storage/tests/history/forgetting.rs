@@ -132,3 +132,32 @@ fn icons_of_forgotten_pages_go_with_them() {
             .is_none()
     );
 }
+
+#[test]
+fn a_page_left_open_counts_as_seen_until_its_last_reload() {
+    let mut history = history();
+    visit(&mut history, "https://a.test/", "", NOW);
+    visit(&mut history, "https://a.test/", "", NOW.plus(4 * MINUTE));
+    let last_minutes = HistoryDeletion::Range {
+        from: NOW.plus(2 * MINUTE),
+        until: NOW.plus(HOUR),
+    };
+    delete(&mut history, &last_minutes);
+    assert!(search(&history, "").is_empty());
+}
+
+#[test]
+fn the_moments_of_the_visits_are_forgotten_with_the_page() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("history.db");
+    let mut history = SqliteHistory::open(&path).unwrap();
+    visit(&mut history, "https://a.test/", "", NOW);
+    visit(&mut history, "https://a.test/", "", NOW.plus(DAY));
+    let id = search(&history, "")[0].id;
+    delete(&mut history, &HistoryDeletion::Entry(id));
+    drop(history);
+    let file = rusqlite::Connection::open(path).unwrap();
+    let sql = "SELECT count(*) FROM visits";
+    let left: i64 = file.query_row(sql, [], |row| row.get(0)).unwrap();
+    assert_eq!(left, 0);
+}

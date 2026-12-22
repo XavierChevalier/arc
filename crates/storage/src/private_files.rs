@@ -196,4 +196,33 @@ mod tests {
         write_atomically(&path, b"two").unwrap();
         assert_eq!(fs::read(&copy).unwrap(), b"one");
     }
+
+    /// The previous copy could be this very file, linked just before a crash.
+    #[test]
+    fn a_leftover_that_is_the_original_itself_does_not_empty_it() {
+        let directory = tempfile::tempdir().unwrap();
+        let (path, copy) = (directory.path().join("file"), directory.path().join("copy"));
+        fs::write(&path, b"content").unwrap();
+        fs::hard_link(&path, with_suffix(&copy, "tmp")).unwrap();
+        keep_copy(&path, &copy).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"content");
+        assert_eq!(fs::read(&copy).unwrap(), b"content");
+    }
+
+    #[test]
+    fn a_copy_that_cannot_be_kept_is_an_error_but_not_when_there_is_nothing_to_copy() {
+        let directory = tempfile::tempdir().unwrap();
+        let (path, copy) = (directory.path().join("file"), directory.path().join("copy"));
+        fs::create_dir(&copy).unwrap();
+        assert_eq!(keep_copy(&path, &copy), Ok(()));
+        fs::write(&path, b"content").unwrap();
+        assert!(keep_copy(&path, &copy).is_err());
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_removed_is_an_error_but_not_a_missing_one() {
+        let directory = tempfile::tempdir().unwrap();
+        assert_eq!(remove_if_present(&directory.path().join("none")), Ok(()));
+        assert!(remove_if_present(directory.path()).is_err());
+    }
 }
