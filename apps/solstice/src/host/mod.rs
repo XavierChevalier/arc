@@ -53,6 +53,9 @@ pub trait Host {
     /// The pictures that scenes may name; `None` before the first window.
     fn pictures(&mut self) -> Option<&mut Pictures>;
 
+    /// Whether the system draws the buttons of the window, where it has some of its own.
+    fn show_system_buttons(&mut self, id: WindowId, shown: bool);
+
     fn paint(&mut self, id: WindowId, scene: &Scene, fonts: &Fonts) -> Painted;
 
     /// Ends the loop, once the current turn is over.

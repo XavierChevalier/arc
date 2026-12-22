@@ -37,6 +37,15 @@ pub(super) enum Verdict {
     Done,
 }
 
+/// A window appears with its first picture rather than empty.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Presence {
+    Hidden,
+    /// It has its picture, and waits for the windows before it.
+    Ready,
+    Shown,
+}
+
 #[derive(Debug)]
 pub(super) struct DesktopWindow {
     pub(super) window: Arc<Window>,
@@ -51,7 +60,7 @@ pub(super) struct DesktopWindow {
     /// The shape the interface wants.
     cursor: Cursor,
     is_pressed: bool,
-    is_shown: bool,
+    pub(super) presence: Presence,
     starts_maximized: bool,
 }
 
@@ -97,7 +106,7 @@ impl DesktopWindow {
             edge: None,
             cursor: Cursor::Default,
             is_pressed: false,
-            is_shown: false,
+            presence: Presence::Hidden,
             starts_maximized: placement.is_some_and(|placement| placement.maximized),
         }
     }
@@ -112,15 +121,19 @@ impl DesktopWindow {
     /// The system gave it another size.
     pub(super) fn resized(&mut self) {
         self.surface.resize(self.window.inner_size().into());
+        self.place_buttons();
+    }
+
+    /// The buttons that macOS draws belong in our sidebar.
+    pub(super) fn place_buttons(&self) {
         let margin = solstice_domain::layout::WINDOW_MARGIN * 2.0;
         self.window
             .place_traffic_lights(geometry::Point::new(margin, margin));
     }
 
-    /// A window appears with its first picture rather than empty.
     pub(super) fn reveal(&mut self) {
-        if !self.is_shown {
-            self.is_shown = true;
+        if self.presence != Presence::Shown {
+            self.presence = Presence::Shown;
             self.window.set_visible(true);
             // Window managers of X11 do not listen to windows that are still hidden.
             if self.starts_maximized && !self.window.is_maximized() {

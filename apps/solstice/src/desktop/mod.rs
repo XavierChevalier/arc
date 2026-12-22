@@ -12,8 +12,8 @@ use crate::host::{System, SystemClock, WindowInput};
 use crate::shell::Shell;
 use host::Desktop;
 use solstice_domain::ids::WindowId;
-use solstice_platform::AccessibilityRequest;
-use solstice_ui::{Time, Wake};
+use solstice_platform::{AccessibilityRequest, WindowControls as _};
+use solstice_ui::{Input, Time, Wake};
 use std::fmt;
 use std::time::Instant;
 use window::Verdict;
@@ -84,9 +84,12 @@ impl Application {
     fn tell_news(&mut self, event_loop: &ActiveEventLoop) {
         let now = self.desktop.clock.time();
         for (id, native) in &mut self.desktop.windows {
-            let dropped = native.translator.finish().map(WindowInput::Input);
+            let dropped = native.translator.finish();
+            // They land where the pointer is, not where it was before they came.
+            let landing = dropped.as_ref().and_then(|_| native.window.pointer());
+            let dropped = landing.map(Input::PointerMoved).into_iter().chain(dropped);
             let placed = native.take_placement(now).map(WindowInput::Placed);
-            let news = dropped.into_iter().chain(placed);
+            let news = dropped.map(WindowInput::Input).chain(placed);
             self.desktop.news.extend(news.map(|input| (*id, input)));
         }
         while let Some((id, input)) = self.desktop.news.pop_front() {

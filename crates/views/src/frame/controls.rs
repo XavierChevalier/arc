@@ -1,9 +1,11 @@
-//! The buttons that a window has when the system draws none: on Linux.
+//! The buttons of a window: ours, or those that macOS draws over the top left corner.
 
 use crate::Element;
 use crate::view::View;
+use solstice_application::State;
 use solstice_application::features::windows::WindowCommand;
-use solstice_domain::layout::{TOOLBAR_HEIGHT, WINDOW_MARGIN};
+use solstice_domain::ids::WindowId;
+use solstice_domain::layout::{TOOLBAR_HEIGHT, WINDOW_MARGIN, WindowLayout};
 use solstice_domain::settings::SidebarSide;
 use solstice_domain::shortcuts::Platform;
 use solstice_ui::prelude::*;
@@ -13,24 +15,52 @@ const SIDE: f32 = 24.0;
 /// Room for the buttons that macOS draws by itself, next to the edge of the sidebar.
 const TRAFFIC_LIGHTS: f32 = 62.0;
 
+/// What makes room for the buttons of macOS.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ground {
+    Sidebar,
+    Toolbar,
+}
+
+/// What lies under the buttons of macOS. `None` when it is the page, which they must not cover:
+/// a click on what is written there would close the window.
+fn ground(state: &State, layout: &WindowLayout) -> Option<Ground> {
+    let on_the_left = state.settings.sidebar_side == SidebarSide::Left;
+    if on_the_left && layout.sidebar.is_some() {
+        Some(Ground::Sidebar)
+    } else {
+        layout.toolbar.map(|_| Ground::Toolbar)
+    }
+}
+
+/// Whether macOS should draw its buttons over a window. In full screen it knows better.
+pub fn shows_system_buttons(state: &State, id: WindowId) -> bool {
+    state
+        .window(id)
+        .is_none_or(|window| window.fullscreen || ground(state, &state.layout(window)).is_some())
+}
+
+/// Whether macOS draws its buttons over the start of the toolbar.
+pub(crate) fn toolbar_has_system_buttons(view: &View<'_>) -> bool {
+    view.state.environment.platform == Platform::MacOs
+        && !view.window.fullscreen
+        && ground(view.state, view.layout) == Some(Ground::Toolbar)
+}
+
 /// The buttons, or the room that the system needs for its own. `None` when there is nothing to
 /// leave room for.
 pub(crate) fn window_controls(view: &View<'_>) -> Option<Element> {
     if view.window.fullscreen {
         return None;
     }
-    match view.state.environment.platform {
-        Platform::Linux => Some(buttons(view)),
-        Platform::MacOs => {
-            let covered = view.state.settings.sidebar_side == SidebarSide::Left;
-            covered.then(|| {
-                row()
-                    .key("system-controls")
-                    .width(TRAFFIC_LIGHTS)
-                    .shrink(0.0)
-            })
-        }
+    let on_mac = view.state.environment.platform == Platform::MacOs;
+    // Also while the sidebar slides away.
+    if on_mac && view.state.settings.sidebar_side == SidebarSide::Left {
+        let room = row().key("system-controls").width(TRAFFIC_LIGHTS);
+        return Some(room.shrink(0.0));
     }
+    let has_others = on_mac && ground(view.state, view.layout).is_some();
+    (!has_others).then(|| buttons(view))
 }
 
 /// A mini window has no sidebar to hold its buttons: they take the end of its toolbar.

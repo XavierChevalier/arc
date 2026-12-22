@@ -51,6 +51,7 @@ impl Shell {
         self.release_switcher_if_closed();
         self.show_menus(host);
         self.show_cursors(host);
+        self.show_system_buttons(host);
         self.request_frames(host);
     }
 
@@ -81,6 +82,17 @@ impl Shell {
         if menus != self.menus {
             bar.show(&menus);
             self.menus = menus;
+        }
+    }
+
+    /// The buttons that macOS draws would lie over the page once the interface leaves their corner.
+    fn show_system_buttons(&mut self, host: &mut dyn Host) {
+        for (id, view) in &mut self.windows {
+            let shown = solstice_views::shows_system_buttons(self.core.state(), *id);
+            if shown != view.system_buttons {
+                view.system_buttons = shown;
+                host.show_system_buttons(*id, shown);
+            }
         }
     }
 

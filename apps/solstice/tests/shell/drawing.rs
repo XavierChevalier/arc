@@ -3,6 +3,7 @@
 use crate::support::{Bench, Sheet};
 use solstice_app::WindowInput;
 use solstice_app::headless::Headless;
+use solstice_application::features::sidebar::SidebarCommand;
 use solstice_application::ports::engine::{EngineRequest, FrameLayer};
 use solstice_domain::geometry::{Rect, Size};
 use solstice_domain::ids::TabId;
@@ -185,4 +186,18 @@ fn the_engine_works_when_it_asks_and_about_thirty_times_per_second_with_a_page()
     let now = bench.browser.host.clock.time();
     bench.browser.shell.engine_wants(now);
     assert_eq!(bench.browser.shell.next_turn(), Wake::At(now));
+}
+
+#[test]
+fn the_buttons_of_the_system_leave_with_the_part_of_the_interface_they_lie_on() {
+    let mut bench = Bench::new();
+    bench.open(PAGE);
+    assert!(bench.frame().system_buttons);
+    let window = bench.window_id();
+    for shown in [false, true] {
+        let Headless { shell, host } = &mut bench.browser;
+        shell.command(host, window, SidebarCommand::Toggle.into());
+        bench.settle();
+        assert_eq!(bench.frame().system_buttons, shown);
+    }
 }
