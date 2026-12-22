@@ -21,8 +21,8 @@ pub(super) enum Reach {
 }
 
 impl Target {
-    /// Checks an address, given by `from_page` when the user did not choose it. Redirects go
-    /// through here as well.
+    /// Checks an address, given by `from_page` when the user did not choose it: a page, or a
+    /// server that redirects.
     pub(super) fn check(mut url: Url, from_page: Option<&str>) -> Result<Self, FetchError> {
         let host = url.host().ok_or(FetchError::InvalidAddress)?;
         let loopback = is_loopback(&host);
@@ -36,7 +36,7 @@ impl Target {
         if !trusted && (loopback || is_private_literal(&host)) {
             return Err(FetchError::PrivateAddress);
         }
-        if from_page.is_some() {
+        if !trusted {
             // A page could otherwise make us log in somewhere.
             let _ = url.set_username("").and_then(|()| url.set_password(None));
         }
