@@ -30,3 +30,7 @@ zeroize = "1"
 [dev-dependencies]
 proptest.workspace = true
 tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# To play the keyring of the desktop.
+zbus = "5"
