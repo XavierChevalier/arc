@@ -8,6 +8,7 @@
 mod boards;
 mod command_bar;
 mod frame;
+mod grants;
 mod images;
 mod library;
 mod look;

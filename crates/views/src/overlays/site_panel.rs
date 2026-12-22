@@ -3,6 +3,7 @@
 mod permissions;
 
 use crate::Element;
+use crate::grants::PICTO;
 use crate::stage::{connection, frames, lettering, names};
 use crate::view::View;
 use solstice_application::Command;
@@ -23,8 +24,6 @@ type Written = Cow<'static, str>;
 
 const WIDTH: f32 = 320.0;
 const INSET: f32 = 8.0;
-/// Every line of the panel starts with a picture of this size: their words line up.
-const PICTO: f32 = 18.0;
 /// Under the menus the panel may open.
 const LAYER: i16 = 800;
 

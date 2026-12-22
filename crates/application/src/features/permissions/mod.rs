@@ -2,7 +2,9 @@
 
 use crate::core::Context;
 use crate::effect::{Effect, SystemRequest};
+use crate::features::settings::SettingsCommand;
 use crate::features::toasts::Message;
+use crate::internal_page::SettingsSection;
 use crate::ports::engine::{EngineRequest, StorageKind};
 use crate::ports::storage::DocumentKey;
 use crate::state::{Overlay, State, WindowKind};
@@ -18,23 +20,25 @@ use std::collections::BTreeSet;
 /// The lists change every day, and what they block hardly does.
 const REFRESH_FILTERS_EVERY: i64 = 3 * DAY;
 
-/// About the site of the active tab, in the profile of its space.
+/// About a site: that of the active tab, in the profile of its space, unless the command names
+/// another one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SiteCommand {
     /// Shows or hides the panel.
     TogglePanel,
+    /// Leads from the panel to the answers given to every site, in the settings.
+    ReviewAnswers,
     SetPermission {
+        profile: ProfileId,
         origin: String,
         permission: PermissionKind,
         /// `None` asks again next time.
         decision: Option<PermissionDecision>,
     },
-    ResetPermissions(String),
+    /// Forgets every answer given to a site.
+    ResetPermissions { profile: ProfileId, origin: String },
     /// Trackers are blocked, or not, on this host.
-    SetProtection {
-        host: String,
-        on: bool,
-    },
+    SetProtection { host: String, on: bool },
     /// Forgets cookies and stored data of the site.
     ClearData(String),
 }
@@ -99,27 +103,24 @@ pub(crate) fn worth_saving(state: &State) -> Grants {
 pub(crate) fn handle(ctx: &mut Context<'_>, command: SiteCommand) {
     match command {
         SiteCommand::TogglePanel => toggle_panel(ctx),
+        SiteCommand::ReviewAnswers => review_answers(ctx),
         SiteCommand::SetPermission {
+            profile,
             origin,
             permission,
             decision,
         } => {
-            let Some(profile) = current_profile(ctx) else {
-                return;
-            };
             if let Some(decision) = decision {
-                // The panel only offers what can be remembered.
+                // Only what can be remembered is offered.
                 let _ = ctx.state.grants.set(profile, &origin, permission, decision);
             } else {
                 ctx.state.grants.reset(profile, &origin, permission);
                 ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
             }
         }
-        SiteCommand::ResetPermissions(origin) => {
-            if let Some(profile) = current_profile(ctx) {
-                ctx.state.grants.reset_origin(profile, &origin);
-                ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
-            }
+        SiteCommand::ResetPermissions { profile, origin } => {
+            ctx.state.grants.reset_origin(profile, &origin);
+            ctx.effect(Effect::ForgetPrevious(DocumentKey::Permissions));
         }
         SiteCommand::SetProtection { host, on } => set_protection(ctx, &host, on),
         SiteCommand::ClearData(origin) => clear_data(ctx, origin),
@@ -146,6 +147,15 @@ fn toggle_panel(ctx: &mut Context<'_>) {
         let is_open = matches!(window.overlay, Some(Overlay::SitePanel));
         window.overlay = (has_site && !is_open).then_some(Overlay::SitePanel);
     }
+}
+
+fn review_answers(ctx: &mut Context<'_>) {
+    if let Some(window) = ctx.window_mut() {
+        window
+            .overlay
+            .take_if(|overlay| *overlay == Overlay::SitePanel);
+    }
+    ctx.run(SettingsCommand::Open(SettingsSection::Privacy));
 }
 
 fn set_protection(ctx: &mut Context<'_>, host: &str, on: bool) {

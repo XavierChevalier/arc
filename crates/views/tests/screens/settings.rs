@@ -8,6 +8,7 @@
 
 mod choices;
 mod links;
+mod permissions;
 mod pictures;
 mod privacy;
 mod search;
