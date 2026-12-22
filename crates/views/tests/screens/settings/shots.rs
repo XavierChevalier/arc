@@ -26,7 +26,28 @@ fn shots() {
                 if french { state.settings.language = LanguagePreference::French; }
                 if dark { state.settings.appearance = Appearance::Dark; }
             });
+            dress(&mut browser, section, dark);
             picture(browser, scale).save(format!("{folder}/{name}-{kind}.png")).unwrap();
         }
+    }
+}
+
+use solstice_application::features::spaces::{ProfileCommand, SpaceCommand};
+use solstice_domain::settings::EngineDraft;
+
+fn dress(browser: &mut Browser, section: SettingsSection, form: bool) {
+    match section {
+        SettingsSection::Spaces => {
+            browser.send(ProfileCommand::Create { name: "Work".into() });
+            browser.send(SpaceCommand::StartCreating);
+            browser.send(SpaceCommand::SaveDraft);
+            if form { browser.send(SettingsCommand::EditProfile(None)); }
+        }
+        SettingsSection::Search if form => {
+            browser.send(SettingsCommand::EditEngine(None));
+            browser.send(SettingsCommand::DraftEngine(EngineDraft { name: "Catalogue".into(), keyword: "w".into(), ..EngineDraft::default() }));
+            browser.send(SettingsCommand::SaveEngine);
+        }
+        _ => {}
     }
 }
