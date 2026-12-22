@@ -16,6 +16,7 @@ checks![
     a_strict_page_can_be_tweaked,
     pages_cannot_see_nor_forge_our_scripts,
     an_element_can_be_picked,
+    an_element_without_a_name_is_told_by_its_place,
     picking_can_be_given_up,
 ];
 
@@ -275,6 +276,22 @@ fn an_element_can_be_picked(session: &mut Session) -> Outcome {
     })?;
     session.click(tab, 400.0, 75.0);
     session.title(tab, "clicked")
+}
+
+/// What is hidden is hidden on the whole site: `p` alone would hide every paragraph of it.
+fn an_element_without_a_name_is_told_by_its_place(session: &mut Session) -> Outcome {
+    let html = "<body style='margin:0'><main><p style='margin:0;height:100px'>Only one</p></main>";
+    let tab = session.show("/pick-nameless", html)?;
+    session.request(EngineRequest::StartPicking { tab });
+    session.point_at(tab, 400.0, 75.0);
+    session.picture(tab, "an outline", |picture| picture.color(400, 50)[2] < 230)?;
+    session.click(tab, 400.0, 75.0);
+    let selector = picked(session)?;
+    ensure!(
+        selector.as_deref() == Some("body > main > p"),
+        "picked {selector:?}"
+    );
+    Ok(())
 }
 
 fn picking_can_be_given_up(session: &mut Session) -> Outcome {
