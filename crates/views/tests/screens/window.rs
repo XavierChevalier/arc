@@ -1,5 +1,7 @@
 //! What every window has, whatever is open in it: its sky, its buttons, its sidebar, its card.
 
+mod pictures;
+
 use crate::sidebar::furnished::{Home, known, with_sidebar};
 use crate::support::{Screen, screen};
 use solstice_application::Command;

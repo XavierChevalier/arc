@@ -21,7 +21,6 @@ words! {
     // Address.
     sidebar_address_hint => "Search or go to a site" | "Rechercher ou ouvrir un site";
     sidebar_address_of(address: &str) => "Address: {address}" | "Adresse : {address}";
-    /// Before the name of an insecure site.
     sidebar_connection_secure => "Secure connection" | "Connexion sécurisée";
     sidebar_connection_insecure => "Not secure: others may read or change this page"
         | "Non sécurisé : d’autres peuvent lire ou modifier cette page";
@@ -36,7 +35,6 @@ words! {
     sidebar_favorites => "Favourites" | "Favoris";
     sidebar_favorites_drop => "Drop here to keep it in every space" | "Déposez ici pour le garder partout";
     sidebar_rows_of(space: &str) => "Tabs of {space}" | "Onglets de {space}";
-    sidebar_pinned_drop => "Drop here to pin" | "Déposez ici pour épingler";
     sidebar_today => "Today" | "Aujourd’hui";
     sidebar_clear => "Clear" | "Ranger";
     sidebar_clear_note => "Archive the tabs of the day" | "Archiver les onglets du jour";
