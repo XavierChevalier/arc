@@ -5,17 +5,24 @@ use crate::mapping::address::{belongs_to, host};
 use crate::page::{Life, Page};
 use crate::strings::int;
 use cef::{
-    CompletionCallback, Cookie, CookieVisitor, ImplCompletionCallback, ImplCookieManager,
-    ImplCookieVisitor, ImplRequestContext, RequestContext, WrapCompletionCallback,
-    WrapCookieVisitor, rc::Rc, wrap_completion_callback, wrap_cookie_visitor,
+    CefString, CefStringList, CompletionCallback, Cookie, CookieVisitor, ImplCompletionCallback,
+    ImplCookieManager, ImplCookieVisitor, ImplDictionaryValue, ImplPreferenceManager,
+    ImplRequestContext, ImplValue, RequestContext, WrapCompletionCallback, WrapCookieVisitor,
+    rc::Rc, value_create, wrap_completion_callback, wrap_cookie_visitor,
 };
 use serde_json::json;
+use solstice_domain::web_address::origin_of;
 use std::os::raw::c_int;
 use std::sync::Arc;
 
-/// Everything a site can keep besides cookies and the network cache.
-const SITE_DATA: &str = "file_systems,indexeddb,local_storage,shader_cache,websql,service_workers,\
-                         cache_storage,shared_storage,storage_buckets";
+/// Whatever a site can keep. Naming the kinds one by one leaves the list of these sites behind.
+const SITE_DATA: &str = "all";
+/// Which sites were visited, when and how much, among the permissions of sites. Chromium keeps it
+/// to guess which ones matter.
+const VISITS: [&str; 2] = [
+    "profile.content_settings.exceptions.site_engagement",
+    "profile.content_settings.exceptions.media_engagement",
+];
 /// Understood by the protocol as every site.
 const EVERY_SITE: &str = "*";
 
@@ -30,6 +37,9 @@ pub(crate) struct Clearing {
 impl Clearing {
     /// The part that needs no page.
     pub(crate) fn start(&self, context: &RequestContext) {
+        for name in VISITS {
+            forget_visits(context, name, self.origin.as_deref());
+        }
         if self.cache {
             // Chromium cannot forget the cache of one site only. Losing the rest costs time, not
             // data.
@@ -75,6 +85,41 @@ impl Clearing {
     }
 }
 
+/// Every visit if there is no origin.
+fn forget_visits(context: &RequestContext, preference: &str, origin: Option<&str>) {
+    let name = CefString::from(preference);
+    let known = context
+        .preference(Some(&name))
+        .and_then(|value| value.dictionary()?.copy(0));
+    let Some(mut visits) = known else { return };
+    match origin {
+        None => {
+            visits.clear();
+        }
+        Some(origin) => {
+            let mut sites = CefStringList::new();
+            visits.keys(Some(&mut sites));
+            for site in sites.into_iter().filter(|site| is_about(site, origin)) {
+                visits.remove(Some(&CefString::from(site.as_str())));
+            }
+        }
+    }
+    let mut problem = CefString::from("");
+    let done = value_create().is_some_and(|mut value| {
+        value.set_dictionary(Some(&mut visits));
+        context.set_preference(Some(&name), Some(&mut value), Some(&mut problem)) == 1
+    });
+    if !done {
+        tracing::warn!(%problem, "Chromium still knows which sites were visited");
+    }
+}
+
+/// Chromium writes `https://shop.example:443,*`.
+fn is_about(site: &str, origin: &str) -> bool {
+    let visited = site.split(',').next().and_then(origin_of);
+    visited.is_some() && visited == origin_of(origin)
+}
+
 wrap_completion_callback! {
     // Nobody waits for it, but Chromium crashes at the end of the work when there is none.
     struct Done;
@@ -113,6 +158,15 @@ fn concerns(domain: &str, host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn visits_are_recognised_by_the_way_chromium_writes_them() {
+        let origin = "https://shop.example";
+        assert!(is_about("https://shop.example:443,*", origin));
+        assert!(!is_about("https://shop.example:8443,*", origin));
+        assert!(!is_about("http://shop.example:80,*", origin));
+        assert!(!is_about("*,*", origin));
+    }
 
     #[test]
     fn a_site_is_concerned_by_its_own_cookies_and_those_of_its_parents() {

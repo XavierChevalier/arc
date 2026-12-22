@@ -137,7 +137,9 @@ pub(super) fn clear(ctx: &mut Context<'_>, what: Clearing) {
             reload(ctx);
         }
     }
-    if what.site_data || what.cache {
+    // The engine has notes of its own on the visited sites: it is told even if it is only that.
+    let every_visit = what.history && what.range == TimeRange::All;
+    if what.site_data || what.cache || every_visit {
         ctx.engine(EngineRequest::ClearData {
             profile,
             origin: None,

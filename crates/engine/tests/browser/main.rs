@@ -13,6 +13,7 @@ mod network_log;
 mod pictures;
 mod server;
 mod session;
+mod traces;
 mod visit;
 
 use session::{Outcome, SKIPPED, Session};
@@ -78,6 +79,15 @@ fn run(checks: &[checks::Check]) -> Result<usize, String> {
     } else {
         failures += 1;
         println!("check nothing_leaves_this_machine ... FAILED\n    {strangers:#?}");
+    }
+    let engine = directory.path().join("engine");
+    let traces = traces::files_that_name(traces::FORGOTTEN_SITE, &engine)
+        .map_err(|error| error.to_string())?;
+    if traces.is_empty() {
+        println!("check nothing_remains_of_what_was_cleared ... ok");
+    } else {
+        failures += 1;
+        println!("check nothing_remains_of_what_was_cleared ... FAILED\n    {traces:#?}");
     }
     Ok(failures)
 }

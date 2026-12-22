@@ -1,6 +1,7 @@
 use super::checks;
 use crate::server::Response;
 use crate::session::{Outcome, STORAGE, Session, ensure};
+use crate::traces::FORGOTTEN_SITE;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, NetworkPolicy, StorageKind};
 use solstice_domain::ids::{ProfileId, TabId};
 use solstice_engine::AdblockFilter;
@@ -16,6 +17,7 @@ checks![
     a_private_page_knows_nothing_of_the_others_and_leaves_nothing,
     data_of_one_site_can_be_cleared,
     all_data_can_be_cleared,
+    a_cleared_site_leaves_no_trace_in_the_files,
 ];
 
 const PROFILE: ProfileId = ProfileId(1);
@@ -287,4 +289,28 @@ fn all_data_can_be_cleared(session: &mut Session) -> Outcome {
     clear(session, None);
     forgets(session, "127.0.0.1")?;
     forgets(session, "localhost")
+}
+
+/// The files themselves are looked at once Chromium stopped: see [`crate::traces`].
+fn a_cleared_site_leaves_no_trace_in_the_files(session: &mut Session) -> Outcome {
+    let html = "<h1>Press</h1><script>
+        document.cookie = 'kept=1; max-age=9999';
+        localStorage.kept = 1;
+        const database = indexedDB.open('kept');
+        database.onupgradeneeded = () => database.result.createObjectStore('kept');
+        database.onsuccess = () => document.title = 'kept';
+        onclick = () => document.title = 'pressed';</script>";
+    let path = "/forgotten";
+    session.prepare(path, html);
+    let url = session.server.address(FORGOTTEN_SITE, path);
+    let tab = session.show_address(&url, path)?;
+    session.title(tab, "kept")?;
+    session.click(tab, 200.0, 200.0);
+    session.title(tab, "pressed")?;
+    session.request(EngineRequest::Close { tab });
+    session.event("the page to close", |event| {
+        matches!(event, EngineEvent::Closed { tab: t } if *t == tab).then_some(())
+    })?;
+    clear(session, None);
+    forgets(session, "127.0.0.1")
 }

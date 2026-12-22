@@ -218,6 +218,7 @@ impl CefEngine {
         self.storages.close();
         drop(pages);
         cef::shutdown();
+        self.storages.sweep();
     }
 }
 

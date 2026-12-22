@@ -208,6 +208,7 @@ pub enum EngineRequest {
     PauseDownload(DownloadId),
     ResumeDownload(DownloadId),
     CancelDownload(DownloadId),
+    /// Whatever is asked for besides, the engine forgets that it visited these sites.
     ClearData {
         profile: ProfileId,
         origin: Option<String>,
