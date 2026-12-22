@@ -4,6 +4,7 @@ use super::*;
 use solstice_application::effect::WindowRequest;
 use solstice_application::features::toasts::Message;
 use solstice_application::features::windows::WindowCommand;
+use solstice_application::ports::engine::EngineRequest;
 use solstice_application::ports::system::ClipboardContent;
 
 fn address(browser: &Browser, tab: Option<TabId>) -> &str {
@@ -51,12 +52,15 @@ fn a_tab_opened_in_the_background_leaves_the_page_on_screen() {
 #[test]
 fn the_edited_address_is_loaded() {
     let mut browser = Browser::new();
-    browser.open("https://example.com/");
+    let tab = browser.open("https://example.com/");
     open_bar(&mut browser, CommandBarMode::EditAddress);
     type_text(&mut browser, "https://example.com/other");
+    browser.take_effects();
     submit(&mut browser, Disposition::Current);
-    let tab = browser.active_tab();
-    assert_eq!(address(&browser, tab), "https://example.com/other");
+    let url = "https://example.com/other".to_owned();
+    let navigate = Effect::Engine(EngineRequest::Navigate { tab, url });
+    assert!(browser.take_effects().contains(&navigate));
+    assert_eq!(browser.active_tab(), Some(tab));
 }
 
 #[test]
@@ -216,7 +220,6 @@ mod with_other_features {
     use solstice_domain::workspace::ArchiveReason;
 
     #[test]
-    #[ignore = "waits for features::splits"]
     fn a_new_page_is_shown_next_to_the_remembered_tab() {
         let mut browser = Browser::new();
         let left = browser.open("https://example.com/");
@@ -231,7 +234,6 @@ mod with_other_features {
     }
 
     #[test]
-    #[ignore = "waits for features::splits"]
     fn an_open_tab_is_shown_next_to_the_remembered_one() {
         let mut browser = Browser::new();
         let sunset = open_named(&mut browser, "https://example.com/", "Sunset");
@@ -246,7 +248,6 @@ mod with_other_features {
     }
 
     #[test]
-    #[ignore = "waits for features::actions"]
     fn an_action_runs() {
         let mut browser = Browser::new();
         open_bar(&mut browser, CommandBarMode::Actions);
@@ -256,7 +257,6 @@ mod with_other_features {
     }
 
     #[test]
-    #[ignore = "waits for features::library"]
     fn an_archived_tab_comes_back() {
         let mut browser = Browser::new();
         let tab = open_named(&mut browser, "https://example.com/", "Sunset");

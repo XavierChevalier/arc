@@ -63,7 +63,6 @@ fn a_pattern_that_cannot_work_is_explained_until_it_is_corrected() {
 }
 
 #[test]
-#[ignore = "waits for features::routing"]
 fn a_saved_rule_joins_the_others() {
     let mut browser = Browser::new();
     browser.send(SettingsCommand::EditRule(None));
@@ -92,7 +91,6 @@ fn a_profile_needs_a_name() {
 }
 
 #[test]
-#[ignore = "waits for features::spaces"]
 fn a_named_profile_is_created_then_renamed() {
     let mut browser = Browser::new();
     let mut save = |command, name: &str| {
