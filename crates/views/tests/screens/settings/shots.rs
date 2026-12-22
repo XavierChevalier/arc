@@ -27,6 +27,18 @@ fn shots() {
                 if dark { state.settings.appearance = Appearance::Dark; }
             });
             dress(&mut browser, section, dark);
+            if let Ok(notches) = std::env::var("WHEEL") {
+                let fonts = solstice_ui::Fonts::embedded();
+                let mut screen = crate::support::screen_with(fonts.clone(), browser).scale(scale);
+                screen.ui().set_reduced_motion(true);
+                screen.settle();
+                screen.move_pointer(900.0, 400.0);
+                let y = -notches.parse::<f32>().unwrap();
+                screen.input(solstice_ui::Input::Wheel(solstice_ui::WheelDelta::Lines { x: 0.0, y }));
+                screen.settle();
+                crate::support::draw(&screen, &fonts, &[], scale).save(format!("{folder}/{name}-{kind}-low.png")).unwrap();
+                continue;
+            }
             picture(browser, scale).save(format!("{folder}/{name}-{kind}.png")).unwrap();
         }
     }

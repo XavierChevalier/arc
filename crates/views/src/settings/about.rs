@@ -11,7 +11,7 @@ use solstice_application::features::tabs::TabCommand;
 use solstice_application::internal_page::SettingsSection;
 use solstice_domain::page::Disposition;
 use solstice_domain::theme::brand;
-use solstice_ui::controls::{Tone, TypeStyle, badge};
+use solstice_ui::controls::TypeStyle;
 use solstice_ui::prelude::*;
 
 /// Where the lists of trackers come from.
@@ -144,14 +144,25 @@ fn contact(
     change: Option<SettingsSection>,
 ) -> Element {
     let tokens = &view.look.on_panel();
-    let (tone, state) = if on {
-        (Tone::Success, view.words.settings_contact_on())
+    let colors = tokens.colors;
+    let (light, state) = if on {
+        (colors.success, view.words.settings_contact_on())
     } else {
-        (Tone::Neutral, view.words.settings_contact_off())
+        (
+            colors.text_muted.alpha(0.5),
+            view.words.settings_contact_off(),
+        )
     };
+    let lamp = row().square(7.0).radius(3.5).fill(light).decorative();
+    let told = row()
+        .shrink(0.0)
+        .gap(7.0)
+        .child(lamp)
+        .child(detail(tokens, state.clone()));
     let row = line()
+        .gap_x(12.0)
         .child(words(tokens, whom.clone(), Some(why.clone())).fill_space())
-        .child(badge(tokens, tone, state.clone()));
+        .child(told);
     match change {
         Some(section) => {
             let row = row.role(Role::Button).label(whom).value(state);
@@ -180,7 +191,6 @@ fn pressable(view: &View<'_>, row: Element, command: Command) -> Element {
     let tokens = &view.look.on_panel();
     let colors = tokens.colors;
     let row = row
-        .gap_x(12.0)
         .transition(motion::TOUCH)
         .when_hovered(move |s| s.fill(colors.hover))
         .when_pressed(move |s| s.fill(colors.pressed))
@@ -196,6 +206,7 @@ fn credits(view: &View<'_>) -> Vec<Element> {
             disposition: Disposition::NewTab,
         };
         let row = line()
+            .gap_x(12.0)
             .role(Role::Link)
             .label(name)
             .child(words(view.tokens(), name.into(), Some(what)).fill_space())

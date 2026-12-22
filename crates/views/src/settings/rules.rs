@@ -83,12 +83,14 @@ fn row_of(view: &View<'_>, rule: &RoutingRule, [rank, count]: [usize; 2]) -> Ele
     );
     let edit = icon_button(tokens, "edit", texts.settings_edit(&rule.pattern))
         .on_click(SettingsCommand::EditRule(Some(rule.id)).into());
-    let handle = icon("drag-handle")
-        .square(16.0)
-        .margin_x(-3.0)
-        .color(colors.text_muted)
-        .opacity(0.6)
-        .decorative();
+    let handle = (count > 1).then(|| {
+        icon("drag-handle")
+            .square(16.0)
+            .margin_x(-3.0)
+            .color(colors.text_muted)
+            .opacity(0.6)
+            .decorative()
+    });
     let condition = column()
         .grow(1.0)
         .basis(200.0)
@@ -120,8 +122,8 @@ fn row_of(view: &View<'_>, rule: &RoutingRule, [rank, count]: [usize; 2]) -> Ele
     let row = line()
         .key(("rule", rule.id.0))
         .gap_x(12.0)
-        .cursor(Cursor::Grab)
-        .child(handle)
+        .when(count > 1, |row| row.cursor(Cursor::Grab))
+        .children(handle)
         .child(told)
         .child(controls)
         .presence(Presence::fade().collapse(), motion::ROWS);
