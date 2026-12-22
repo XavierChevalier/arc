@@ -10,7 +10,6 @@ mod picking;
 mod sharing;
 
 use solstice_application::Documents;
-use solstice_application::effect::Effect;
 use solstice_application::features::toasts::Message;
 use solstice_application::features::tweaks::{TweakCommand, TweakEditor};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};
@@ -72,13 +71,7 @@ fn injected_scripts(browser: &Browser) -> String {
 }
 
 fn engine_requests(browser: &mut Browser) -> Vec<EngineRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Engine(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_engine_requests()
 }
 
 fn last_message(browser: &Browser) -> Option<&Message> {

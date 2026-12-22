@@ -63,13 +63,7 @@ fn captures(browser: &mut Browser) -> Vec<CaptureArea> {
 }
 
 fn files(browser: &mut Browser) -> Vec<FileRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::File(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_file_requests()
 }
 
 /// A picture of the visible part of the page, waiting for a decision.

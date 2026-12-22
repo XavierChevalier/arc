@@ -19,11 +19,13 @@ mod words;
 pub use engine::{FakeEngine, FakePage};
 pub use words::TestWords;
 
-use solstice_application::effect::{Document, SystemRequest, WindowRequest};
+use solstice_application::effect::{
+    Document, FileRequest, HistoryRequest, SystemRequest, VaultRequest, WindowRequest,
+};
 use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::internal_page::InternalPage;
-use solstice_application::ports::engine::EngineEvent;
+use solstice_application::ports::engine::{EngineEvent, EngineRequest};
 use solstice_application::ports::system::{SystemEvent, SystemPreferences};
 use solstice_application::state::{Environment, State, Window};
 use solstice_application::{Boot, Command, Core, Documents, Effect, Event};
@@ -234,13 +236,42 @@ impl Browser {
 
     /// The requests to the system since the last call; other effects are dropped.
     pub fn take_system_requests(&mut self) -> Vec<SystemRequest> {
-        self.take_effects()
-            .into_iter()
-            .filter_map(|effect| match effect {
-                Effect::System(request) => Some(request),
-                _ => None,
-            })
-            .collect()
+        self.take_only(|effect| match effect {
+            Effect::System(request) => Some(request),
+            _ => None,
+        })
+    }
+
+    pub fn take_engine_requests(&mut self) -> Vec<EngineRequest> {
+        self.take_only(|effect| match effect {
+            Effect::Engine(request) => Some(request),
+            _ => None,
+        })
+    }
+
+    pub fn take_file_requests(&mut self) -> Vec<FileRequest> {
+        self.take_only(|effect| match effect {
+            Effect::File(request) => Some(request),
+            _ => None,
+        })
+    }
+
+    pub fn take_vault_requests(&mut self) -> Vec<VaultRequest> {
+        self.take_only(|effect| match effect {
+            Effect::Vault(request) => Some(request),
+            _ => None,
+        })
+    }
+
+    pub fn take_history_requests(&mut self) -> Vec<HistoryRequest> {
+        self.take_only(|effect| match effect {
+            Effect::History(request) => Some(request),
+            _ => None,
+        })
+    }
+
+    fn take_only<T>(&mut self, kind: impl FnMut(Effect) -> Option<T>) -> Vec<T> {
+        self.take_effects().into_iter().filter_map(kind).collect()
     }
 
     /// What the outside world answers comes after all the effects of an event, as for real.

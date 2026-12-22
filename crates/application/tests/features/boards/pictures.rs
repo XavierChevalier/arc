@@ -1,7 +1,7 @@
 //! Pictures put on a board from files.
 
 use super::{Canvas, GARDEN, garden};
-use solstice_application::effect::{Effect, FileRequest, SystemRequest};
+use solstice_application::effect::{FileRequest, SystemRequest};
 use solstice_application::event::StorageEvent;
 use solstice_application::features::boards::{BoardCommand, CanvasCommand, Tool};
 use solstice_application::features::toasts::{Message, Problem};
@@ -28,13 +28,7 @@ fn picture(id: u64, asset: &str) -> Shape {
 }
 
 fn file_requests(browser: &mut Browser) -> Vec<FileRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::File(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_file_requests()
 }
 
 /// Reads and stores the files asked for, as the disk does.

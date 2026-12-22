@@ -55,6 +55,9 @@ impl Words {
             Problem::NothingToCapture => self.problem_nothing_to_capture(),
             Problem::PdfFailed => self.problem_pdf_failed(),
             Problem::VaultLocked => self.problem_vault_locked(),
+            Problem::NoKeychain => self.problem_no_keychain(),
+            Problem::VaultKeyLost => self.problem_vault_key_lost(),
+            Problem::PasswordAltered => self.problem_password_altered(),
             Problem::NotSaved(reason) => self.problem_not_saved(reason),
             Problem::Recovered => self.problem_recovered(),
             Problem::System(reason) => self.problem_system(reason),
@@ -128,6 +131,9 @@ words! {
     problem_nothing_to_capture => "Only web pages can be captured. This one belongs to the browser." | "Seules les pages Web peuvent être capturées. Celle-ci fait partie du navigateur.";
     problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
     problem_vault_locked => "Your passwords are locked. Unlock them, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez-les, puis réessayez.";
+    problem_no_keychain => "The keyring of your system does not answer. Unlock it, then try again." | "Le trousseau de votre système ne répond pas. Déverrouillez-le, puis réessayez.";
+    problem_vault_key_lost => "The key to your passwords is gone. See what can be done in the settings." | "La clé de vos mots de passe a disparu. Les réglages expliquent quoi faire.";
+    problem_password_altered => "This password was changed outside of Solstice and cannot be read. Save it again." | "Ce mot de passe a été modifié hors de Solstice et ne peut plus être lu. Enregistrez-le à nouveau.";
     problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées\u{a0}: {reason}";
     problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
     problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé\u{a0}: {reason}";

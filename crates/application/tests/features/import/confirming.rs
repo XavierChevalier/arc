@@ -1,6 +1,7 @@
 //! Adding what was read.
 
 use super::*;
+use solstice_application::effect::Effect;
 
 #[test]
 fn bookmarks_go_in_a_folder_pinned_in_the_current_space() {

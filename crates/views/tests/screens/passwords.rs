@@ -12,7 +12,7 @@ mod vault;
 use crate::library::{at_night, in_french, section_of_card};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
-use solstice_application::effect::{Effect, VaultRequest};
+use solstice_application::effect::VaultRequest;
 use solstice_application::event::StorageEvent;
 use solstice_application::features::passwords::PasswordCommand;
 use solstice_application::features::settings::SettingsCommand;
@@ -98,13 +98,7 @@ fn vault_gives(browser: &mut Browser) {
 }
 
 fn vault_requests(browser: &mut Browser) -> Vec<VaultRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Vault(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_vault_requests()
 }
 
 fn row(site: &str) -> Query {

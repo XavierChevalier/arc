@@ -3,10 +3,10 @@
 use super::*;
 
 fn searches(browser: &mut Browser) -> Vec<(AskId, HistoryQuery)> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::History(HistoryRequest::Search { ask, query }) => Some((ask, query)),
+    let requests = browser.take_history_requests().into_iter();
+    requests
+        .filter_map(|request| match request {
+            HistoryRequest::Search { ask, query } => Some((ask, query)),
             _ => None,
         })
         .collect()
@@ -17,10 +17,10 @@ fn last_ask(browser: &mut Browser) -> AskId {
 }
 
 fn deletions(browser: &mut Browser) -> Vec<HistoryDeletion> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::History(HistoryRequest::Delete { what, .. }) => Some(what),
+    let requests = browser.take_history_requests().into_iter();
+    requests
+        .filter_map(|request| match request {
+            HistoryRequest::Delete { what, .. } => Some(what),
             _ => None,
         })
         .collect()

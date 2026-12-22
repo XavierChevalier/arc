@@ -95,6 +95,11 @@ pub enum Problem {
     NothingToCapture,
     PdfFailed,
     VaultLocked,
+    /// The system does not give the key of the passwords.
+    NoKeychain,
+    VaultKeyLost,
+    /// Somebody changed a saved password outside of the browser.
+    PasswordAltered,
     /// A document could not be saved; the text says why.
     NotSaved(String),
     /// A damaged document was replaced by its previous version.

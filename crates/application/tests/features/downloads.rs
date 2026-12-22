@@ -70,13 +70,7 @@ fn listing(effect: Effect) -> Option<(AskId, PathBuf)> {
 }
 
 fn engine_requests(browser: &mut Browser) -> Vec<EngineRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Engine(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_engine_requests()
 }
 
 fn accepted(browser: &mut Browser) -> Option<PathBuf> {

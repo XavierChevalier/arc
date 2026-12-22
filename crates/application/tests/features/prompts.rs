@@ -20,13 +20,7 @@ use solstice_testkit::browser::Browser;
 const PAGE: &str = "https://shop.example/basket";
 
 pub(super) fn engine_requests(browser: &mut Browser) -> Vec<EngineRequest> {
-    let effects = browser.take_effects().into_iter();
-    effects
-        .filter_map(|effect| match effect {
-            Effect::Engine(request) => Some(request),
-            _ => None,
-        })
-        .collect()
+    browser.take_engine_requests()
 }
 
 /// A browser on a page, with nothing left to say.

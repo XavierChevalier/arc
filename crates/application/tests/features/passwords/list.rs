@@ -2,7 +2,7 @@
 
 use super::*;
 use solstice_application::command::Command;
-use solstice_application::effect::SystemRequest;
+use solstice_application::effect::{Effect, SystemRequest};
 use solstice_application::features::passwords::{PassphraseForm, PassphraseProblem};
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::Message;

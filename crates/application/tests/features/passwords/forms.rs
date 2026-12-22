@@ -2,7 +2,7 @@
 
 use super::*;
 use solstice_application::Documents;
-use solstice_application::effect::SystemRequest;
+use solstice_application::effect::{Effect, SystemRequest};
 use solstice_application::features::passwords::suggestions;
 use solstice_application::features::toasts::{Message, Offer, Problem};
 use solstice_application::features::windows::WindowCommand;
@@ -143,6 +143,29 @@ fn a_locked_vault_says_so_when_the_user_wants_a_password() {
     let toast = &browser.window().toasts[0];
     assert_eq!(toast.message, Message::Problem(Problem::VaultLocked));
     assert!(matches!(toast.offer, Some((Offer::Show, _))));
+}
+
+#[test]
+fn a_vault_that_cannot_open_says_why_and_shows_where_to_act() {
+    let reasons = [
+        (VaultError::NoKeychain, Problem::NoKeychain),
+        (VaultError::KeyLost, Problem::VaultKeyLost),
+    ];
+    for (error, problem) in reasons {
+        let (mut browser, _) = at_the_bank(VaultState::Ready);
+        browser.storage(StorageEvent::VaultRefused(error));
+        let toast = &browser.window().toasts[0];
+        assert_eq!(toast.message, Message::Problem(problem));
+        assert!(matches!(toast.offer, Some((Offer::Show, _))));
+    }
+}
+
+#[test]
+fn an_altered_password_is_told_apart_from_a_refusal_of_the_system() {
+    let (mut browser, _) = at_the_bank(VaultState::Ready);
+    browser.storage(StorageEvent::VaultRefused(VaultError::Tampered));
+    let message = &browser.window().toasts[0].message;
+    assert_eq!(*message, Message::Problem(Problem::PasswordAltered));
 }
 
 #[test]
