@@ -273,7 +273,7 @@ pub(crate) fn refused(ctx: &mut Context<'_>, error: &VaultError) {
         VaultError::KeyLost => show_vault(ctx, Problem::VaultKeyLost),
         VaultError::Tampered => ctx.say(Message::Problem(Problem::PasswordAltered)),
         VaultError::Storage(error) => {
-            ctx.say(Message::Problem(Problem::System(error.to_string())));
+            ctx.say(Message::Problem(Problem::VaultOnDisk(error.clone())));
         }
     }
 }

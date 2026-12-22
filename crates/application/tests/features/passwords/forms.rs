@@ -7,6 +7,7 @@ use solstice_application::features::passwords::suggestions;
 use solstice_application::features::toasts::{Message, Offer, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineRequest, StorageKind};
+use solstice_application::ports::storage::StorageError;
 use solstice_domain::credentials::NeverSaveSite;
 use solstice_domain::page::ConnectionSecurity;
 use solstice_domain::settings::Settings;
@@ -314,4 +315,17 @@ fn a_password_never_shows_in_what_is_logged_or_said() {
     assert!(!format!("{:?}", browser.documents()).contains("cobol"));
     let copied = |effect: &Effect| matches!(effect, Effect::System(SystemRequest::Copy(_)));
     assert!(!effects.iter().any(copied));
+}
+
+#[test]
+fn a_password_the_vault_refused_is_never_said_to_be_saved() {
+    let (mut browser, tab) = at_the_bank(VaultState::Ready);
+    submit(&mut browser, tab, "grace", "cobol");
+    answer(&mut browser, tab, Answer::Accept);
+    let refused = VaultError::Storage(StorageError::DiskFull);
+    browser.storage(StorageEvent::VaultRefused(refused));
+    vault_is(&mut browser, VaultState::Ready, Vec::new());
+    let toasts = browser.window().toasts.iter();
+    let said: Vec<&Message> = toasts.map(|toast| &toast.message).collect();
+    assert!(!said.contains(&&Message::PasswordSaved), "{said:?}");
 }

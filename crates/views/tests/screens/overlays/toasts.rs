@@ -5,6 +5,7 @@ use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::{Message, Offer, Problem, Toast, ToastCommand};
+use solstice_application::ports::storage::StorageError;
 use solstice_domain::ids::ToastId;
 use solstice_testkit::browser::Browser;
 use solstice_ui::prelude::Role;
@@ -106,7 +107,8 @@ fn every_message() -> Vec<Message> {
         Problem::NoKeychain,
         Problem::VaultKeyLost,
         Problem::PasswordAltered,
-        Problem::NotSaved("disk full".into()),
+        Problem::VaultOnDisk(StorageError::DiskFull),
+        Problem::NotSaved(StorageError::DiskFull),
         Problem::Recovered,
         Problem::System("no printer".into()),
     ];
@@ -126,6 +128,27 @@ fn everything_that_happens_is_told_in_both_languages() {
         });
         assert!(!english.is_empty(), "{message:?}");
         assert_ne!(english, french, "{message:?}");
+    }
+}
+
+#[test]
+fn why_the_disk_refused_is_told_in_the_language_of_the_user() {
+    let file = || "settings.json".to_owned();
+    for error in [
+        StorageError::Damaged(file()),
+        StorageError::TooRecent(file()),
+        StorageError::AccessDenied(file()),
+        StorageError::DiskFull,
+    ] {
+        let message = Message::Problem(Problem::NotSaved(error.clone()));
+        let reason_in = |french| {
+            let screen = telling_in(message.clone(), None, french);
+            let told = screen.find(toast(ID)).name;
+            told.split_once(": ").unwrap().1.to_owned()
+        };
+        assert_ne!(reason_in(false), reason_in(true), "{error}");
+        let names_the_file = error != StorageError::DiskFull;
+        assert_eq!(reason_in(true).contains(&file()), names_the_file);
     }
 }
 

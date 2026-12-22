@@ -335,10 +335,20 @@ fn a_password_hides_when_it_leaves_the_vault() {
 fn a_disk_that_refuses_a_password_is_a_problem_said_to_the_user() {
     let mut browser = list();
     let error = StorageError::DiskFull;
-    browser.storage(StorageEvent::VaultRefused(VaultError::Storage(error)));
-    let message = &browser.window().toasts[0].message;
-    let Message::Problem(Problem::System(reason)) = message else {
-        panic!("{message:?}");
-    };
-    assert!(reason.contains("the disk is full"), "{reason}");
+    let refused = VaultError::Storage(error.clone());
+    browser.storage(StorageEvent::VaultRefused(refused));
+    let problem = Message::Problem(Problem::VaultOnDisk(error));
+    assert_eq!(browser.window().toasts[0].message, problem);
+}
+
+#[test]
+fn a_new_passphrase_only_closes_its_own_form() {
+    let mut browser = list();
+    let known = browser.state().vault.credentials.clone();
+    let passphrase = Secret::new("sunrise over the lake");
+    browser.send(PasswordCommand::SetPassphrase(passphrase));
+    vault_is(&mut browser, VaultState::Ready, known);
+    browser.send(PasswordCommand::ChoosePassphrase);
+    vault_is(&mut browser, VaultState::Ready, Vec::new());
+    assert!(browser.state().vault.passphrase.is_choosing);
 }
