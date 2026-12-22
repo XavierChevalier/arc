@@ -137,15 +137,15 @@ fn an_open_menu_hides_the_tooltip_of_its_button() {
 }
 
 /// A page as large as the window, that explains what the pointer is on.
-fn page(words: &Option<&'static str>) -> Element<()> {
+fn page(words: Option<&'static str>) -> Element<()> {
     let page = page_surface(1).key("page").size(400.0, 300.0);
-    let page = page.when_some(*words, |page, words| page.tooltip(words));
+    let page = page.when_some(words, Element::tooltip);
     row().align(Align::Start).child(page)
 }
 
 #[test]
 fn the_tooltip_of_a_page_shows_next_to_the_pointer() {
-    let mut screen = Harness::new(None, page);
+    let mut screen = Harness::new(None, |words| page(*words));
     screen
         .ui()
         .set_tooltip_view(|_| row().size(60.0, 20.0).fill(RED));
@@ -168,7 +168,7 @@ fn the_tooltip_of_a_page_shows_next_to_the_pointer() {
 
 #[test]
 fn the_tooltip_of_a_page_changes_with_what_is_under_the_pointer() {
-    let mut screen = Harness::new(Some("First"), page);
+    let mut screen = Harness::new(Some("First"), |words| page(*words));
     screen.move_pointer(100.0, 50.0);
     screen.advance(1_000.0);
     screen.move_pointer(300.0, 200.0);

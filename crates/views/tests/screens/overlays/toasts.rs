@@ -101,7 +101,6 @@ fn every_message() -> Vec<Message> {
         Problem::ImageUnreadable,
         Problem::CaptureFailed,
         Problem::PdfFailed,
-        Problem::NoFeedThere,
         Problem::VaultLocked,
         Problem::NotSaved("disk full".into()),
         Problem::Recovered,

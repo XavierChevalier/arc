@@ -116,7 +116,7 @@ impl Golden {
     ) -> Result<(), GoldenError> {
         let reference = self.references.join(format!("{name}.png"));
         if self.accepts {
-            return self.accept(&reference, actual, tolerance);
+            return Self::accept(&reference, actual, tolerance);
         }
         if !reference.exists() {
             let actual = self.write_output(name, "actual", actual)?;
@@ -144,7 +144,6 @@ impl Golden {
     /// Rewrites a reference, unless the current one is still close enough: accepting everything
     /// must not touch the files of unrelated tests.
     fn accept(
-        &self,
         reference: &Path,
         actual: &RgbaImage,
         tolerance: Tolerance,

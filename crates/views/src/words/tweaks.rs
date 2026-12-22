@@ -43,7 +43,7 @@ words! {
     case_upper => "UPPERCASE" | "MAJUSCULES";
     case_lower => "lowercase" | "minuscules";
     case_capitals => "First Letters" | "Premières Lettres";
-    percentage(value: &str) => "{value}%" | "{value}\u{202f}%";
+    percentage(value: &str) => "{value}%" | "{value}\u{a0}%";
 
     hide_an_element => "Hide something" | "Masquer un élément";
     picking_title => "Point at what bothers you" | "Désignez ce qui vous gêne";
@@ -66,12 +66,12 @@ words! {
     reset_tweak => "Start over" | "Repartir de zéro";
     copy_tweak => "Copy to share" | "Copier pour partager";
     delete_tweak => "Delete" | "Supprimer";
-    delete_tweak_question => "Delete this tweak?" | "Supprimer cette retouche\u{202f}?";
+    delete_tweak_question => "Delete this tweak?" | "Supprimer cette retouche\u{a0}?";
     delete_tweak_hint(host: &str) => "{host} goes back to its own look." | "{host} retrouvera son apparence d’origine.";
 
     /// Someone shared a tweak.
-    add_tweaks_title(count: usize) => "Add {count} tweaks?" | "Ajouter {count} retouches\u{202f}?";
-    add_tweak_title => "Add this tweak?" | "Ajouter cette retouche\u{202f}?";
+    add_tweaks_title(count: usize) => "Add {count} tweaks?" | "Ajouter {count} retouches\u{a0}?";
+    add_tweak_title => "Add this tweak?" | "Ajouter cette retouche\u{a0}?";
     tweak_has_script => "It comes with a script" | "Elle contient un script";
     tweak_script_warning(host: &str) => "A script can read and change everything you do on {host}. Only run it if you trust who wrote it."
         | "Un script peut lire et modifier tout ce que vous faites sur {host}. Ne l’exécutez que si vous faites confiance à son auteur.";
