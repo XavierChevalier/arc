@@ -43,6 +43,8 @@ pub(crate) struct Document {
     /// Never reused, unlike `id`: a command meant for this document cannot reach the next one.
     pub(crate) unique_id: String,
     pub(crate) origin: String,
+    /// Names what it keeps on this machine. Its origin, unless another site shows it.
+    storage_key: String,
 }
 
 #[derive(Debug, Default)]
@@ -99,6 +101,7 @@ impl Worlds {
             frame: new.aux_data.frame_id,
             id: new.id,
             unique_id: new.unique_id,
+            storage_key: new.origin.clone(),
             origin: new.origin,
         });
         self.documents.last()
@@ -112,6 +115,19 @@ impl Worlds {
     pub(crate) fn cleared(&mut self, session: &Session) {
         self.documents
             .retain(|document| document.session != *session);
+    }
+
+    pub(super) fn stores_under(&mut self, unique_id: &str, key: &str) {
+        for document in &mut self.documents {
+            if document.unique_id == unique_id {
+                key.clone_into(&mut document.storage_key);
+            }
+        }
+    }
+
+    pub(super) fn storage_keys(&self) -> Vec<String> {
+        let keys = self.documents.iter().map(|it| it.storage_key.clone());
+        keys.collect()
     }
 
     /// The document that sent a message, if it was sent from our world.

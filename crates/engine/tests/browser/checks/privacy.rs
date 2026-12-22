@@ -17,6 +17,7 @@ checks![
     a_private_page_knows_nothing_of_the_others_and_leaves_nothing,
     data_of_one_site_can_be_cleared,
     all_data_can_be_cleared,
+    what_a_framed_site_kept_is_cleared_too,
     a_cleared_site_leaves_no_trace_in_the_files,
 ];
 
@@ -292,6 +293,35 @@ fn all_data_can_be_cleared(session: &mut Session) -> Outcome {
 }
 
 /// The files themselves are looked at once Chromium stopped: see [`crate::traces`].
+/// Chromium keeps what a site stores inside another one apart from what it stores as itself.
+fn what_a_framed_site_kept_is_cleared_too(session: &mut Session) -> Outcome {
+    session.server.page(
+        "/framed-memory",
+        "<script>const had = localStorage.framed; localStorage.framed = 1;
+        parent.postMessage(`framed ${had}`, '*')</script>",
+    );
+    let frame = session.server.address("localhost", "/framed-memory");
+    let html = format!(
+        "<script>onmessage = event => document.title = event.data</script>
+        <iframe src='{frame}'></iframe>"
+    );
+    let look = |session: &mut Session| {
+        let tab = session.show("/frames-a-memory", &html)?;
+        session.report(tab, "framed ")
+    };
+    look(session)?;
+    let kept = look(session)?;
+    ensure!(kept == "1", "the frame kept nothing: {kept}");
+    clear(session, None);
+    for _ in 0..20 {
+        // Looking writes again, so only the first look after the clearing tells.
+        if look(session)? == "undefined" {
+            return Ok(());
+        }
+    }
+    Err("a framed site still remembers".into())
+}
+
 fn a_cleared_site_leaves_no_trace_in_the_files(session: &mut Session) -> Outcome {
     let html = "<h1>Press</h1><script>
         document.cookie = 'kept=1; max-age=9999';

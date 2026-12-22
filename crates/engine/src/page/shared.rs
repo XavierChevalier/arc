@@ -3,6 +3,7 @@ use crate::devtools::Names;
 use crate::engine::leaflet::Leaflet;
 use crate::engine::options::EngineOptions;
 use crate::engine::printing::Tray;
+use crate::engine::sites::Sites;
 use crate::filter::Policy;
 use crate::handlers::download::Transfers;
 use crate::locks::{lock, read, write};
@@ -21,6 +22,7 @@ pub(crate) struct Shared {
     pub(crate) names: Names,
     pub(crate) paper: Paper,
     pub(crate) tray: Tray,
+    pub(crate) sites: Sites,
     /// Frames to print, waiting for a page of their own.
     pub(crate) leaflets: Mutex<Vec<Leaflet>>,
     policy: RwLock<Arc<Policy>>,
@@ -47,6 +49,7 @@ impl Shared {
             names: Names::random(),
             paper: Paper::for_locale(&options.locale),
             tray: Tray::new(&options.data_directory),
+            sites: Sites::new(options.data_directory.clone()),
             leaflets: Mutex::default(),
             policy: RwLock::default(),
             tweaks: Mutex::default(),

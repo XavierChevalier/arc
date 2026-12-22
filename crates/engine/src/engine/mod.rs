@@ -11,6 +11,7 @@ pub(crate) mod printing;
 pub(crate) mod profile;
 pub(crate) mod requests;
 pub(crate) mod sink;
+pub(crate) mod sites;
 pub(crate) mod storage;
 
 use crate::access::{PageDescription, Telling};
@@ -212,9 +213,20 @@ impl CefEngine {
                 Task::Clear(clearing) => {
                     clearing.start(&context);
                     if browser::create(&page, &mut context, "about:blank") {
-                        clearing.finish(&page);
+                        let sites = self.shared.sites.take(page.storage, clearing.origin());
+                        self.note_open_sites(page.storage);
+                        clearing.finish(&page, sites);
                     }
                 }
+            }
+        }
+    }
+
+    /// Documents that are still there can keep something again.
+    fn note_open_sites(&self, storage: StorageKind) {
+        for page in self.everyone().iter().filter(|it| it.storage == storage) {
+            for key in page.tools.storage_keys() {
+                self.shared.sites.note(storage, &key);
             }
         }
     }
@@ -247,6 +259,7 @@ impl CefEngine {
             .chain(self.shared.popups.storages())
             .collect();
         self.storages.keep(&used);
+        self.shared.sites.keep(&used);
     }
 
     /// Developer tools have nothing to show once the page is gone.

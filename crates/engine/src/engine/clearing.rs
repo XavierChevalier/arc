@@ -14,6 +14,7 @@ use serde_json::json;
 use solstice_domain::web_address::origin_of;
 use std::os::raw::c_int;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Whatever a site can keep. Naming the kinds one by one leaves the list of these sites behind.
 const SITE_DATA: &str = "all";
@@ -23,8 +24,6 @@ const VISITS: [&str; 2] = [
     "profile.content_settings.exceptions.site_engagement",
     "profile.content_settings.exceptions.media_engagement",
 ];
-/// Understood by the protocol as every site.
-const EVERY_SITE: &str = "*";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Clearing {
@@ -64,24 +63,35 @@ impl Clearing {
     }
 
     /// The rest, which takes a page that has access to the storage. It closes when it is done.
-    pub(crate) fn finish(&self, errand: &Arc<Page>) {
-        if !self.cookies {
+    pub(crate) fn finish(&self, errand: &Arc<Page>, sites: Vec<String>) {
+        if !self.cookies || sites.is_empty() {
             errand.close_now();
             return;
         }
-        let origin = self.origin.as_deref().unwrap_or(EVERY_SITE);
-        let command = Command::new(
-            "Storage.clearDataForOrigin",
-            json!({ "origin": origin, "storageTypes": SITE_DATA }),
-        );
-        errand.ask(&Session::Page, &command, |errand, reply| {
-            if let Err(error) = reply {
-                tracing::warn!(error, "site data could not be cleared");
-            }
-            // Not closed from inside Chromium's own callback: the next turn takes care of it.
-            errand.set_life(Life::Lingering);
-            errand.shared.outbox.request_collection();
-        });
+        let left = Arc::new(AtomicUsize::new(sites.len()));
+        for key in sites {
+            let command = Command::new(
+                "Storage.clearDataForStorageKey",
+                json!({ "storageKey": key, "storageTypes": SITE_DATA }),
+            );
+            let left = Arc::clone(&left);
+            errand.ask(&Session::Page, &command, move |errand, reply| {
+                if let Err(error) = reply {
+                    tracing::warn!(error, "site data could not be cleared");
+                }
+                if left.fetch_sub(1, Ordering::Relaxed) > 1 {
+                    return;
+                }
+                errand.shared.sites.settle(errand.storage);
+                // Not closed from inside Chromium's own callback: the next turn takes care of it.
+                errand.set_life(Life::Lingering);
+                errand.shared.outbox.request_collection();
+            });
+        }
+    }
+
+    pub(crate) fn origin(&self) -> Option<&str> {
+        self.origin.as_deref()
     }
 }
 

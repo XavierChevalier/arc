@@ -89,7 +89,8 @@ const RULES: &[Rule] = &[
     },
     Rule {
         name: "xtask",
-        workspace: &[],
+        // The benchmark serves its pages the way tests do.
+        workspace: &["solstice-testkit"],
         libraries: None,
     },
 ];

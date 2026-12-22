@@ -95,6 +95,11 @@ impl DevTools {
         }
     }
 
+    /// Where the documents of the page keep things, its frames included.
+    pub(crate) fn storage_keys(&self) -> Vec<String> {
+        lock(&self.state).worlds.storage_keys()
+    }
+
     /// Ends the conversation for good.
     pub(crate) fn disconnect(&self) {
         let (registration, waiting) = {

@@ -42,6 +42,10 @@ const ACCOUNT_SERVICES: &[&str] = &[
 /// Nobody is there, and Chromium refuses to connect to this port anyway.
 const NOWHERE: &str = "https://0.0.0.0:1";
 
+/// The storage of sites in databases that overwrite what is deleted. The ones Chromium uses
+/// otherwise keep it in their journals for a while.
+const ENABLED_FEATURES: &[&str] = &["DomStorageSqlite", "DomStorageSqliteNewDatabases"];
+
 const DISABLED_FEATURES: &[&str] = &[
     "AimEnabled",
     "AsyncDns",
@@ -102,6 +106,7 @@ pub(crate) fn switches(options: &EngineOptions) -> Vec<Switch> {
         switches.push((name.to_owned(), value.map(str::to_owned)));
     };
     set("disable-features", Some(&DISABLED_FEATURES.join(",")));
+    set("enable-features", Some(&ENABLED_FEATURES.join(",")));
     set("lang", Some(&options.locale));
     set("allow-browser-signin", Some("false"));
     for service in ACCOUNT_SERVICES {

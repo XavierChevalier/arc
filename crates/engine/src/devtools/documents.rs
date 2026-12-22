@@ -1,7 +1,7 @@
 //! What happens in the documents our script runs in.
 
 use super::media::Change;
-use super::protocol::evaluate;
+use super::protocol::{Command, evaluate};
 use super::scripts;
 use super::session::Slot;
 use super::signal::{self, Signal};
@@ -9,6 +9,7 @@ use super::worlds::{Announcement, Document, Session};
 use crate::filter::hiding;
 use crate::locks::lock;
 use crate::page::{Page, Role};
+use serde_json::json;
 use solstice_application::ports::engine::{EngineEvent, Secret};
 use std::sync::Arc;
 
@@ -23,12 +24,31 @@ impl Page {
             .created(session, announcement)
             .cloned();
         if let Some(document) = document.filter(|_| self.role == Role::Content) {
+            self.note_storage_of(&document);
             if lock(&self.tools.state).site.is_some() {
                 self.tell_site(&document);
             }
             self.hide_elements(&document);
             self.follow_scrolls_of(&document);
         }
+    }
+
+    /// What a site keeps inside another one has a key that only Chromium can tell.
+    fn note_storage_of(self: &Arc<Self>, document: &Document) {
+        self.shared.sites.note(self.storage, &document.origin);
+        let ask = Command::new(
+            "Storage.getStorageKeyForFrame",
+            json!({ "frameId": document.frame }),
+        );
+        let id = document.unique_id.clone();
+        self.ask(&document.session, &ask, move |page, reply| {
+            // Without an answer, the document is gone or cannot keep anything.
+            let reply = reply.unwrap_or_default();
+            if let Some(key) = reply["storageKey"].as_str() {
+                lock(&page.tools.state).worlds.stores_under(&id, key);
+                page.shared.sites.note(page.storage, key);
+            }
+        });
     }
 
     /// A page opened by another one may keep its globals when it leaves its first, empty document.

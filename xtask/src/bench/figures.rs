@@ -60,7 +60,9 @@ mod tests {
 
     fn figures(all: &[f64]) -> Figures {
         let mut figures = Figures::default();
-        all.iter().for_each(|figure| figures.add(*figure));
+        for figure in all {
+            figures.add(*figure);
+        }
         figures
     }
 

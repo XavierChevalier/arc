@@ -12,7 +12,7 @@ use cef::{
 };
 use solstice_application::ports::engine::{NetworkPolicy, StorageKind};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -118,14 +118,16 @@ impl Storages {
         }
     }
 
-    /// Chromium wants profiles side by side, right under its root.
     fn directory(&self, kind: StorageKind) -> Option<PathBuf> {
-        match kind {
-            StorageKind::Persistent(profile) => {
-                Some(self.directory.join(format!("profile-{}", profile.0)))
-            }
-            StorageKind::Ephemeral(_) => None,
-        }
+        directory_of(&self.directory, kind)
+    }
+}
+
+/// Chromium wants profiles side by side, right under its root.
+pub(super) fn directory_of(root: &Path, kind: StorageKind) -> Option<PathBuf> {
+    match kind {
+        StorageKind::Persistent(profile) => Some(root.join(format!("profile-{}", profile.0))),
+        StorageKind::Ephemeral(_) => None,
     }
 }
 
