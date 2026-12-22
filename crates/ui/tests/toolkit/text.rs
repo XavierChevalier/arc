@@ -78,6 +78,42 @@ fn line_breaks_start_a_new_line() {
     assert!((screen.bounds(key("text")).height - 18.0 * 4.0).abs() < 0.01);
 }
 
+/// Titles and messages are written by pages, which may use any letter. The layout library panics
+/// when a paragraph ends inside of what it takes for a line, with another direction behind.
+#[test]
+fn no_separator_breaks_the_layout_or_adds_a_line() {
+    let separators = [
+        '\n', '\r', '\u{1c}', '\u{1d}', '\u{1e}', '\u{85}', '\u{2028}', '\u{2029}',
+    ];
+    let texts = separators.into_iter().flat_map(|separator| {
+        [
+            "\u{5d0}|",
+            "a|\u{5d0}",
+            "\u{5d0}|a",
+            "|\u{5d0}",
+            "|a||\u{5d0}b",
+        ]
+        .map(|pattern| pattern.replace('|', &separator.to_string()))
+    });
+    for content in texts {
+        for (lines, highlighted) in [(0, false), (0, true), (1, false), (1, true)] {
+            let strong = Highlight {
+                weight: Some(700),
+                ..Highlight::default()
+            };
+            let words = content.clone();
+            let screen = Harness::of(move || {
+                let label = text(words.clone()).key("text").width(60.0);
+                let label = label.when(lines > 0, |label| label.max_lines(lines));
+                let label = label.when(highlighted, |label| label.highlight([0..1], strong));
+                column::<()>().child(label)
+            });
+            let height = screen.bounds(key("text")).height;
+            assert!(lines == 0 || height <= 18.01, "{content:?}: {height}");
+        }
+    }
+}
+
 #[test]
 fn a_truncated_text_stays_on_one_line_and_loses_letters() {
     let view = |width: f32| move || column().child(text(LOREM).key("text").truncate().width(width));
