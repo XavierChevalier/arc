@@ -46,6 +46,11 @@ fn deliver(browser: &mut Browser, size: Size) {
         let bytes = vec![1, 2, 3];
         browser.storage(StorageEvent::FileRead { ask, bytes });
     }
+    store(browser, size);
+}
+
+/// Stores the pictures given, as the disk does.
+fn store(browser: &mut Browser, size: Size) {
     for request in file_requests(browser) {
         let FileRequest::StoreAsset { ask, bytes } = request else {
             panic!("{request:?}");
@@ -193,4 +198,89 @@ fn deleting_a_board_spares_the_images_others_can_still_bring_back() {
     browser.send(BoardCommand::Erase(other));
     let kept = FileRequest::KeepAssets(BTreeSet::from(["rose".into(), "tulip".into()]));
     assert_eq!(file_requests(browser), [kept]);
+}
+
+/// What the clipboard is asked for.
+fn pasting(canvas: &mut Canvas) -> AskId {
+    canvas.browser.take_effects();
+    canvas.send(CanvasCommand::Paste);
+    let requests = canvas.browser.take_system_requests();
+    let [SystemRequest::PasteImage { ask }] = requests[..] else {
+        panic!("{requests:?}");
+    };
+    ask
+}
+
+/// The clipboard has no picture: its text is asked for.
+fn pasting_text(canvas: &mut Canvas) -> AskId {
+    let ask = pasting(canvas);
+    let png = None;
+    canvas
+        .browser
+        .storage(StorageEvent::ImagePasted { ask, png });
+    let requests = canvas.browser.take_system_requests();
+    let [SystemRequest::Paste { ask }] = requests[..] else {
+        panic!("{requests:?}");
+    };
+    ask
+}
+
+#[test]
+fn a_copied_picture_is_pasted_in_the_middle_of_the_view() {
+    let mut canvas = Canvas::with(Vec::new());
+    let ask = pasting(&mut canvas);
+    let png = Some(vec![1, 2, 3]);
+    canvas
+        .browser
+        .storage(StorageEvent::ImagePasted { ask, png });
+    store(&mut canvas.browser, Size::new(200.0, 100.0));
+    let shapes = canvas.shapes();
+    assert_eq!(shapes.len(), 1);
+    assert!(matches!(&shapes[0].kind, ShapeKind::Image { asset, .. } if asset == "rose"));
+    let board = canvas.browser.state();
+    let seen = board.board_rect(canvas.browser.window(), GARDEN).unwrap();
+    let middle = Point::new(seen.width / 2.0, seen.height / 2.0);
+    assert!(shapes[0].bounds.center().distance(middle) < 0.5);
+}
+
+#[test]
+fn a_copied_text_is_pasted_as_one_step() {
+    let mut canvas = Canvas::with(Vec::new());
+    let ask = pasting_text(&mut canvas);
+    let text = Some("Water the plants\n".into());
+    canvas
+        .browser
+        .storage(StorageEvent::TextPasted { ask, text });
+    let shapes = canvas.shapes();
+    assert!(
+        matches!(&shapes[0].kind, ShapeKind::Text { text, .. } if text == "Water the plants"),
+        "{shapes:?}"
+    );
+    assert!(canvas.session().selection.contains(&shapes[0].id));
+    canvas.send(CanvasCommand::Undo);
+    assert_eq!(canvas.shapes(), []);
+}
+
+#[test]
+fn a_long_text_is_pasted_as_a_paragraph() {
+    let mut canvas = Canvas::with(Vec::new());
+    let ask = pasting_text(&mut canvas);
+    let text = Some("so many words ".repeat(60));
+    canvas
+        .browser
+        .storage(StorageEvent::TextPasted { ask, text });
+    let bounds = canvas.shapes()[0].bounds;
+    assert!(bounds.width <= 480.0 && bounds.height > 200.0, "{bounds:?}");
+}
+
+#[test]
+fn an_empty_clipboard_is_explained() {
+    let mut canvas = Canvas::with(Vec::new());
+    let ask = pasting_text(&mut canvas);
+    let text = None;
+    canvas
+        .browser
+        .storage(StorageEvent::TextPasted { ask, text });
+    let toast = canvas.browser.window().toasts.last().unwrap();
+    assert_eq!(toast.message, Message::Problem(Problem::ClipboardEmpty));
 }

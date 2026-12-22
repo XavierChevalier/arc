@@ -31,5 +31,7 @@ pub(crate) enum Reply {
     Written(PathBuf),
     Refused(String),
     Pasted(Option<String>),
+    /// The clipboard holds something else.
+    NoPicture,
     NotificationClicked,
 }

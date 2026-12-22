@@ -149,7 +149,13 @@ fn an_area_is_moved_and_stretched_with_the_arrows() {
         Some(before.translated(Point::new(10.0, 1.0)))
     );
     screen.press_key((Modifiers::SHIFT, Key::ArrowDown));
-    assert_eq!(area(&screen).unwrap().height, before.height + 10.0);
+    let taller = Rect::new(
+        before.x + 10.0,
+        before.y + 1.0,
+        before.width,
+        before.height + 10.0,
+    );
+    assert_eq!(area(&screen), Some(taller));
     screen.press_key(Key::Enter);
     assert_eq!(asked_areas(&mut screen).len(), 1);
 }

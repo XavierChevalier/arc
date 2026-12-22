@@ -48,6 +48,7 @@ pub(super) fn everywhere(page: Element, canvas: Canvas<'_>, platform: Platform) 
         ((main_and_shift, 'Z'.into()).into(), CanvasCommand::Redo),
         ((main, 'y'.into()).into(), CanvasCommand::Redo),
         ((main, 'a'.into()).into(), CanvasCommand::SelectAll),
+        ((main, 'v'.into()).into(), CanvasCommand::Paste),
         (Key::Delete.into(), CanvasCommand::DeleteSelection),
         (Key::Backspace.into(), CanvasCommand::DeleteSelection),
         ('d'.into(), CanvasCommand::DuplicateSelection),

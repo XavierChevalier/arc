@@ -187,6 +187,9 @@ fn storage(ctx: &mut Context<'_>, fact: StorageEvent) {
         StorageEvent::FileWritten { ask, path } => reply(ctx, ask, Reply::Written(path)),
         StorageEvent::FileRefused { ask, reason } => reply(ctx, ask, Reply::Refused(reason)),
         StorageEvent::TextPasted { ask, text } => reply(ctx, ask, Reply::Pasted(text)),
+        StorageEvent::ImagePasted { ask, png } => {
+            reply(ctx, ask, png.map_or(Reply::NoPicture, Reply::Read));
+        }
         StorageEvent::VaultChanged { state, credentials } => {
             passwords::changed(ctx, state, credentials);
         }

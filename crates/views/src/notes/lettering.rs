@@ -126,7 +126,7 @@ fn link(view: &View<'_>, address: String, content: &[Inline], lettering: Letteri
     let colors = view.tokens().colors;
     let platform = view.state.environment.platform;
     let name = plain(content);
-    let shown = display_address(&address).to_string();
+    let shown = display_address(&address);
     let target = address.clone();
     let open = move |click: Click| -> Command {
         let url = target.clone();

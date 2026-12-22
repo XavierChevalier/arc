@@ -245,6 +245,18 @@ fn pictures_land_where_they_are_dropped() {
 }
 
 #[test]
+fn the_clipboard_is_pasted_on_the_sheet_but_not_while_writing() {
+    let mut screen = garden_on_screen();
+    let paste = on(CanvasCommand::Paste);
+    click(&mut screen, 385.0, 300.0);
+    screen.press_key((Modifiers::CONTROL, 'v'.into()));
+    assert!(screen.take_messages().contains(&paste));
+    screen.press_key(Key::Enter);
+    screen.press_key((Modifiers::CONTROL, 'v'.into()));
+    assert!(!screen.take_messages().contains(&paste));
+}
+
+#[test]
 fn the_paper_can_be_changed() {
     let mut screen = garden_on_screen();
     screen.click(button("Paper and more"));

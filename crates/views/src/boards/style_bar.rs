@@ -22,11 +22,14 @@ const SHOWN_LINES: [f32; 4] = [1.5, 3.0, 6.0, 10.0];
 const LETTERS: [f32; 4] = [14.0, 20.0, 32.0, 56.0];
 const SHOWN_LETTERS: [f32; 4] = [11.0, 14.0, 17.0, 20.0];
 
+/// Nothing, or a colour.
+type Inside = Option<Rgb>;
+
 /// What there is to say about some shapes: `None` for what they do not have.
 #[derive(Clone, Copy, Debug, Default)]
 struct Traits {
     color: Option<Rgb>,
-    fill: Option<Option<Rgb>>,
+    fill: Option<Inside>,
     line: Option<f32>,
     letters: Option<f32>,
 }

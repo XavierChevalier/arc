@@ -42,7 +42,8 @@ impl BoardSession {
             | CanvasCommand::Reorder(_)
             | CanvasCommand::Nudge(_) => self.change_selection(&command, now),
             // They need the outside world.
-            CanvasCommand::InsertImage | CanvasCommand::DropFiles { .. } => {}
+            CanvasCommand::InsertImage | CanvasCommand::DropFiles { .. } | CanvasCommand::Paste => {
+            }
         }
     }
 

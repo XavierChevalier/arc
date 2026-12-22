@@ -129,6 +129,13 @@ impl Shell {
                 });
                 self.answer(StorageEvent::TextPasted { ask, text });
             }
+            SystemRequest::PasteImage { ask } => {
+                let png = system.clipboard.read_image().unwrap_or_else(|error| {
+                    report("paste", Err(error));
+                    None
+                });
+                self.answer(StorageEvent::ImagePasted { ask, png });
+            }
             SystemRequest::ShowDialog { ask, dialog } => system.dialogs.show(ask, dialog),
             SystemRequest::Fetch { ask, request } => system.fetcher.fetch(ask, request),
             SystemRequest::CancelFetch(ask) => system.fetcher.cancel(ask),
