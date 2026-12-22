@@ -178,6 +178,7 @@ fn a_frame_cannot_take_a_kept_page_away(session: &mut Session) -> Outcome {
     );
     let tab = keep(session, "/kept-frames", &html)?;
     session.title(tab, "ready")?;
+    session.reach_link(tab, 250.0, 50.0)?;
     session.click(tab, 250.0, 50.0);
     is_previewed(session, &url)?;
     session.click(tab, 50.0, 50.0);

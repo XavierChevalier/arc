@@ -1,7 +1,9 @@
 //! What a person does with a mouse and a keyboard.
 
-use crate::session::Session;
-use solstice_application::ports::engine::{Button, Buttons, KeyInput, Modifiers, PageInput};
+use crate::session::{Outcome, Session};
+use solstice_application::ports::engine::{
+    Button, Buttons, EngineEvent, KeyInput, Modifiers, PageInput,
+};
 use solstice_domain::geometry::Point;
 use solstice_domain::ids::TabId;
 
@@ -17,6 +19,20 @@ impl Session {
                 buttons,
             },
         );
+    }
+
+    /// Points at a link until the page knows it. A frame drawn by another process is on screen a
+    /// little before Chromium sends it what happens there.
+    pub(crate) fn reach_link(&mut self, tab: TabId, x: f32, y: f32) -> Outcome {
+        let mut aside = 0.0;
+        self.wait("a link under the pointer", |session| {
+            aside = 1.0 - aside;
+            session.point_at(tab, x + aside, y);
+            let known = session.events.iter().any(|event| {
+                matches!(event, EngineEvent::LinkHovered { tab: of, url: Some(_) } if *of == tab)
+            });
+            known.then_some(())
+        })
     }
 
     pub(crate) fn click(&mut self, tab: TabId, x: f32, y: f32) {
