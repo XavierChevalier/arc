@@ -180,6 +180,50 @@ fn the_start_of_a_name_can_be_left_out() {
     assert!(shown.ends_with(&glyphs_of("elsewhere.example")));
 }
 
+/// Pages write addresses of millions of letters.
+#[test]
+fn a_text_costs_what_shows_of_it_and_not_what_it_hides() {
+    let endless = |start: &str, end: &str| format!("{start}{}{end}", "a%20é".repeat(100_000));
+    let cuts: [fn(Element<()>) -> Element<()>; 4] = [
+        Element::truncate,
+        Element::truncate_middle,
+        Element::truncate_start,
+        |text| text.max_lines(2),
+    ];
+    let shown = |cut: fn(Element<()>) -> Element<()>, name: String| {
+        let view = move || column().child(cut(text(name.clone())).width(150.0));
+        let screen = Harness::<_, ()>::of(view);
+        assert!(screen.stats().shaped_bytes < 20_000);
+        let runs = runs(screen.scene());
+        let glyphs = runs.iter().flat_map(|run| run.glyphs.iter());
+        glyphs.map(|glyph| glyph.key.glyph_id).collect::<Vec<_>>()
+    };
+    for (index, cut) in cuts.into_iter().enumerate() {
+        let whole = shown(cut, endless("Seen", "seen"));
+        let (start, end) = (index != 2, index == 1 || index == 2);
+        assert_eq!(whole != shown(cut, endless("Here", "seen")), start);
+        assert_eq!(whole != shown(cut, endless("Seen", "here")), end);
+    }
+}
+
+/// The part that is left out does not move the colours of the rest.
+#[test]
+fn the_end_of_an_endless_name_keeps_its_colour() {
+    let screen = Harness::<_, ()>::of(|| {
+        let name = format!("{}end", "a".repeat(500_000));
+        let strong = Highlight {
+            color: Some(RED),
+            ..Highlight::default()
+        };
+        let name = text(name).highlight(once(500_000..500_003), strong);
+        column().child(name.truncate_middle().width(150.0))
+    });
+    let runs = runs(screen.scene());
+    let strong = runs.iter().filter(|run| run.color == RED);
+    let glyphs: usize = strong.map(|run| run.glyphs.len()).sum();
+    assert_eq!(glyphs, 3);
+}
+
 #[test]
 fn the_number_of_lines_can_be_limited() {
     let screen =

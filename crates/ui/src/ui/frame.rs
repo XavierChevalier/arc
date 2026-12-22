@@ -74,6 +74,7 @@ impl<M: Clone + 'static> Ui<M> {
             elements: self.tree.nodes.len(),
             measured,
             shaped: engine.work().shaped - before.shaped,
+            shaped_bytes: engine.work().shaped_bytes - before.shaped_bytes,
             wrapped: engine.work().wrapped - before.wrapped,
         };
         Frame {
