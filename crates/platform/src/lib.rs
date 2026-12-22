@@ -19,6 +19,7 @@ mod macos;
 mod preferences;
 mod reporter;
 mod single_instance;
+mod termination;
 mod window;
 
 pub use accessibility::{AccessibilityBridge, AccessibilityRequest};
@@ -41,6 +42,7 @@ pub use macos::{
 };
 pub use reporter::Reporter;
 pub use single_instance::{InstanceListener, hand_over};
+pub use termination::TerminationWatcher;
 pub use window::{PlacementTracker, WindowControls, WindowEdge, WindowOptions, create_window};
 
 /// Name of the desktop entry, of the class of the windows and of the icon.

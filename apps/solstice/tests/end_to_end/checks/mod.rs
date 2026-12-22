@@ -3,6 +3,7 @@
 mod browsing;
 mod files;
 mod lifetime;
+mod measures;
 mod questions;
 
 use std::path::Path;
@@ -27,7 +28,7 @@ const TALES: [Check; 1] = [Check {
     acts: &[lifetime::leave_two_tabs, lifetime::find_two_tabs],
 }];
 
-const SCENES: [Check; 20] = scenes![
+const SCENES: [Check; 23] = scenes![
     browsing::{
         an_address_typed_in_the_command_bar_shows_the_page,
         back_and_forward_walk_through_the_pages_of_a_tab,
@@ -53,6 +54,11 @@ const SCENES: [Check; 20] = scenes![
         a_crashed_page_can_be_opened_again,
         a_private_window_leaves_no_trace,
         a_tab_closed_by_mistake_comes_back,
+    },
+    measures::{
+        the_first_picture_comes_at_once,
+        a_hundred_tabs_scroll_without_effort,
+        nothing_is_drawn_while_nothing_happens,
     },
 ];
 

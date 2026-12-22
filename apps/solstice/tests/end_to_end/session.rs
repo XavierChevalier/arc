@@ -51,6 +51,15 @@ pub(crate) struct Session {
 
 impl Session {
     pub(crate) fn start(root: &Path, server: WebServer) -> Self {
+        Self::start_with(root, server, |_| {})
+    }
+
+    /// Starts as if something else had been saved.
+    pub(crate) fn start_with(
+        root: &Path,
+        server: WebServer,
+        prepare: impl FnOnce(&mut Data),
+    ) -> Self {
         let (sender, signals) = mpsc::channel();
         let wake: Arc<dyn Fn() + Send + Sync> = {
             let sender = sender.clone();
@@ -73,7 +82,8 @@ impl Session {
             .or_else(|_| Offscreen::new(AdapterChoice::Hardware))
             .expect("a graphics driver");
         let mut host = HeadlessHost::new(Clock::real(), system, Some(screen));
-        let outfit = outfit(root, wake);
+        let mut outfit = outfit(root, wake);
+        prepare(&mut outfit.data);
         let engine = CefEngine::start(&engine_options(&outfit, engine_wake)).expect("Chromium");
         let shell = Shell::start(outfit, Box::new(engine), &mut host).expect("a browser");
         let mut session = Self {
@@ -163,6 +173,14 @@ impl Session {
         let end = Instant::now() + CAUTION;
         while Instant::now() < end {
             assert!(is_true(self), "{what} is no longer true\n{}", self.elements());
+            self.rest();
+            self.step();
+        }
+    }
+
+    pub(crate) fn run_for(&mut self, time: Duration) {
+        let end = Instant::now() + time;
+        while Instant::now() < end {
             self.rest();
             self.step();
         }

@@ -30,6 +30,8 @@ pub(crate) enum Signal {
     /// Chromium wants to work at this moment.
     Engine(Instant),
     Accessibility(WindowId, AccessibilityRequest),
+    /// The system ends the session of the user.
+    Leave,
 }
 
 /// Starts the browser, once windows can be opened.
@@ -141,6 +143,8 @@ impl ApplicationHandler<Signal> for Application {
         match signal {
             // The turn that follows reads the messages.
             Signal::Wake => {}
+            // What is open now is what comes back next time.
+            Signal::Leave => self.desktop.has_quit = true,
             Signal::Engine(moment) => {
                 let at = self.desktop.clock.at(moment);
                 if let Some(shell) = &mut self.shell {

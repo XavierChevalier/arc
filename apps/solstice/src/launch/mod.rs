@@ -16,7 +16,7 @@ use solstice_application::ports::system::{Preferences as _, SystemPreferences};
 use solstice_engine::{CefEngine, EngineOptions, Sandbox, StartError, Wake};
 use solstice_platform::{
     InstanceListener, PreferencesWatcher, Reporter, SystemClipboard, SystemDesktop, SystemDialogs,
-    SystemNotifier, UserFolders, WebFetcher, hand_over,
+    SystemNotifier, TerminationWatcher, UserFolders, WebFetcher, hand_over,
 };
 use solstice_storage::{Directories, InstanceLock, SystemKeychain, Vault};
 use solstice_ui::Fonts;
@@ -125,6 +125,8 @@ fn launch(arguments: Arguments) -> Result<(), LaunchError> {
         &data,
         &signals,
     ))?;
+    let _end = termination_watcher(&signals)
+        .inspect_err(|error| tracing::warn!(%error, "the end of the session will be abrupt"));
     let dialogs = Dialogs(Rc::new(RefCell::new(SystemDialogs::new(reporter.clone()))));
     let system = System {
         clipboard: Box::new(SystemClipboard::new()),
@@ -191,6 +193,11 @@ fn waker(signals: &EventLoopProxy<Signal>) -> Arc<dyn Fn() + Send + Sync> {
         // Too late if the loop is over: nobody has anything to do any more.
         let _ = signals.send_event(Signal::Wake);
     })
+}
+
+fn termination_watcher(signals: &EventLoopProxy<Signal>) -> io::Result<TerminationWatcher> {
+    let signals = signals.clone();
+    TerminationWatcher::new(move || drop(signals.send_event(Signal::Leave)))
 }
 
 /// The folders of fonts are long to read: it is done while Chromium starts.
