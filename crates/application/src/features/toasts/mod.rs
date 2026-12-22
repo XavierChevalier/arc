@@ -71,6 +71,11 @@ pub enum Message {
     PopupBlocked {
         host: String,
     },
+    /// A page took the whole window. Nothing else tells it from a picture of the browser.
+    PageCoversWindow {
+        /// `None` for an address without a host.
+        host: Option<String>,
+    },
     DataCleared,
     DefaultBrowser,
     Problem(Problem),
@@ -120,8 +125,12 @@ pub(crate) fn show(ctx: &mut Context<'_>, message: Message, offer: Option<(Offer
     // Saying the same thing twice would only move the messages around.
     window.toasts.retain(|toast| toast.message != message);
     window.toasts.push(Toast { id, message, offer });
-    let extra = window.toasts.len().saturating_sub(MOST);
-    window.toasts.drain(..extra);
+    while window.toasts.len() > MOST {
+        // A page can cause as many messages as it wants: none may hide who covers the window.
+        let covers = |toast: &Toast| matches!(toast.message, Message::PageCoversWindow { .. });
+        let oldest = window.toasts.iter().position(|toast| !covers(toast));
+        window.toasts.remove(oldest.unwrap_or_default());
+    }
 }
 
 pub(crate) fn handle(ctx: &mut Context<'_>, command: &ToastCommand) {

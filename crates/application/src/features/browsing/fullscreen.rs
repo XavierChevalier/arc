@@ -2,8 +2,11 @@
 
 use crate::core::Context;
 use crate::effect::{Effect, WindowRequest};
+use crate::features::toasts::Message;
+use crate::features::windows;
 use crate::ports::engine::EngineRequest;
 use solstice_domain::ids::{TabId, WindowId};
+use solstice_domain::web_address::{display_host, host_of};
 
 /// The page entered or left full screen.
 pub(super) fn changed(ctx: &mut Context<'_>, tab: TabId, fullscreen: bool) {
@@ -25,6 +28,10 @@ fn cover(ctx: &mut Context<'_>, id: WindowId, tab: TabId) {
         window.fullscreen_for_page = true;
         ctx.effect(Effect::Window(id, WindowRequest::SetFullscreen(true)));
     }
+    windows::stand_by(ctx, tab);
+    let host = ctx.state.address(tab).and_then(host_of);
+    let host = host.map(|host| display_host(&host));
+    ctx.say(Message::PageCoversWindow { host });
 }
 
 fn uncover(ctx: &mut Context<'_>, tab: TabId) {
@@ -35,6 +42,8 @@ fn uncover(ctx: &mut Context<'_>, tab: TabId) {
         .filter(|window| window.covering_tab == Some(tab))
         .map(|window| {
             window.covering_tab = None;
+            let says_so = |message: &Message| matches!(message, Message::PageCoversWindow { .. });
+            window.toasts.retain(|toast| !says_so(&toast.message));
             (window.id, std::mem::take(&mut window.fullscreen_for_page))
         })
         .collect();

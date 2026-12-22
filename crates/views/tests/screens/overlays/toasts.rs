@@ -85,6 +85,10 @@ fn every_message() -> Vec<Message> {
         Message::PopupBlocked {
             host: "ads.example".into(),
         },
+        Message::PageCoversWindow {
+            host: Some("video.example".into()),
+        },
+        Message::PageCoversWindow { host: None },
         Message::DataCleared,
         Message::DefaultBrowser,
     ];
