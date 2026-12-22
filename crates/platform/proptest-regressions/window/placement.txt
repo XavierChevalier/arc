@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 3fab187ec9b927b2b112305034e3031692839299f208eb0dee4da637ed42dbf8 # shrinks to frame = Rect { x: 0.0, y: 254.6296, width: 1.0, height: 1.0 }, two = false
+cc d02a2398bbfae083c207f3b8d45c715a72e31fb40e8782c593a95ccd52f7d949 # shrinks to frame = Rect { x: 0.0, y: 0.0, width: 4838.7764, height: 1.0 }

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Solstice
+GenericName=Web Browser
+GenericName[fr]=Navigateur web
+Comment=Browse the web with your tabs on the side
+Comment[fr]=Naviguez sur le web avec vos onglets sur le côté
+Keywords=web;internet;browser;tabs;sidebar;
+Keywords[fr]=web;internet;navigateur;onglets;
+Exec=solstice %U
+Icon=solstice
+StartupWMClass=solstice
+StartupNotify=true
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;

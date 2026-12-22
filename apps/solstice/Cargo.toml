@@ -1,0 +1,60 @@
+[package]
+name = "solstice"
+description = "Solstice, a calm sidebar-first browser."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+default-run = "solstice"
+
+[lints]
+workspace = true
+
+# The program as a library, so that tests can run it without a screen.
+[lib]
+name = "solstice_app"
+
+[[bin]]
+name = "solstice"
+path = "src/main.rs"
+
+# Packaged on macOS only.
+[[bin]]
+name = "solstice-helper"
+path = "src/helper.rs"
+
+[[test]]
+name = "end_to_end"
+harness = false
+
+[dependencies]
+# The rasteriser of glyphs, which the renderer borrows.
+cosmic-text.workspace = true
+# Many sites give their icon inside the page, as a `data:` address.
+data-url = "0.3"
+image.workspace = true
+resvg.workspace = true
+serde.workspace = true
+solstice-application.workspace = true
+solstice-domain.workspace = true
+solstice-engine.workspace = true
+solstice-platform.workspace = true
+solstice-render.workspace = true
+solstice-storage.workspace = true
+solstice-ui.workspace = true
+solstice-views.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+winit.workspace = true
+
+[dev-dependencies]
+# Reads what assistive technologies are told, as they do.
+accesskit_consumer = "0.39"
+proptest.workspace = true
+solstice-testkit.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# Does to the windows of the program what a window manager and other applications do.
+x11rb = { version = "0.13", features = ["xtest"] }

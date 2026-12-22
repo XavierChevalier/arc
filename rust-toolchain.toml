@@ -1,0 +1,5 @@
+[toolchain]
+# Fixed, so that a new release of Rust cannot turn its new remarks into failures of the checks.
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

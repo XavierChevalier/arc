@@ -1,0 +1,21 @@
+[package]
+name = "solstice-application"
+description = "Use cases: events in, state and effects out. Defines the ports adapters implement."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+solstice-domain.workspace = true
+thiserror.workspace = true
+url.workspace = true
+zeroize = "1"
+
+[dev-dependencies]
+proptest.workspace = true
+solstice-testkit.workspace = true

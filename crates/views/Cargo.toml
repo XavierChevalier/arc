@@ -1,0 +1,22 @@
+[package]
+name = "solstice-views"
+description = "The screens of the browser, as pure functions of the application state."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+solstice-application.workspace = true
+solstice-domain.workspace = true
+solstice-ui.workspace = true
+
+[dev-dependencies]
+cosmic-text.workspace = true
+image.workspace = true
+proptest.workspace = true
+solstice-render.workspace = true
+solstice-testkit.workspace = true

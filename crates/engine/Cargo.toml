@@ -1,0 +1,51 @@
+[package]
+name = "solstice-engine"
+description = "Chromium adapter built on CEF off-screen rendering."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Only its vocabulary: what a page says to assistive technologies.
+accesskit.workspace = true
+adblock.workspace = true
+base64.workspace = true
+cef.workspace = true
+# Not used by name. `cef` accepts any later version of it, and it is this one that chooses which
+# Chromium is downloaded: left free, an update would bring a Chromium our bindings do not describe.
+cef-dll-sys = "=158.1.1"
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+solstice-application.workspace = true
+solstice-domain.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# To know the encoding of the locale, and to wait for what the desktop says.
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Chromium asks questions to the application object, which has to be ours.
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+
+[dev-dependencies]
+# Reads what pages say, as assistive technologies do.
+accesskit_consumer = "0.39"
+proptest.workspace = true
+rustls.workspace = true
+solstice-testkit.workspace = true
+tempfile.workspace = true
+
+# One process for every check: Chromium starts once, on the main thread.
+[[test]]
+name = "browser"
+harness = false

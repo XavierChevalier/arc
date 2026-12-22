@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleIdentifier</key>
+	<string>{{identifier}}</string>
+	<key>CFBundleName</key>
+	<string>{{name}}</string>
+	<key>CFBundleDisplayName</key>
+	<string>{{name}}</string>
+	<key>CFBundleExecutable</key>
+	<string>{{name}}</string>
+	<key>CFBundleIconFile</key>
+	<string>{{name}}.icns</string>
+	<key>CFBundleShortVersionString</key>
+	<string>{{version}}</string>
+	<key>CFBundleVersion</key>
+	<string>{{version}}</string>
+	<key>CFBundleSupportedPlatforms</key>
+	<array>
+		<string>MacOSX</string>
+	</array>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fr</string>
+	</array>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>{{minimum_system}}</string>
+	<key>LSFileQuarantineEnabled</key>
+	<true/>
+	<key>LSEnvironment</key>
+	<dict>
+		<key>MallocNanoZone</key>
+		<string>0</string>
+	</dict>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Web address</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>http</string>
+				<string>https</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Web page</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.html</string>
+				<string>public.xhtml</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Sites you allow can use the camera.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sites you allow can use the microphone.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Sites you allow can know where you are.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Sites you allow can know where you are.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Sites you allow can use Bluetooth devices, such as a phone that holds a passkey.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Needed to open pages served by the devices of your network.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Sites you allow can record the sound of this Mac while you share your screen.</string>
+</dict>
+</plist>
