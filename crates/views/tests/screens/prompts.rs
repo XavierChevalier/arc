@@ -1,9 +1,6 @@
 //! Questions of pages: who asks, what is at stake, and which answer comes first.
 
-#![expect(
-    clippy::panic,
-    reason = "a test that goes wrong should stop at once"
-)]
+#![expect(clippy::panic, reason = "a test that goes wrong should stop at once")]
 
 mod certificate;
 mod fields;

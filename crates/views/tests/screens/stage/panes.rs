@@ -218,10 +218,15 @@ fn a_page_that_covers_the_window_is_alone_in_it() {
     assert!(!screen.exists(on_stage(role(Role::Splitter))));
 }
 
+/// A shorter movement is a click with an unsteady hand.
+fn far_enough() -> impl Strategy<Value = f32> {
+    prop_oneof![-900.0_f32..-20.0, 20.0_f32..900.0]
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(12))]
     #[test]
-    fn a_divider_stays_between_its_neighbours(first in 0.2_f32..0.4, second in 0.2_f32..0.4, by in -900.0_f32..900.0) {
+    fn a_divider_stays_between_its_neighbours(first in 0.2_f32..0.4, second in 0.2_f32..0.4, by in far_enough()) {
         let mut screen = screen(with_ratios(&[first, second, 1.0 - first - second]));
         let divider = screen.find_all(on_stage(role(Role::Splitter)))[0].bounds;
         let [x, y] = [divider.x + divider.width / 2.0, divider.y + 60.0];

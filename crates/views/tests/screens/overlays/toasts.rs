@@ -26,6 +26,18 @@ fn tell(browser: &mut Browser, id: ToastId, message: Message, offer: Option<(Off
     on_window(browser, |window| window.toasts.push(toast));
 }
 
+/// Good news, an offer and a problem.
+pub(super) fn three_messages() -> Browser {
+    let (mut browser, _) = reading();
+    let undo = Some((Offer::Undo, TabCommand::ReopenClosed.into()));
+    tell(&mut browser, ID, Message::AddressCopied, None);
+    let id = |rank| ToastId(ID.0 + rank);
+    tell(&mut browser, id(1), Message::TabsArchived(4), undo);
+    let problem = Message::Problem(Problem::VaultLocked);
+    tell(&mut browser, id(2), problem, None);
+    browser
+}
+
 fn telling(message: Message) -> Screen {
     telling_in(message, None, false)
 }
@@ -157,7 +169,10 @@ fn the_button_does_what_it_offers() {
 fn a_message_can_be_sent_away() {
     let mut screen = telling(Message::AddressCopied);
     screen.click(button("Dismiss").within(toast(ID)));
-    assert_eq!(screen.messages(), [Command::from(ToastCommand::Dismiss(ID))]);
+    assert_eq!(
+        screen.messages(),
+        [Command::from(ToastCommand::Dismiss(ID))]
+    );
 }
 
 #[test]
@@ -198,7 +213,12 @@ fn several_messages_pile_up_with_the_last_one_lowest() {
     let (mut browser, _) = reading();
     let last = ToastId(ID.0 + 1);
     tell(&mut browser, ID, Message::AddressCopied, None);
-    tell(&mut browser, last, Message::Problem(Problem::SplitFull), None);
+    tell(
+        &mut browser,
+        last,
+        Message::Problem(Problem::SplitFull),
+        None,
+    );
     let card = browser.state().layout(browser.window()).card;
     let mut screen = screen(browser);
     screen.advance(1_000.0);
@@ -206,5 +226,8 @@ fn several_messages_pile_up_with_the_last_one_lowest() {
     assert!(above.y + above.height < below.y);
     assert!(below.y + below.height < card.y + card.height);
     let middle = below.x + below.width / 2.0;
-    assert!((middle - card.center().x).abs() < 1.0, "in the middle of the card");
+    assert!(
+        (middle - card.center().x).abs() < 1.0,
+        "in the middle of the card"
+    );
 }

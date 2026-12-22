@@ -8,17 +8,20 @@ use solstice_testkit::browser::Browser;
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{button, role};
 
-/// Saying yes would only show a message here: what follows is the business of each feature.
+/// Saying yes does nothing here: what follows is the business of each feature.
+pub(super) fn about(question: Question) -> Overlay {
+    Overlay::Confirm(Box::new(Confirmation {
+        question,
+        command: Command::Confirm(false),
+    }))
+}
+
 fn asking(question: Question, french: bool) -> Screen {
     let mut browser = Browser::new();
     if french {
         browser.arrange(in_french);
     }
-    let confirmation = Confirmation {
-        question,
-        command: Command::Confirm(false),
-    };
-    overlay(&mut browser, Overlay::Confirm(Box::new(confirmation)));
+    overlay(&mut browser, about(question));
     let mut screen = screen(browser);
     screen.settle();
     screen

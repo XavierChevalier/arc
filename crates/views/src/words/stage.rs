@@ -51,7 +51,7 @@ words! {
     trouble_offline => "You are offline" | "Vous êtes hors connexion";
     trouble_offline_hint => "Check the cable or the Wi-Fi, then try again." | "Vérifiez le câble ou le Wi-Fi, puis réessayez.";
     trouble_unknown_host(host: &str) => "{host} cannot be found" | "{host} est introuvable";
-    trouble_unknown_host_hint => "Check the spelling of the address. If it is right, the site may have moved or closed." | "Vérifiez l’orthographe de l’adresse. Si elle est juste, le site a peut-être déménagé ou fermé.";
+    trouble_unknown_host_hint => "Check the spelling of the address. If it is right, the site may have moved or closed." | "Vérifiez l’orthographe de l’adresse. Si elle est juste, le site a pu déménager ou fermer.";
     trouble_refused(host: &str) => "{host} does not answer" | "{host} ne répond pas";
     trouble_refused_hint => "The computer is there, but nothing on it accepts visits. The site may be under repair: try again later." | "L’ordinateur est bien là, mais rien n’y accepte de visite. Le site est peut-être en travaux\u{a0}: réessayez plus tard.";
     trouble_slow(host: &str) => "{host} takes too long to answer" | "{host} met trop de temps à répondre";

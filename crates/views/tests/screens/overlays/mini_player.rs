@@ -1,9 +1,6 @@
 //! The video of a tab that is out of sight.
 
-#![expect(
-    clippy::panic,
-    reason = "a test that goes wrong should stop at once"
-)]
+#![expect(clippy::panic, reason = "a test that goes wrong should stop at once")]
 
 use super::pictures_of;
 use crate::stage::situations::{STORY, on_page, open, reading, window_of};
@@ -31,10 +28,14 @@ fn film(playing: bool) -> Option<MediaState> {
 }
 
 /// The film of a tab goes on in the corner while another tab is read.
-fn watching(playing: bool) -> (Browser, TabId) {
+pub(super) fn watching(playing: bool) -> (Browser, TabId) {
     let (mut browser, tab) = reading();
     on_page(&mut browser, tab, |page| page.media = film(playing));
-    open(&mut browser, "https://maps.example.org/", "Map of the old town");
+    open(
+        &mut browser,
+        "https://maps.example.org/",
+        "Map of the old town",
+    );
     browser.send(MiniPlayerCommand::Show(tab));
     (browser, tab)
 }
@@ -64,7 +65,11 @@ fn reach(screen: &mut Screen, control: impl Into<Query>) {
 }
 
 fn corner(screen: &Screen) -> Option<Corner> {
-    screen.state().state().mini_player.map(|player| player.corner)
+    screen
+        .state()
+        .state()
+        .mini_player
+        .map(|player| player.corner)
 }
 
 fn width(screen: &Screen) -> f32 {

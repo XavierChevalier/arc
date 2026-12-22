@@ -84,8 +84,8 @@ fn unreadable(view: &View<'_>, tab: TabId) -> Element {
         code: Some(page_text::plain_line(address, LETTERS)),
     };
     let edit = CommandBarCommand::Open(CommandBarMode::EditAddress);
-    let edit = action(view, ButtonLook::Primary, view.words.page_edit_address())
-        .on_click(edit.into());
+    let edit =
+        action(view, ButtonLook::Primary, view.words.page_edit_address()).on_click(edit.into());
     show(view, "unreadable", notice, [edit])
 }
 
@@ -114,7 +114,10 @@ fn show(
         .color(colors.text)
         .text_align(TextAlign::Center)
         .heading(1);
-    let hint = lettering::muted(tokens, notice.hint).text_align(TextAlign::Center);
+    // Narrower than the title: two even lines read better than one and a word.
+    let hint = lettering::muted(tokens, notice.hint)
+        .text_align(TextAlign::Center)
+        .max_width(340.0);
     let code = notice.code.map(|code| {
         let code = lettering::code(tokens, code).text_align(TextAlign::Center);
         code.opacity(0.75).margin_top(4.0)

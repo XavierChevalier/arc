@@ -1,9 +1,6 @@
 //! The menu that a page opens at the pointer.
 
-#![expect(
-    clippy::panic,
-    reason = "a test that goes wrong should stop at once"
-)]
+#![expect(clippy::panic, reason = "a test that goes wrong should stop at once")]
 
 use super::situations::{on_page, on_window, reading, two_panes};
 use crate::support::{Screen, screen};

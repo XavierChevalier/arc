@@ -45,6 +45,17 @@ fn an_alert_has_a_single_answer() {
 }
 
 #[test]
+fn a_page_that_never_stops_talking_can_be_silenced() {
+    for kind in [DialogKind::Alert, DialogKind::Confirm, DialogKind::Prompt] {
+        let chatter = says(kind, "https://example.com", "Look at me");
+        assert_eq!(
+            behind(chatter, "Show no more messages"),
+            Answer::RefuseAlways
+        );
+    }
+}
+
+#[test]
 fn a_question_can_be_answered_both_ways() {
     let question = || says(DialogKind::Confirm, "https://example.com", "Sure?");
     assert_eq!(behind(question(), "OK"), Answer::Accept);

@@ -33,7 +33,7 @@ fn profile(browser: &Browser) -> ProfileId {
 }
 
 /// The camera is allowed and notifications are refused.
-fn answered() -> Browser {
+pub(super) fn answered() -> Browser {
     let (mut browser, _) = reading();
     let profile = profile(&browser);
     let answers = [
@@ -129,7 +129,9 @@ fn the_answers_of_another_site_or_profile_are_not() {
     let allow = PermissionDecision::Allow;
     browser.arrange(|state| {
         let camera = PermissionKind::Camera;
-        let elsewhere = state.grants.set(ours, "https://other.example", camera, allow);
+        let elsewhere = state
+            .grants
+            .set(ours, "https://other.example", camera, allow);
         elsewhere.unwrap();
         let by_other = state.grants.set(ProfileId(9_999), ORIGIN, camera, allow);
         by_other.unwrap();

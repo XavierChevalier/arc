@@ -8,7 +8,7 @@ use solstice_application::ports::engine::{DialogKind, Secret};
 use solstice_ui::prelude::{Key, Role};
 use solstice_ui::testing::{button, role};
 
-fn sign_in(realm: &str, proxy: bool) -> PageQuestion {
+pub(super) fn sign_in(realm: &str, proxy: bool) -> PageQuestion {
     PageQuestion::Authentication {
         request: REQUEST,
         host: "router.example.com".into(),

@@ -14,11 +14,16 @@ use solstice_ui::testing::{Query, role};
 const TITLES: [&str; 3] = ["Three days in Lisbon", "Map of the old town", "Tram 28"];
 
 /// The switcher over three tabs, the last of which is on screen. The one before it is chosen.
-fn switching() -> (Screen, [TabId; 3]) {
+pub(super) fn three_tabs() -> (Browser, [TabId; 3]) {
     let mut browser = Browser::new();
     let urls = [STORY, "https://maps.example.org/", "https://tram.example/"];
     let tabs = [0, 1, 2].map(|index| open(&mut browser, urls[index], TITLES[index]));
     browser.send(SwitcherCommand::Next);
+    (browser, tabs)
+}
+
+fn switching() -> (Screen, [TabId; 3]) {
+    let (browser, tabs) = three_tabs();
     let mut screen = screen(browser);
     screen.settle();
     (screen, tabs)
@@ -113,7 +118,11 @@ fn many_tabs_stay_in_the_window() {
     let mut browser = Browser::new();
     for index in 0..24 {
         let url = format!("https://site-{index}.example/");
-        open(&mut browser, &url, "A title that is much longer than the card it is on");
+        open(
+            &mut browser,
+            &url,
+            "A title that is much longer than the card it is on",
+        );
     }
     browser.send(SwitcherCommand::Next);
     let mut screen = screen(browser);
