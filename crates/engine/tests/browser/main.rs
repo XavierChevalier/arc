@@ -29,8 +29,8 @@ fn main() -> ExitCode {
     if let Some(code) = run_subprocess_if_needed() {
         return code;
     }
-    if let Some((directory, url)) = visit::asked() {
-        return visit::run(&directory, &url);
+    if let Some((directory, steps)) = visit::asked() {
+        return visit::run(&directory, &steps);
     }
     let wanted: Vec<String> = std::env::args()
         .skip(1)

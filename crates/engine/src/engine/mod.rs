@@ -258,16 +258,20 @@ impl CefEngine {
     }
 
     fn shut_down(&mut self) {
-        let mut pages = self.everyone();
-        pages.extend(self.shared.popups.all());
-        self.opening.clear();
-        for page in &pages {
+        self.others.extend(self.shared.popups.all());
+        let pages = self.everyone();
+        // What was to be shown no longer matters. What was to be cleared still does.
+        self.opening
+            .retain(|opening| matches!(opening.task, Task::Clear(..)));
+        for page in pages.iter().filter(|page| !page.is_clearing()) {
             page.close_now();
         }
         let deadline = Instant::now() + FAREWELL;
         let closed = |page: &Arc<Page>| page.browser().is_none();
-        while !pages.iter().all(closed) && Instant::now() < deadline {
+        while !(self.opening.is_empty() && pages.iter().all(closed)) && Instant::now() < deadline {
             self.turn();
+            self.open_ready_pages();
+            self.forget_closed_pages();
             // The host no longer waits for us, so nothing tells when Chromium has work to do.
             std::thread::park_timeout(BREATH);
         }
@@ -275,6 +279,7 @@ impl CefEngine {
             tracing::warn!("a page did not close in time");
             page.closed();
         }
+        self.opening.clear();
         self.pages.clear();
         self.others.clear();
         self.storages.close();

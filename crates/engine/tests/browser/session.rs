@@ -310,13 +310,20 @@ impl Session {
         self.engine.input(tab, input);
     }
 
-    /// Closes what a check left open, so that the next one starts from nothing.
-    pub(crate) fn tidy(&mut self) {
-        for tab in std::mem::take(&mut self.open) {
+    /// Asks every page to close, and tells which ones there were.
+    pub(crate) fn leave_all(&mut self) -> Vec<TabId> {
+        let tabs = std::mem::take(&mut self.open);
+        for tab in tabs.iter().copied() {
             // The second time is not refused by pages with unsaved changes.
             self.request(EngineRequest::Close { tab });
             self.request(EngineRequest::Close { tab });
         }
+        tabs
+    }
+
+    /// Closes what a check left open, so that the next one starts from nothing.
+    pub(crate) fn tidy(&mut self) {
+        self.leave_all();
         for _ in 0..2 {
             self.turn();
         }

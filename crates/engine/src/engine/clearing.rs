@@ -140,6 +140,13 @@ impl CefEngine {
     }
 }
 
+impl Page {
+    /// Whether it is there to clear a storage. Other errands put something on paper.
+    pub(super) fn is_clearing(&self) -> bool {
+        self.role == Role::Errand && self.leaflet.get().is_none()
+    }
+}
+
 /// Every visit if there is no origin.
 fn forget_visits(context: &RequestContext, preference: &str, origin: Option<&str>) {
     let name = CefString::from(preference);

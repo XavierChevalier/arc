@@ -2,11 +2,18 @@
 //! theirs too.
 
 use super::checks;
+use super::lifetime::visit;
 use crate::session::{Outcome, Session, ensure};
+use crate::traces::files_that_name;
+use crate::visit::FORGET_EVERYTHING;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
 use solstice_domain::ids::{ProfileId, TabId};
+use std::path::Path;
 
-checks![what_sites_kept_can_be_cleared_after_the_history_alone_was,];
+checks![
+    what_sites_kept_can_be_cleared_after_the_history_alone_was,
+    what_is_cleared_right_before_the_end_is_cleared,
+];
 
 const KEEP: &str = "<script>localStorage.kept = 'here'; document.title = 'was kept'</script>";
 /// Looking must not write.
@@ -58,4 +65,25 @@ fn what_sites_kept_can_be_cleared_after_the_history_alone_was(session: &mut Sess
     clear(session, profile, false);
     clear(session, profile, true);
     forgets(session, &look, profile)
+}
+
+/// Goes through `steps` in another process, with data of its own. Gives what the pages said.
+fn live(session: &mut Session, directory: &Path, steps: &[&str]) -> Result<String, String> {
+    let (code, said) = visit(session, directory, steps)?;
+    ensure!(code == Some(0), "stopped with {code:?}: {said}");
+    Ok(said)
+}
+
+fn leaves_no_trace(site: &str, directory: &Path) -> Outcome {
+    let traces = files_that_name(site, directory).map_err(|error| error.to_string())?;
+    ensure!(traces.is_empty(), "{site} is still in {traces:#?}");
+    Ok(())
+}
+
+fn what_is_cleared_right_before_the_end_is_cleared(session: &mut Session) -> Outcome {
+    session.server.page("/keeps", KEEP);
+    let keeps = session.server.address("stayed.test", "/keeps");
+    let directory = session.directory.join("a life without a trace");
+    live(session, &directory, &[&keeps, FORGET_EVERYTHING])?;
+    leaves_no_trace("stayed.test", &directory)
 }
