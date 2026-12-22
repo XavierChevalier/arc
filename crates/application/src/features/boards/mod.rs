@@ -74,6 +74,8 @@ pub enum CanvasCommand {
         paths: Vec<PathBuf>,
         position: Point,
     },
+    /// Puts the picture of the clipboard in the middle of the view, or else its text.
+    Paste,
     Apply(Edit),
 }
 
@@ -134,6 +136,7 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: BoardCommand) {
         BoardCommand::On(board, CanvasCommand::DropFiles { paths, position }) => {
             images::drop(ctx, board, paths, position);
         }
+        BoardCommand::On(board, CanvasCommand::Paste) => images::paste(ctx, board),
         BoardCommand::On(board, command) => draw(ctx, board, command),
     }
 }

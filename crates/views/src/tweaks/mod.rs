@@ -6,6 +6,7 @@ mod hidden;
 mod import;
 mod look;
 
+pub(crate) use frame::delete_button;
 pub(crate) use import::import_question;
 
 use crate::Element;

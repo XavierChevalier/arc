@@ -98,6 +98,11 @@ pub enum StorageEvent {
         ask: AskId,
         text: Option<String>,
     },
+    /// A PNG file, if the clipboard has a picture.
+    ImagePasted {
+        ask: AskId,
+        png: Option<Vec<u8>>,
+    },
     BrowsersFound(Vec<ImportSource>),
     NotSaved(SaveFailure),
 }

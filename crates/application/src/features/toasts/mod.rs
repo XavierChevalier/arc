@@ -91,6 +91,8 @@ pub enum Problem {
     NotATweak,
     ImageUnreadable,
     CaptureFailed,
+    /// Only pages of the web have a picture.
+    NothingToCapture,
     PdfFailed,
     VaultLocked,
     /// A document could not be saved; the text says why.

@@ -8,6 +8,7 @@ use solstice_application::ports::storage::DocumentKey;
 use solstice_application::state::{Overlay, Question};
 use solstice_application::{Command, Documents};
 use solstice_domain::ids::BoardId;
+use solstice_domain::theme::brand;
 use solstice_testkit::browser::Browser;
 use std::collections::BTreeSet;
 
@@ -142,4 +143,14 @@ fn looking_around_does_not_save_the_board() {
     canvas.send(CanvasCommand::Undo);
     let boards = &canvas.browser.documents().boards;
     assert_eq!(boards[0], before);
+}
+
+#[test]
+fn a_board_made_in_the_dark_does_not_dazzle() {
+    let mut browser = Browser::new();
+    browser.arrange(|state| state.system.dark = true);
+    browser.send(BoardCommand::Create);
+    let (_, session) = browser.state().boards.iter().next().unwrap();
+    assert_eq!(session.board().background, brand::INK);
+    assert_eq!(session.pen.color, brand::FROST);
 }

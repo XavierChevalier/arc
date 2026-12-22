@@ -35,13 +35,15 @@ impl BoardSession {
             CanvasCommand::Apply(edit) => {
                 self.apply(edit, now);
                 self.forget_missing();
+                self.suit_paper();
             }
             CanvasCommand::DeleteSelection
             | CanvasCommand::DuplicateSelection
             | CanvasCommand::Reorder(_)
             | CanvasCommand::Nudge(_) => self.change_selection(&command, now),
             // They need the outside world.
-            CanvasCommand::InsertImage | CanvasCommand::DropFiles { .. } => {}
+            CanvasCommand::InsertImage | CanvasCommand::DropFiles { .. } | CanvasCommand::Paste => {
+            }
         }
     }
 
@@ -117,6 +119,7 @@ impl BoardSession {
         self.stop_writing(now);
         if let Some(changed) = step(self) {
             self.changed();
+            self.suit_paper();
             self.selection = if self.tool == Tool::Select {
                 changed.into_iter().collect()
             } else {

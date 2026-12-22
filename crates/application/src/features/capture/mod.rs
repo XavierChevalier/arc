@@ -111,7 +111,7 @@ fn page_to_capture(ctx: &mut Context<'_>) -> Option<TabId> {
         .and_then(|window| ctx.state.active_tab(window))
         .filter(|tab| ctx.state.page(*tab).is_some());
     if tab.is_none() {
-        ctx.say(Message::Problem(Problem::CaptureFailed));
+        ctx.say(Message::Problem(Problem::NothingToCapture));
     }
     tab
 }

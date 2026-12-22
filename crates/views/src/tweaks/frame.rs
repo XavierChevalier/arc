@@ -85,16 +85,20 @@ fn site(view: &View<'_>, editor: &TweakEditor, tweak: &Tweak) -> Element {
         .collect();
     let current = tweak.id;
     let new = view.words.new_tweak_for(&tweak.host);
+    let paste = view.words.paste_tweak();
     let list = move || {
         let siblings = siblings.iter().map(|(name, id)| {
             let choose = TweakCommand::EditTweak(*id);
             MenuItem::new(name.clone(), choose.into()).checked(*id == current)
         });
         let add = MenuItem::new(new.clone(), Command::from(TweakCommand::Add(tab)));
-        menu(
-            &tokens,
-            siblings.chain([MenuItem::separator(), add.icon("plus")]),
-        )
+        let paste = MenuItem::new(paste.clone(), Command::from(TweakCommand::Import));
+        let others = [
+            MenuItem::separator(),
+            add.icon("plus"),
+            paste.icon("clipboard"),
+        ];
+        menu(&tokens, siblings.chain(others))
     };
     row()
         .role(Role::Button)

@@ -172,6 +172,10 @@ pub enum SystemRequest {
     Paste {
         ask: AskId,
     },
+    /// Answered by `ImagePasted`.
+    PasteImage {
+        ask: AskId,
+    },
     ShowDialog {
         ask: AskId,
         dialog: FileDialog,

@@ -78,6 +78,13 @@ pub(super) fn drop(ctx: &mut Context<'_>, board: BoardId, paths: Vec<PathBuf>, p
     read(ctx, board, &origin, paths);
 }
 
+pub(super) fn paste(ctx: &mut Context<'_>, board: BoardId) {
+    if ctx.state.boards.get(board).is_some() {
+        let ask = ask(ctx, board, None, Spot::InSight);
+        ctx.system(SystemRequest::PasteImage { ask });
+    }
+}
+
 /// Keeps a picture and puts it on a board, a new one if none is given.
 pub(crate) fn add_picture(
     ctx: &mut Context<'_>,
@@ -106,8 +113,25 @@ pub(crate) fn on_reply(ctx: &mut Context<'_>, board: BoardId, origin: ImageOrigi
             ctx.effect(Effect::File(FileRequest::StoreAsset { ask, bytes }));
         }
         Reply::Asset { name, size } => place(ctx, board, origin, name, size),
+        Reply::NoPicture => {
+            let ask = ctx.ask(Purpose::BoardImage { board, origin });
+            ctx.system(SystemRequest::Paste { ask });
+        }
+        Reply::Pasted(text) => paste_text(ctx, board, &text.unwrap_or_default()),
         Reply::Refused(_) => ctx.say(Message::Problem(Problem::ImageUnreadable)),
         _ => {}
+    }
+}
+
+fn paste_text(ctx: &mut Context<'_>, board: BoardId, text: &str) {
+    let (now, view, text) = (ctx.now, canvas_size(ctx, board), text.trim());
+    if text.is_empty() {
+        ctx.say(Message::Problem(Problem::ClipboardEmpty));
+        return;
+    }
+    if let Some(session) = ctx.state.boards.get_mut_unsaved(board) {
+        session.paste_text(text, view, now);
+        save_if_needed(ctx, board);
     }
 }
 
@@ -196,7 +220,7 @@ impl BoardSession {
     }
 
     /// Steps aside from an image already exactly there.
-    fn free_spot(&self, mut frame: Rect) -> Rect {
+    pub(super) fn free_spot(&self, mut frame: Rect) -> Rect {
         let step = Point::new(CARD_STEP as f32, CARD_STEP as f32);
         let taken = |frame: &Rect| {
             let mut shapes = self.board().shapes.iter();

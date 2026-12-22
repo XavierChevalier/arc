@@ -4,6 +4,7 @@
 
 mod archive;
 mod boards;
+pub(crate) mod cards;
 mod days;
 mod downloads;
 mod entry;

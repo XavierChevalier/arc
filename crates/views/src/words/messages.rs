@@ -52,6 +52,7 @@ impl Words {
             Problem::NotATweak => self.problem_not_a_tweak(),
             Problem::ImageUnreadable => self.problem_image_unreadable(),
             Problem::CaptureFailed => self.problem_capture_failed(),
+            Problem::NothingToCapture => self.problem_nothing_to_capture(),
             Problem::PdfFailed => self.problem_pdf_failed(),
             Problem::VaultLocked => self.problem_vault_locked(),
             Problem::NotSaved(reason) => self.problem_not_saved(reason),
@@ -124,6 +125,7 @@ words! {
     problem_not_a_tweak => "What you copied is not a tweak." | "Ce que vous avez copié n’est pas une retouche.";
     problem_image_unreadable => "This picture cannot be read. Try a PNG or a JPEG." | "Cette image est illisible. Essayez un PNG ou un JPEG.";
     problem_capture_failed => "The capture did not work. Try again once the page is loaded." | "La capture a échoué. Réessayez une fois la page chargée.";
+    problem_nothing_to_capture => "Only web pages can be captured. This one belongs to the browser." | "Seules les pages Web peuvent être capturées. Celle-ci fait partie du navigateur.";
     problem_pdf_failed => "The PDF could not be made. Try again once the page is loaded." | "Le PDF n’a pas pu être créé. Réessayez une fois la page chargée.";
     problem_vault_locked => "Your passwords are locked. Unlock them, then try again." | "Vos mots de passe sont verrouillés. Déverrouillez-les, puis réessayez.";
     problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées\u{a0}: {reason}";

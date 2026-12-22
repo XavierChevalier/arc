@@ -4,7 +4,7 @@ use super::Tool;
 use super::lettering;
 use super::session::{BoardSession, Writing, is_loose};
 use solstice_domain::canvas::{Edit, Shape, ShapeId, ShapeKind};
-use solstice_domain::geometry::{Point, Rect};
+use solstice_domain::geometry::{Point, Rect, Size};
 use solstice_domain::time::Timestamp;
 
 impl BoardSession {
@@ -50,6 +50,25 @@ impl BoardSession {
             }
             _ => {}
         }
+    }
+
+    /// A finished text, in the middle of the view.
+    pub(super) fn paste_text(&mut self, text: &str, view: Size, now: Timestamp) {
+        /// Longer lines are broken: they would leave the view.
+        const LONGEST_LINE: f32 = 480.0;
+        self.stop_writing(now);
+        self.release(now);
+        let mut shape = self.new_text(Point::default(), text.to_owned());
+        if shape.bounds.width > LONGEST_LINE {
+            let room = lettering::room(text, self.pen.font_size, Some(LONGEST_LINE));
+            shape.bounds = Rect::new(0.0, 0.0, LONGEST_LINE, room.height);
+        }
+        let (middle, own) = (self.viewport.visible(view).center(), shape.bounds.center());
+        let by = Point::new(middle.x - own.x, middle.y - own.y);
+        shape.bounds = self.free_spot(shape.bounds.translated(by));
+        let added = self.apply(Edit::Add(vec![shape]), now);
+        self.selection = added.into_iter().collect();
+        self.tool = Tool::Select;
     }
 
     fn new_text(&self, at: Point, text: String) -> Shape {
