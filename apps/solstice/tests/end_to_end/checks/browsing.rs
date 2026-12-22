@@ -142,6 +142,8 @@ pub(crate) fn what_is_typed_goes_to_the_field_of_the_page(directory: &Path) {
         .page("/found", sheet("Found", MEADOW));
     let mut session = launch(directory, site);
     session.visit("/", "Search");
+    // Chromium drops the keys that come before a page shows anything.
+    session.wait_for_color(LAGOON);
     session.type_text("blue heron");
     session.wait_for_page("blue heron");
     session.press_key(Key::Enter);
