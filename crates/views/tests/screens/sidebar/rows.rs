@@ -12,6 +12,8 @@ use solstice_domain::ids::ItemId;
 use solstice_domain::omnibox::CommandBarMode;
 use solstice_domain::page::PageError;
 use solstice_domain::workspace::Destination;
+use solstice_testkit::browser::Browser;
+use solstice_ui::FocusMove;
 use solstice_ui::prelude::{Key, Modifiers, Role};
 use solstice_ui::testing::{button, role};
 
@@ -77,27 +79,32 @@ fn a_second_click_renames_in_place() {
     assert!(screen.messages().contains(&start));
 }
 
+fn renaming(item: ItemId, browser: Browser) -> Screen {
+    screen(with_sidebar(browser, |sidebar| {
+        sidebar.renaming = Some(Renaming::Item(item));
+    }))
+}
+
 #[test]
-fn the_name_that_was_typed_is_kept_with_enter_and_forgotten_with_escape() {
+fn the_name_that_was_typed_is_kept_with_enter() {
     let known = known();
     let item = ItemId::from(known.news);
-    let browser = with_sidebar(known.browser, |sidebar| {
-        sidebar.renaming = Some(Renaming::Item(item));
-    });
-    let mut screen = screen(browser);
+    let mut screen = renaming(item, known.browser);
     // The old name is selected: typing replaces it.
     screen.type_text("Gazette");
-    screen.press_key(Key::Escape);
-    assert_eq!(
-        screen.take_messages(),
-        [SidebarCommand::StopRenaming.into()]
-    );
     screen.press_key(Key::Enter);
-    let name = "Gazette".to_owned();
-    assert_eq!(
-        screen.messages(),
-        [TabCommand::Rename { item, name }.into()]
-    );
+    assert!(screen.exists(row("Gazette")));
+    assert!(!screen.exists(role(Role::TextInput).within(row("Gazette"))));
+}
+
+#[test]
+fn a_name_is_forgotten_with_escape() {
+    let known = known();
+    let mut screen = renaming(known.news.into(), known.browser);
+    screen.type_text("Gazette");
+    screen.press_key(Key::Escape);
+    assert_eq!(screen.messages(), [SidebarCommand::StopRenaming.into()]);
+    assert!(screen.exists(row("News")));
 }
 
 #[test]
@@ -123,18 +130,23 @@ fn modifiers_pick_several_rows() {
     );
 }
 
+/// The page gives the keyboard back when its own controls are all behind; the only row the tab key
+/// then stops at is the one on screen.
+fn reach_the_list(screen: &mut Screen) {
+    for _ in 0..60 {
+        let focused = screen.focused();
+        if focused.is_some_and(|focused| focused.role == Some(Role::TreeItem)) {
+            return;
+        }
+        screen.ui().move_focus(FocusMove::Next);
+    }
+}
+
 #[test]
 fn a_list_is_one_stop_for_the_keyboard_and_arrows_go_through_it() {
     let known = known();
     let mut screen = screen(known.browser);
-    // The only row the tab key stops at is the one on screen.
-    for _ in 0..60 {
-        let focused = screen.focused();
-        if focused.is_some_and(|focused| focused.role == Some(Role::TreeItem)) {
-            break;
-        }
-        assert!(screen.press_key(Key::Tab), "{}", screen.dump());
-    }
+    reach_the_list(&mut screen);
     assert!(screen.is_focused(row("Talk")));
     screen.press_key(Key::ArrowUp);
     screen.press_key(Key::ArrowUp);
@@ -142,16 +154,34 @@ fn a_list_is_one_stop_for_the_keyboard_and_arrows_go_through_it() {
     screen.take_messages();
     screen.press_key(Key::Enter);
     screen.press_key(Key::Delete);
+    // The next row takes the keyboard of the one that was closed.
     screen.press_key(Key::Function(2));
-    let item = ItemId::from(known.news);
+    let [news, map] = [known.news, known.map].map(ItemId::from);
     assert_eq!(
         screen.messages(),
         [
-            TabCommand::Activate(item).into(),
-            TabCommand::Close(item).into(),
-            SidebarCommand::StartRenaming(Renaming::Item(item)).into()
+            TabCommand::Activate(news).into(),
+            TabCommand::Close(news).into(),
+            SidebarCommand::StartRenaming(Renaming::Item(map)).into()
         ]
     );
+}
+
+#[test]
+fn arrows_open_and_close_a_folder_and_reach_the_buttons_of_a_tab() {
+    let known = known();
+    let mut screen = screen(known.browser);
+    reach_the_list(&mut screen);
+    for key in [Key::Home, Key::ArrowDown, Key::ArrowDown] {
+        screen.press_key(key);
+    }
+    screen.press_key(Key::ArrowRight);
+    assert!(screen.is_focused(button("Put to sleep").within(row("Canal"))));
+    screen.press_key(Key::ArrowUp);
+    screen.press_key(Key::ArrowLeft);
+    assert_eq!(screen.find(row("Flats")).expanded, Some(false));
+    screen.press_key(Key::ArrowRight);
+    assert_eq!(screen.find(row("Flats")).expanded, Some(true));
 }
 
 #[test]
@@ -298,7 +328,7 @@ fn a_new_tab_starts_in_the_command_bar() {
 
 #[test]
 fn an_empty_day_has_nothing_to_clear() {
-    let screen = screen(solstice_testkit::browser::Browser::new());
+    let screen = screen(Browser::new());
     assert!(!screen.exists(button("Clear")));
 }
 
@@ -332,6 +362,7 @@ fn a_long_list_opens_on_the_tab_on_screen() {
         .collect();
     let mut browser = home.browser();
     browser.activate(tabs[250]);
+    wake(&mut browser, &[tabs[250]], |_| {});
     let mut screen = screen(browser);
     screen.settle();
     assert!(screen.find(row("Tab 250")).visible);

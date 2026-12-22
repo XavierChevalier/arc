@@ -37,7 +37,8 @@ impl<M: Clone + 'static> Ui<M> {
     pub(super) fn settle_focus(&mut self, previous: &Tree<M>, out: &mut Outcome<M>) {
         let before = self.interaction.focus.current;
         let exists = |id: &ElementId| self.tree.contains(*id);
-        let mut focus = before.filter(exists);
+        let heir = || before.and_then(|gone| self.heir(gone, previous));
+        let mut focus = before.filter(exists).or_else(heir);
 
         let fallback = self.close_traps();
         focus = focus.or(fallback).filter(|id| self.tree.contains(*id));
