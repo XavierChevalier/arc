@@ -56,7 +56,7 @@ fn leads_somewhere_private(word: &str, context: TypingContext<'_>) -> bool {
         return true;
     }
     match classify(word, context) {
-        TypedInput::File(_) | TypedInput::External(_) => true,
+        TypedInput::File(_) | TypedInput::External(_) | TypedInput::Internal(_) => true,
         // The name of a public site says nothing; what comes after it may.
         TypedInput::Address(url) => {
             word.contains(['/', '?', '#', '@'])

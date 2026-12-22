@@ -5,7 +5,7 @@
 
 use super::host::is_local_host;
 use super::known_names::{LOCAL_ENDINGS, is_country, is_file_ending};
-use super::schemes::{is_external, is_refused};
+use super::schemes::{INTERNAL_SCHEME, is_external, is_refused};
 use std::net::Ipv4Addr;
 use url::Url;
 
@@ -37,6 +37,8 @@ pub enum TypedInput {
     File(String),
     /// Belongs to another application: `mailto:`, `tel:`, `someapp://`.
     External(String),
+    /// A page of the browser itself. It may not exist.
+    Internal(String),
     /// Words to look for, with spaces tidied. Empty when nothing was typed.
     Search(String),
 }
@@ -119,6 +121,10 @@ fn with_scheme(text: &str, scheme: &str, rest: &str) -> Reading {
             .eq_ignore_ascii_case("blank")
             .then(|| TypedInput::Address("about:blank".into())),
         "view-source" => web_url(rest).map(|url| TypedInput::Address(format!("view-source:{url}"))),
+        // Only pages that show something have such an address: opening one does nothing else.
+        INTERNAL_SCHEME => rest
+            .starts_with("//")
+            .then(|| TypedInput::Internal(text.to_ascii_lowercase())),
         _ if is_refused(scheme) => None,
         _ if is_external(scheme) || rest.starts_with("//") => {
             external_url(text, rest).map(TypedInput::External)

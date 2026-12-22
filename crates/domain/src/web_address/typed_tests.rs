@@ -177,7 +177,8 @@ fn addresses_that_run_code_or_reach_inside_the_browser_are_only_searched() {
         "blob:https://example.com/1",
         "chrome://quit",
         "devtools://devtools",
-        "solstice://settings",
+        "solstice:settings",
+        "view-source:solstice://settings",
         "view-source:javascript:alert(1)",
         "about:config",
     ] {
@@ -230,8 +231,8 @@ fn other_applications_get_their_own_schemes() {
 
 proptest! {
     #[test]
-    fn only_web_file_and_external_addresses_come_out(
-        prefix in "(javascript|data|vbscript|java\tscript|Blob|https?|view-source|about|)",
+    fn only_addresses_that_may_be_opened_come_out(
+        prefix in "(javascript|data|vbscript|java\tscript|Blob|https?|view-source|about|solstice|)",
         rest in "[:/]{0,3}\\PC{0,20}",
     ) {
         match typed(&format!("{prefix}{rest}")) {
@@ -244,6 +245,7 @@ proptest! {
                 let url = Url::parse(&url).unwrap();
                 prop_assert!(!is_refused(url.scheme()), "{}", url);
             }
+            TypedInput::Internal(url) => prop_assert!(url.starts_with("solstice://")),
             TypedInput::Search(_) => {}
         }
     }
@@ -253,5 +255,17 @@ proptest! {
         if let TypedInput::Address(url) = typed(&text) {
             prop_assert_eq!(typed(&url), TypedInput::Address(url));
         }
+    }
+}
+
+/// Whoever holds the keyboard may go there. Links of web pages are judged elsewhere, and refused.
+#[test]
+fn a_page_of_the_browser_is_told_from_an_address_of_the_web() {
+    for text in [
+        "solstice://settings/privacy",
+        " Solstice://Settings/Privacy ",
+    ] {
+        let page = TypedInput::Internal("solstice://settings/privacy".into());
+        assert_eq!(typed(text), page, "{text}");
     }
 }

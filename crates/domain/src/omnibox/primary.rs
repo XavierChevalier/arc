@@ -114,7 +114,10 @@ fn literal_rows(
             .map(|engine| search_row(engine, query, score))
     };
     let query = match classify(text, typing_context(request)) {
-        TypedInput::Address(url) | TypedInput::File(url) | TypedInput::External(url) => {
+        TypedInput::Address(url)
+        | TypedInput::File(url)
+        | TypedInput::External(url)
+        | TypedInput::Internal(url) => {
             // Nobody who wrote a scheme meant to search.
             let search = (!text.contains("://"))
                 .then(|| default_search(text, UNLIKELY_SEARCH))

@@ -3,7 +3,7 @@
 use super::*;
 use solstice_application::effect::WindowRequest;
 use solstice_application::features::tabs::TabCommand;
-use solstice_application::features::toasts::Message;
+use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::EngineRequest;
 use solstice_application::ports::system::ClipboardContent;
@@ -23,6 +23,27 @@ fn an_address_opens_in_a_tab() {
     assert!(!is_open(&browser));
     let tab = browser.active_tab();
     assert_eq!(address(&browser, tab), "https://example.com/docs");
+}
+
+#[test]
+fn a_page_of_the_browser_opens_by_its_address() {
+    let mut browser = ready();
+    type_text(&mut browser, "solstice://settings/passwords");
+    submit(&mut browser, Disposition::NewTab);
+    let tab = browser.active_tab();
+    assert_eq!(address(&browser, tab), "solstice://settings/passwords");
+}
+
+#[test]
+fn a_page_the_browser_does_not_have_is_refused_and_never_searched() {
+    let mut browser = ready();
+    let before = browser.active_tab();
+    type_text(&mut browser, "solstice://teleportation");
+    submit(&mut browser, Disposition::NewTab);
+    assert_eq!(browser.active_tab(), before);
+    let refused = Message::Problem(Problem::AddressRefused);
+    let toasts = &browser.window().toasts;
+    assert!(toasts.iter().any(|toast| toast.message == refused));
 }
 
 #[test]
