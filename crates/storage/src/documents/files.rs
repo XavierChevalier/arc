@@ -2,19 +2,23 @@
 
 use super::migrations::{Migrations, kind};
 use crate::private_files::{
-    create_directory, describe, keep_copy, read, remove_if_present, set_aside, with_suffix,
-    write_atomically,
+    create_directory, describe, duplicate, keep_copy, read, remove_if_present, set_aside,
+    with_suffix, write_atomically,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use solstice_application::ports::storage::{DocumentKey, Loaded, StorageError};
 use solstice_domain::ids::{BoardId, NoteId};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const EXTENSION: &str = "json";
 const BACKUP: &str = "backup";
+/// Files set aside, by reason.
+const DAMAGED: &str = "damaged";
+const NEWER: &str = "newer";
 
 #[derive(Serialize)]
 struct Envelope<'a, T> {
@@ -65,6 +69,12 @@ impl DocumentFiles {
         write_atomically(&path, bytes)
     }
 
+    /// The backup becomes what the document is now, without what was erased from it.
+    pub(super) fn forget_previous(&self, key: DocumentKey) -> Result<(), StorageError> {
+        let path = self.path(key);
+        duplicate(&path, &with_suffix(&path, BACKUP))
+    }
+
     pub(super) fn delete(&self, key: DocumentKey) -> Result<(), StorageError> {
         let path = self.path(key);
         remove_if_present(&with_suffix(&path, BACKUP))?;
@@ -92,19 +102,25 @@ impl DocumentFiles {
         match &problem {
             Unreadable::Damaged(reason) => {
                 tracing::warn!(document = kind(key), reason, "a document is damaged");
-                set_aside(&path, "damaged");
+                set_aside(&path, DAMAGED);
             }
             Unreadable::TooRecent => {
-                set_aside(&path, "newer");
+                set_aside(&path, NEWER);
                 return Err(StorageError::TooRecent(name()));
             }
             Unreadable::Missing | Unreadable::Storage(_) => {}
         }
         match (self.decode(key, &backup), problem) {
-            (Ok(value), _) => Ok(Some(Loaded {
-                value,
-                recovered: true,
-            })),
+            (Ok(value), _) => {
+                // Back in its place at once: it may never be saved again.
+                if let Err(error) = duplicate(&backup, &path) {
+                    tracing::warn!(document = kind(key), %error, "a backup stays the only copy");
+                }
+                Ok(Some(Loaded {
+                    value,
+                    recovered: true,
+                }))
+            }
             (Err(Unreadable::Storage(error)), _) => Err(error),
             (Err(Unreadable::Missing), Unreadable::Missing) => Ok(None),
             _ => Err(StorageError::Damaged(name())),
@@ -127,15 +143,36 @@ impl DocumentFiles {
         serde_json::from_value(value).map_err(damaged)
     }
 
+    /// A document that only has a backup is one too.
     pub(super) fn keys(&self) -> Result<Vec<DocumentKey>, StorageError> {
-        let mut keys = Vec::new();
+        let backup = format!(".{BACKUP}");
+        let names = self.names()?;
+        let names = names
+            .iter()
+            .map(|name| name.strip_suffix(&backup).unwrap_or(name));
+        let keys: BTreeSet<DocumentKey> = names.filter_map(parse_file_name).collect();
+        Ok(keys.into_iter().collect())
+    }
+
+    /// Whether boards that could not be read are kept next to the others.
+    pub(super) fn has_boards_aside(&self) -> Result<bool, StorageError> {
+        let is_board_aside = |name: &String| {
+            name.split_once(".json.").is_some_and(|(board, reason)| {
+                board.starts_with("board-")
+                    && (reason.starts_with(DAMAGED) || reason.starts_with(NEWER))
+            })
+        };
+        Ok(self.names()?.iter().any(is_board_aside))
+    }
+
+    fn names(&self) -> Result<Vec<String>, StorageError> {
         let failed = |error| describe(&self.directory, &error);
-        for entry in fs::read_dir(&self.directory).map_err(failed)? {
-            let name = entry.map_err(failed)?.file_name();
-            keys.extend(name.to_str().and_then(parse_file_name));
-        }
-        keys.sort_unstable();
-        Ok(keys)
+        let entries = fs::read_dir(&self.directory).map_err(failed)?;
+        entries
+            .map(|entry| Ok(entry.map_err(failed)?.file_name()))
+            // The names of our files are plain letters.
+            .filter_map(|name| name.map(|name| name.into_string().ok()).transpose())
+            .collect()
     }
 
     fn path(&self, key: DocumentKey) -> PathBuf {

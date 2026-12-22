@@ -2,7 +2,9 @@
 
 use super::{TweakEditor, TweakPanel, picking};
 use crate::core::Context;
+use crate::effect::Effect;
 use crate::features::tabs;
+use crate::ports::storage::DocumentKey;
 use crate::state::State;
 use solstice_domain::ids::{TabId, TweakId};
 use solstice_domain::page::Disposition;
@@ -228,6 +230,7 @@ pub(super) fn delete(ctx: &mut Context<'_>, id: TweakId) {
     }
     ctx.window = current;
     ctx.state.tweaks.retain(|tweak| tweak.id != id);
+    ctx.effect(Effect::ForgetPrevious(DocumentKey::Tweaks));
 }
 
 pub(super) fn tab_closed(ctx: &mut Context<'_>, tab: TabId) {

@@ -6,11 +6,13 @@
 mod chromium;
 mod netscape;
 mod node;
+mod rows;
 mod sidebar;
 #[cfg(test)]
 mod tests;
 
 pub use netscape::export_bookmarks_html;
+pub use rows::{BookmarkRow, Epoch, MAX_IMPORTED_VISITS, imported_bookmarks, imported_visit};
 
 use crate::time::Timestamp;
 
@@ -59,6 +61,17 @@ pub enum ImportFormat {
     BookmarksHtml,
     /// The sidebar JSON file of a spaces-based browser.
     SidebarJson,
+    /// The `History` database of Chromium browsers.
+    ChromiumHistory,
+    /// The `places.sqlite` database of Firefox browsers: history and bookmarks.
+    FirefoxPlaces,
+}
+
+impl ImportFormat {
+    /// Whether the file is a database, which is read row by row rather than as a text.
+    pub const fn is_database(self) -> bool {
+        matches!(self, Self::ChromiumHistory | Self::FirefoxPlaces)
+    }
 }
 
 /// Files over this size are refused without being read.
@@ -82,6 +95,7 @@ pub fn parse_import(format: ImportFormat, content: &str) -> Result<ImportedData,
         ImportFormat::ChromiumBookmarks => chromium::parse(content),
         ImportFormat::BookmarksHtml => netscape::parse(content),
         ImportFormat::SidebarJson => sidebar::parse(content),
+        ImportFormat::ChromiumHistory | ImportFormat::FirefoxPlaces => None,
     }
     .ok_or(ImportError::NotRecognised)
 }

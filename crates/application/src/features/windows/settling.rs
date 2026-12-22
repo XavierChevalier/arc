@@ -115,6 +115,7 @@ fn forget_private_tabs(state: &mut State) {
     let Some(private) = state.private.take() else {
         return;
     };
+    state.private_exceptions.clear();
     for profile in private.profiles() {
         if state.grants.for_profile(profile.id).next().is_some() {
             state.grants.reset_profile(profile.id);

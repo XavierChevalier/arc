@@ -13,8 +13,9 @@ use solstice_application::features::prompts::{Answer, PromptCommand};
 use solstice_application::features::toasts::Message;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, RequestId};
+use solstice_application::ports::storage::DocumentKey;
 use solstice_application::state::Overlay;
-use solstice_application::{Command, Documents};
+use solstice_application::{Command, Documents, Effect};
 use solstice_domain::ids::TabId;
 use solstice_domain::permissions::{PermissionDecision, PermissionKind};
 use solstice_domain::settings::Settings;
@@ -190,6 +191,37 @@ fn lifting_the_protection_of_a_site_loads_it_again_without_it() {
     assert!(policy.unwrap() < reload.unwrap(), "{requests:?}");
     browser.send(protection(true));
     assert!(browser.engine().policy().tracker_exceptions.is_empty());
+}
+
+#[test]
+fn protection_lifted_in_a_private_window_is_written_nowhere_and_ends_with_it() {
+    let mut browser = Browser::new();
+    browser.open("https://news.example/");
+    browser.send(WindowCommand::NewPrivate);
+    browser.open(PAGE);
+    let host = "maps.example".to_owned();
+    browser.send(SiteCommand::SetProtection { host, on: false });
+    assert_eq!(
+        browser.engine().policy().tracker_exceptions,
+        ["maps.example"]
+    );
+    let written = format!("{:?}", browser.documents());
+    assert!(!written.contains("maps.example"), "{written}");
+    browser.send(WindowCommand::Close);
+    assert!(browser.engine().policy().tracker_exceptions.is_empty());
+}
+
+#[test]
+fn an_answer_that_is_taken_back_also_leaves_the_previous_copy() {
+    let (mut browser, _) = on_page(PAGE);
+    let camera = PermissionKind::Camera;
+    browser.send(set(camera, Some(PermissionDecision::Allow)));
+    browser.take_effects();
+    browser.send(set(camera, None));
+    assert_eq!(
+        browser.take_effects().last(),
+        Some(&Effect::ForgetPrevious(DocumentKey::Permissions))
+    );
 }
 
 proptest! {

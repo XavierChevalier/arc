@@ -2,6 +2,7 @@
 
 use super::network::is_public;
 use super::target::{Reach, Target};
+use super::way::{Ways, proxy_among};
 use solstice_application::ports::system::{FetchError, FetchPurpose, FetchRequest, Fetched};
 use std::io::{self, Read};
 use std::time::{Duration, Instant};
@@ -10,7 +11,7 @@ use ureq::http::{Response, Uri, header};
 use ureq::tls::{RootCerts, TlsConfig};
 use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver};
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
-use ureq::{Agent, Body, Error};
+use ureq::{Agent, Body, Error, Proxy};
 use url::Url;
 
 const MAX_REDIRECTS: usize = 5;
@@ -39,10 +40,17 @@ pub(super) struct Client {
     loopback: Agent,
     anywhere: Agent,
     public_only: Agent,
+    /// From the environment, which wins over the settings of the desktop.
+    proxy: Option<Proxy>,
+    ways: Box<dyn Ways>,
 }
 
 impl Client {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(ways: Box<dyn Ways>) -> Self {
+        Self::with(Proxy::try_from_env(), ways)
+    }
+
+    pub(super) fn with(proxy: Option<Proxy>, ways: Box<dyn Ways>) -> Self {
         let config = Agent::config_builder()
             // Each step is checked by `exchange`.
             .max_redirects(0)
@@ -72,6 +80,16 @@ impl Client {
                 DefaultConnector::default(),
                 PublicResolver::default(),
             ),
+            proxy,
+            ways,
+        }
+    }
+
+    fn proxy_to(&self, target: &Target) -> Result<Option<Proxy>, FetchError> {
+        match (&self.proxy, target.reach) {
+            (_, Reach::Loopback) => Ok(None),
+            (Some(proxy), _) => Ok(Some(proxy.clone())),
+            (None, _) => proxy_among(&self.ways.to(target.url.as_str())?),
         }
     }
 
@@ -117,6 +135,7 @@ impl Client {
             Reach::Anywhere => &self.anywhere,
             Reach::PublicOnly => &self.public_only,
         };
+        let proxy = self.proxy_to(target)?;
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             return Err(FetchError::TimedOut);
@@ -125,6 +144,7 @@ impl Client {
             .get(target.url.as_str())
             .header(header::ACCEPT, accepted_types(purpose))
             .config()
+            .proxy(proxy)
             .timeout_global(Some(left))
             .build()
             .call()
@@ -242,6 +262,7 @@ fn keep_public(
 
 #[cfg(test)]
 mod tests {
+    use super::super::way::testing::Desktop;
     use super::*;
     use solstice_testkit::web_server::{Gate, Response, Site, WebServer};
 
@@ -249,6 +270,10 @@ mod tests {
         max_bytes: 1000,
         timeout: Duration::from_secs(20),
     };
+
+    fn client() -> Client {
+        Client::with(None, Box::new(Desktop::default()))
+    }
 
     fn request(url: String) -> FetchRequest {
         FetchRequest {
@@ -259,7 +284,7 @@ mod tests {
     }
 
     fn fetch(server: &WebServer, path: &str) -> Result<Fetched, FetchError> {
-        Client::new().exchange(&request(server.url(path)), LIMITS, &|| false)
+        client().exchange(&request(server.url(path)), LIMITS, &|| false)
     }
 
     #[test]
@@ -276,7 +301,7 @@ mod tests {
     fn requests_say_nothing_about_the_user() {
         let site = Site::new().fixed("/", Response::text("").header("Set-Cookie", "id=1"));
         let server = WebServer::start(site).unwrap();
-        let client = Client::new();
+        let client = client();
         for _ in 0..2 {
             let request = request(server.url("/"));
             client.exchange(&request, LIMITS, &|| false).unwrap();
@@ -335,7 +360,7 @@ mod tests {
             timeout: Duration::from_millis(50),
             ..LIMITS
         };
-        let result = Client::new().exchange(&request(server.url("/")), limits, &|| false);
+        let result = client().exchange(&request(server.url("/")), limits, &|| false);
         assert_eq!(result, Err(FetchError::TimedOut));
     }
 

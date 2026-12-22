@@ -88,6 +88,26 @@ impl Storages {
         self.open.clear();
     }
 
+    /// Chromium notes which sites were visited: that goes too, once it stops.
+    pub(crate) fn forget_visits(&self, kind: StorageKind) {
+        let asked = self
+            .directory(kind)
+            .map_or(Ok(()), |place| profile::ask_to_forget_visits(&place));
+        if let Err(error) = asked {
+            tracing::warn!(%error, "Chromium may remember which sites were visited");
+        }
+    }
+
+    /// To be called once Chromium stopped.
+    pub(crate) fn sweep(&self) {
+        for entry in std::fs::read_dir(&self.directory).into_iter().flatten() {
+            let swept = entry.and_then(|entry| profile::forget_visits_if_asked(&entry.path()));
+            if let Err(error) = swept {
+                tracing::warn!(%error, "Chromium still remembers which sites were visited");
+            }
+        }
+    }
+
     fn settings(&self, kind: StorageKind) -> RequestContextSettings {
         let cache_path = self
             .directory(kind)

@@ -2,6 +2,7 @@
 
 use solstice_application::event::WindowEvent;
 use solstice_application::features::boards::{BoardCommand, CanvasCommand};
+use solstice_application::features::notes::NoteCommand;
 use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, StorageKind};
@@ -32,6 +33,22 @@ fn the_first_workspace_is_saved_at_once() {
     let browser = Browser::new();
     let saved = browser.documents().workspace.as_ref();
     assert_eq!(saved, Some(&*browser.state().workspace));
+}
+
+/// The passwords, the history and the cookies are filed under the number of the profile.
+#[test]
+fn whoever_loses_the_workspace_keeps_the_passwords_and_the_cookies() {
+    let mut browser = Browser::new();
+    let profile = browser.state().workspace.profiles()[0].id;
+    browser.open("https://example.com/");
+    browser.send(NoteCommand::Create);
+    let documents = Documents {
+        workspace: None,
+        ..browser.documents().clone()
+    };
+    assert!(!documents.notes.is_empty());
+    let browser = Browser::with_documents(documents);
+    assert_eq!(browser.state().workspace.profiles()[0].id, profile);
 }
 
 #[test]

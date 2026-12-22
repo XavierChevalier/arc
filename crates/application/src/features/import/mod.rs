@@ -56,6 +56,8 @@ pub struct ImportSource {
     pub name: String,
     pub path: PathBuf,
     pub format: ImportFormat,
+    /// The database next to `path`, when bookmarks and history are in two files.
+    pub history: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -66,6 +68,10 @@ pub struct Import {
     /// Read and waiting for a confirmation.
     pub ready: Option<ImportedData>,
     pub reading: bool,
+    /// The history to read once the bookmarks are.
+    pub(crate) then_history: Option<PathBuf>,
+    /// The bookmarks, while the history is read.
+    pub(crate) bookmarks: Option<ImportedData>,
     pub problem: Option<ImportProblem>,
 }
 
@@ -105,11 +111,8 @@ pub(crate) fn on_reply(ctx: &mut Context<'_>, purpose: &Purpose, reply: Reply) {
             }
         }
         (Purpose::ImportFile, Reply::Read(bytes)) => receive(ctx, &bytes),
-        (Purpose::ImportFile, Reply::Refused(_)) => {
-            let import = &mut ctx.state.import;
-            import.reading = false;
-            import.problem = Some(ImportProblem::Unreadable);
-        }
+        (Purpose::ImportFile, Reply::Imported(data)) => receive_history(ctx, data),
+        (Purpose::ImportFile, Reply::Refused(_)) => refused(ctx),
         (Purpose::ExportPlace, Reply::Files(paths)) => {
             if let Some(path) = paths.into_iter().next() {
                 export::write(ctx, path);
@@ -163,25 +166,69 @@ fn read(ctx: &mut Context<'_>, path: PathBuf) {
     }
     start_over(ctx);
     ctx.state.import.reading = true;
+    let mut sources = ctx.state.import.sources.iter().flatten();
+    let source = sources.find(|source| source.path == path).cloned();
+    if source.as_ref().is_some_and(|it| it.format.is_database()) {
+        return read_history(ctx, path);
+    }
+    ctx.state.import.then_history = source.and_then(|source| source.history);
     let ask = ctx.ask(Purpose::ImportFile);
     let limit = MAX_IMPORT_BYTES;
     ctx.effect(Effect::File(FileRequest::Read { ask, path, limit }));
+}
+
+fn read_history(ctx: &mut Context<'_>, path: PathBuf) {
+    let ask = ctx.ask(Purpose::ImportFile);
+    ctx.effect(Effect::File(FileRequest::ReadBrowser { ask, path }));
 }
 
 /// The browsers found stay: only the file is forgotten.
 fn start_over(ctx: &mut Context<'_>) {
     ctx.state.asks.withdraw(&Purpose::ImportFile);
     let import = &mut ctx.state.import;
-    import.ready = None;
-    import.reading = false;
-    import.problem = None;
+    *import = Import {
+        sources: import.sources.take(),
+        is_looking: import.is_looking,
+        ..Import::default()
+    };
 }
 
 fn receive(ctx: &mut Context<'_>, bytes: &[u8]) {
     let import = &mut ctx.state.import;
+    match (
+        parse_any_import(&String::from_utf8_lossy(bytes)),
+        import.then_history.take(),
+    ) {
+        (Ok((_, data)), Some(history)) => {
+            import.bookmarks = Some(data);
+            read_history(ctx, history);
+        }
+        (Ok((_, data)), None) => finish(ctx, Ok(data)),
+        (Err(error), _) => finish(ctx, Err(ImportProblem::Refused(error))),
+    }
+}
+
+fn receive_history(ctx: &mut Context<'_>, data: ImportedData) {
+    let mut all = ctx.state.import.bookmarks.take().unwrap_or_default();
+    all.bookmarks.extend(data.bookmarks);
+    all.history = data.history;
+    finish(ctx, Ok(all));
+}
+
+/// Bookmarks that were read are not lost because the history cannot be.
+fn refused(ctx: &mut Context<'_>) {
+    let bookmarks = ctx.state.import.bookmarks.take();
+    if bookmarks.is_some() {
+        ctx.say(Message::Problem(Problem::HistoryLeftBehind));
+    }
+    finish(ctx, bookmarks.ok_or(ImportProblem::Unreadable));
+}
+
+fn finish(ctx: &mut Context<'_>, outcome: Result<ImportedData, ImportProblem>) {
+    let import = &mut ctx.state.import;
     import.reading = false;
-    match parse_any_import(&String::from_utf8_lossy(bytes)) {
-        Ok((_, data)) => import.ready = Some(data),
-        Err(error) => import.problem = Some(ImportProblem::Refused(error)),
+    match outcome {
+        Ok(data) => import.ready = Some(data),
+        Err(problem) => import.problem = Some(problem),
     }
 }

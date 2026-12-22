@@ -5,6 +5,7 @@ use crate::ports::storage::{HistoryPage, RandomBytes};
 use crate::ports::system::{FetchError, Fetched};
 use solstice_domain::credentials::CredentialSummary;
 use solstice_domain::geometry::Size;
+use solstice_domain::importing::ImportedData;
 use solstice_domain::library::HistoryEntry;
 use std::path::PathBuf;
 
@@ -28,6 +29,8 @@ pub(crate) enum Reply {
         size: Size,
     },
     Read(Vec<u8>),
+    /// What another browser had.
+    Imported(ImportedData),
     Written(PathBuf),
     Refused(String),
     Pasted(Option<String>),

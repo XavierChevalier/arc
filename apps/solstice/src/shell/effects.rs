@@ -3,7 +3,7 @@
 use super::Shell;
 use super::view::WindowView;
 use crate::host::Host;
-use solstice_application::effect::{Document, Effect, SystemRequest, WindowRequest};
+use solstice_application::effect::{Document, Effect, FileRequest, SystemRequest, WindowRequest};
 use solstice_application::event::{StorageEvent, WindowEvent};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest};
 use solstice_application::ports::storage::{DocumentKey, Documents as _};
@@ -18,13 +18,20 @@ impl Shell {
             Effect::Engine(request) => self.order(host, request),
             Effect::Save(document) => self.save(*document),
             Effect::DeleteDocument(key) => self.documents.delete(key),
+            Effect::ForgetPrevious(key) => self.documents.forget_previous(key),
             Effect::History(request) => self.records.request(request),
             Effect::Vault(request) => self.safe.request(request, self.profiles()),
+            Effect::File(FileRequest::KeepAssets(_)) if self.has_unread_boards() => {}
             Effect::File(request) => self.files.request(request, self.download_folder()),
             Effect::Window(id, request) => self.change_window(host, id, request),
             Effect::System(request) => self.ask_system(host, request),
             Effect::Quit => host.quit(),
         }
+    }
+
+    /// Boards that could not be read may be repaired one day: nobody knows which images are theirs.
+    fn has_unread_boards(&self) -> bool {
+        self.documents.has_boards_aside().unwrap_or(true)
     }
 
     fn profiles(&self) -> Vec<ProfileId> {

@@ -72,6 +72,9 @@ pub struct State {
     // Alive.
     /// The tabs of private windows; forgotten when the last one closes.
     pub private: Option<Workspace>,
+    /// Sites whose protection was lifted from a private window: written nowhere, and forgotten
+    /// with the last of these windows.
+    pub(crate) private_exceptions: Vec<String>,
     pub pages: BTreeMap<TabId, LivePage>,
     pub windows: BTreeMap<WindowId, Window>,
     /// The window used last comes first.
@@ -190,6 +193,12 @@ impl State {
     pub fn active_profile(&self, window: &Window) -> Option<ProfileId> {
         let space = self.workspace_of(window).space(window.space)?;
         Some(space.profile)
+    }
+
+    /// The sites where trackers are let through, those of private windows included.
+    pub fn tracker_exceptions(&self) -> impl Iterator<Item = &String> {
+        let saved = self.settings.tracker_exceptions.iter();
+        saved.chain(&self.private_exceptions)
     }
 
     /// The question a window has to show: the oldest one about a page on screen.

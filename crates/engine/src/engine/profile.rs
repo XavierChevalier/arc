@@ -15,10 +15,48 @@ const TRANSLATION_MODEL: &str = "Translate Ranker Model";
 const TRANSLATION_MODEL_SOURCE: &str = "https://www.gstatic.com/chrome/intelligence/assist/ranker/\
      models/translate/2017/03/translate_ranker_model_20170329.pb.bin";
 
+/// Where Chromium notes, in clear and for its own use, which sites were visited. It holds these
+/// files open while it runs. Losing them costs a little time on the next visits.
+const NOTES_ON_SITES: &[&str] = &[
+    "DIPS",
+    "Network Action Predictor",
+    "Network Persistent State",
+    "Reporting and NEL",
+];
+/// Asks for these notes to go as soon as Chromium lets go of them. A file, so that it holds even if
+/// the browser is killed first.
+const FORGET: &str = "Forget visits";
+
+pub(crate) fn ask_to_forget_visits(directory: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(directory)?;
+    std::fs::write(directory.join(FORGET), [])
+}
+
+/// To be called when Chromium does not use the profile.
+pub(crate) fn forget_visits_if_asked(directory: &Path) -> io::Result<()> {
+    if !directory.join(FORGET).exists() {
+        return Ok(());
+    }
+    for name in NOTES_ON_SITES {
+        for journal in ["-journal", "-wal", "-shm", ""] {
+            remove(&directory.join(format!("{name}{journal}")))?;
+        }
+    }
+    remove(&directory.join(FORGET))
+}
+
+fn remove(path: &Path) -> io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
 /// Writes what is missing. A profile that was already used keeps its own preferences, except for
 /// the permissions of sites: the application remembers those, and answers for the user.
 pub(crate) fn prepare(directory: &Path) -> io::Result<()> {
     std::fs::create_dir_all(directory)?;
+    forget_visits_if_asked(directory)?;
     let path = directory.join(PREFERENCES);
     match std::fs::read_to_string(&path) {
         Ok(preferences) => {
@@ -118,6 +156,24 @@ mod tests {
         std::fs::write(&preferences, "{}").unwrap();
         prepare(directory.path()).unwrap();
         assert_eq!(std::fs::read_to_string(preferences).unwrap(), "{}");
+    }
+
+    #[test]
+    fn the_notes_of_chromium_on_visited_sites_go_when_asked_and_only_then() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = |name: &str| directory.path().join(name);
+        for name in ["DIPS", "DIPS-journal", "Cookies"] {
+            std::fs::write(path(name), "shop.example").unwrap();
+        }
+        prepare(directory.path()).unwrap();
+        assert!(path("DIPS").exists());
+        ask_to_forget_visits(directory.path()).unwrap();
+        prepare(directory.path()).unwrap();
+        assert!(!path("DIPS").exists() && !path("DIPS-journal").exists());
+        assert!(path("Cookies").exists());
+        std::fs::write(path("DIPS"), "news.example").unwrap();
+        prepare(directory.path()).unwrap();
+        assert!(path("DIPS").exists());
     }
 
     #[test]

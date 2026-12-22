@@ -105,6 +105,11 @@ impl Directories {
         self.data.join("passwords.db")
     }
 
+    /// Where the database of another browser is copied while it is read.
+    pub fn import_workshop(&self) -> PathBuf {
+        self.data.join("importing")
+    }
+
     /// Files that can be downloaded again, such as filter lists.
     pub fn downloaded_files(&self) -> PathBuf {
         self.cache.join("files")

@@ -43,8 +43,12 @@ fn perform(
             url,
             details,
         } => history.describe(profile, &url, &details)?,
-        HistoryRequest::Import { profile, visits } => history.import(profile, &visits)?,
-        HistoryRequest::Delete { profile, what } => history.delete(profile, &what)?,
+        HistoryRequest::Import { profile, visits } => {
+            return Ok(refusal(history.import(profile, &visits)));
+        }
+        HistoryRequest::Delete { profile, what } => {
+            return Ok(refusal(history.delete(profile, &what)));
+        }
         HistoryRequest::Search { ask, query } => {
             let page = history
                 .search(&query)
@@ -66,4 +70,11 @@ fn perform(
         }
     }
     Ok(None)
+}
+
+/// The user asked for it, and believes it is done unless told otherwise.
+fn refusal(done: Result<(), StorageError>) -> Option<StorageEvent> {
+    let error = done.err()?;
+    tracing::error!(%error, "the history could not be changed");
+    Some(StorageEvent::HistoryRefused(error.to_string()))
 }

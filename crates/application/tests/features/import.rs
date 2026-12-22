@@ -13,7 +13,7 @@ mod welcome;
 
 use proptest::prelude::*;
 use solstice_application::Documents;
-use solstice_application::effect::{FileRequest, HistoryRequest, SystemRequest};
+use solstice_application::effect::{Effect, FileRequest, HistoryRequest, SystemRequest};
 use solstice_application::event::StorageEvent;
 use solstice_application::features::import::{
     ImportCommand, ImportProblem, ImportSource, WelcomeCommand, WelcomeStep,
@@ -21,17 +21,20 @@ use solstice_application::features::import::{
 use solstice_application::features::settings::SettingsCommand;
 use solstice_application::features::spaces::SpaceCommand;
 use solstice_application::features::tabs::TabCommand;
-use solstice_application::features::toasts::Message;
+use solstice_application::features::toasts::{Message, Problem};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, SettingsSection};
 use solstice_application::ports::system::{AskId, FileDialogKind, SystemEvent};
 use solstice_application::state::Window;
 use solstice_domain::ids::{FolderId, ItemId, TabId};
-use solstice_domain::importing::{ImportError, ImportFormat, MAX_IMPORT_BYTES, parse_any_import};
+use solstice_domain::importing::{
+    ImportError, ImportFormat, ImportedData, ImportedVisit, MAX_IMPORT_BYTES, parse_any_import,
+};
+use solstice_domain::time::DAY;
 use solstice_domain::workspace::{
     Destination, Folder, MAX_FAVORITES, MAX_FOLDER_DEPTH, Space, Workspace,
 };
-use solstice_testkit::browser::{Browser, boot_with};
+use solstice_testkit::browser::{Browser, START, boot_with};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 

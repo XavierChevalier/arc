@@ -85,7 +85,7 @@ fn browser(view: &View<'_>, source: &ImportSource) -> Element {
         .min_width(0.0)
         .gap(1.0)
         .child(body(tokens, source.name.clone()).weight(500).truncate())
-        .child(detail(tokens, words.import_contents(source.format)));
+        .child(detail(tokens, words.import_contents(source)));
     let bring = button(tokens, ButtonLook::Plain, words.import_action())
         .label(words.import_action_from(&source.name))
         .disabled(view.state.import.reading)

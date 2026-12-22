@@ -31,6 +31,8 @@ impl Words {
             Message::TweaksAdded(count) => self.toast_tweaks_added(*count),
             Message::BookmarksImported { tabs: 1 } => self.toast_bookmark_imported(),
             Message::BookmarksImported { tabs } => self.toast_bookmarks_imported(*tabs),
+            Message::HistoryImported { pages: 1 } => self.toast_page_imported(),
+            Message::HistoryImported { pages } => self.toast_pages_imported(*pages),
             Message::BookmarksExported { path } => self.toast_bookmarks_exported(&file_name(path)),
             Message::PopupBlocked { host } => self.toast_popup_blocked(host),
             Message::DataCleared => self.toast_data_cleared(),
@@ -62,6 +64,8 @@ impl Words {
             Problem::VaultOnDisk(error) => self.problem_vault_on_disk(&self.storage(error)),
             Problem::NotSaved(error) => self.problem_not_saved(&self.storage(error)),
             Problem::Recovered => self.problem_recovered(),
+            Problem::HistoryUnchanged(reason) => self.problem_history_unchanged(reason),
+            Problem::HistoryLeftBehind => self.problem_history_left_behind(),
             Problem::System(reason) => self.problem_system(reason),
         }
     }
@@ -114,6 +118,8 @@ words! {
     toast_tweak_added => "Tweak added" | "Retouche ajoutée";
     toast_tweaks_added(count: usize) => "{count} tweaks added" | "{count} retouches ajoutées";
     toast_bookmark_imported => "1 bookmark brought in" | "1 signet importé";
+    toast_page_imported => "1 page added to the history" | "1 page ajoutée à l’historique";
+    toast_pages_imported(count: usize) => "{count} pages added to the history" | "{count} pages ajoutées à l’historique";
     toast_bookmarks_imported(count: usize) => "{count} bookmarks brought in" | "{count} signets importés";
     toast_bookmarks_exported(file: &str) => "Bookmarks saved: {file}" | "Signets enregistrés\u{a0}: {file}";
     toast_popup_blocked(host: &str) => "{host} tried to open a window by itself" | "{host} a voulu ouvrir une fenêtre sans vous demander";
@@ -150,6 +156,12 @@ words! {
     problem_vault_on_disk(reason: &str) => "Your passwords could not be read or saved: {reason}" | "Vos mots de passe n’ont pas pu être lus ou enregistrés\u{a0}: {reason}";
     problem_not_saved(reason: &str) => "Your changes could not be saved: {reason}" | "Vos modifications n’ont pas pu être enregistrées\u{a0}: {reason}";
     problem_recovered => "A file was damaged. Solstice went back to its last good version." | "Un fichier était abîmé. Solstice a repris sa dernière bonne version.";
+    problem_history_unchanged(reason: &str) =>
+        "The history could not be changed: {reason}"
+        | "L’historique n’a pas pu être modifié\u{a0}: {reason}";
+    problem_history_left_behind =>
+        "The bookmarks are here, but the history could not be read. Close the other browser, then try again."
+        | "Les signets sont là, mais l’historique n’a pas pu être lu. Fermez l’autre navigateur, puis réessayez.";
     problem_system(reason: &str) => "The system refused: {reason}" | "Le système a refusé\u{a0}: {reason}";
 }
 

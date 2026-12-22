@@ -64,6 +64,25 @@ fn everything_is_forgotten_once_the_user_agrees() {
     assert_eq!(addresses(&browser).len(), 0);
 }
 
+/// The disk keeps the previous copy of every document, in case the present one is damaged.
+#[test]
+fn the_previous_copy_is_forgotten_once_the_archive_without_it_is_saved() {
+    let mut browser = Browser::new();
+    let first = archived(&mut browser, "https://one.example/");
+    archived(&mut browser, "https://two.example/");
+    browser.take_effects();
+    let forgetting = Effect::ForgetPrevious(DocumentKey::Workspace);
+    let erasures = [
+        LibraryCommand::RemoveArchived(first),
+        LibraryCommand::ClearArchiveConfirmed,
+    ];
+    for erasure in erasures {
+        browser.send(erasure);
+        // The disk of the tests checks that the document is saved before.
+        assert_eq!(browser.take_effects().last(), Some(&forgetting));
+    }
+}
+
 #[test]
 fn there_is_nothing_to_ask_about_an_empty_archive() {
     let mut browser = Browser::new();

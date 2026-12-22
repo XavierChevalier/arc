@@ -46,7 +46,16 @@ pub(super) fn record(sql: &Connection, visit: &Visit) -> SqlResult<()> {
     add(sql, known, &arrival)
 }
 
+/// Bringing the same history twice changes nothing the second time.
 pub(super) fn import(sql: &Connection, profile: ProfileId, visit: &ImportedVisit) -> SqlResult<()> {
+    let known = find(sql, profile, &visit.url)?;
+    if let Some(place) = &known
+        && sql
+            .prepare_cached("SELECT 1 FROM visits WHERE place = ?1 AND visited_at = ?2")?
+            .exists([place.id, visit.visited_at.0])?
+    {
+        return Ok(());
+    }
     let arrival = Arrival {
         profile,
         url: &visit.url,
@@ -54,7 +63,7 @@ pub(super) fn import(sql: &Connection, profile: ProfileId, visit: &ImportedVisit
         at: visit.visited_at,
         times: visit.visit_count.max(1),
     };
-    add(sql, find(sql, profile, &visit.url)?, &arrival)
+    add(sql, known, &arrival)
 }
 
 pub(super) fn describe(
@@ -109,7 +118,8 @@ fn add(sql: &Connection, known: Option<Place>, arrival: &Arrival<'_>) -> SqlResu
             rename(sql, &place, arrival.title)?;
             let date = date_after(Some(date_of(place.rank)), arrival.at, arrival.times);
             sql.prepare_cached(
-                "UPDATE places SET visit_count = visit_count + ?2, visited_at = max(visited_at, ?3)
+                "UPDATE places SET visit_count = min(visit_count + ?2, 4294967295),
+                     visited_at = max(visited_at, ?3)
                  WHERE id = ?1",
             )?
             .execute(params![place.id, arrival.times, arrival.at.0])?;

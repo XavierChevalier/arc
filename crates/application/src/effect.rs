@@ -29,6 +29,9 @@ pub enum Effect {
     Engine(EngineRequest),
     Save(Box<Document>),
     DeleteDocument(DocumentKey),
+    /// The user erased something from this document: its previous copy, kept in case the present
+    /// one is damaged, would still tell it. Comes after the save.
+    ForgetPrevious(DocumentKey),
     History(HistoryRequest),
     Vault(VaultRequest),
     File(FileRequest),
@@ -146,6 +149,11 @@ pub enum FileRequest {
     /// Deletes the images no board uses.
     KeepAssets(BTreeSet<String>),
     LookForBrowsers,
+    /// Reads the database of another browser, without disturbing it.
+    ReadBrowser {
+        ask: AskId,
+        path: PathBuf,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

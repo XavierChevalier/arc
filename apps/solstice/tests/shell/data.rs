@@ -3,9 +3,11 @@
 use crate::support::{Bench, START};
 use solstice_app::headless::Errand;
 use solstice_application::features::windows::WindowCommand;
+use solstice_application::ports::storage::Assets as _;
 use solstice_application::ports::system::{FetchPurpose, SystemEvent};
 use solstice_domain::ids::TabId;
 use solstice_domain::time::DAY;
+use solstice_storage::FileAssets;
 use std::fs;
 use std::path::Path;
 
@@ -117,6 +119,37 @@ fn a_document_that_cannot_be_read_is_kept_aside_and_the_browser_starts() {
     assert!(damaged > 0, "{documents:?}");
     let bench = Bench::on(root);
     assert!(!bench.browser.host.windows.is_empty());
+}
+
+#[test]
+fn the_images_of_a_board_that_cannot_be_read_are_never_deleted() {
+    let root = Bench::new().finish();
+    let documents = root.path().join("data/documents");
+    fs::write(documents.join("board-7.json"), "{").unwrap();
+    let pictures = root.path().join("data/assets");
+    let assets = FileAssets::open(&pictures).unwrap();
+    let picture = assets.store(b"seen on the board").unwrap();
+    // The second launch no longer finds the board where it was.
+    let root = Bench::on(root).relaunch().finish();
+    assert!(mentions(&root.path().join("data/assets"), &picture));
+}
+
+#[test]
+fn what_a_full_disk_refused_is_written_when_there_is_room_again() {
+    let mut bench = Bench::new();
+    let documents = bench.root.path().join("data/documents");
+    let elsewhere = bench.root.path().join("elsewhere");
+    fs::rename(&documents, &elsewhere).unwrap();
+    fs::write(&documents, "in the way").unwrap();
+    bench.open(PAGE);
+    bench.run(10_000);
+    fs::remove_file(&documents).unwrap();
+    fs::rename(&elsewhere, &documents).unwrap();
+    // Another thread writes, once the loop asks it to try again.
+    while !mentions(&documents, "example.com") {
+        bench.run(1_000);
+        std::thread::yield_now();
+    }
 }
 
 #[test]

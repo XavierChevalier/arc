@@ -1,5 +1,6 @@
 //! The message bus of the session.
 
+use std::time::Duration;
 use zbus::blocking::Connection;
 use zbus::blocking::connection::Builder;
 
@@ -16,6 +17,15 @@ impl Bus {
             Some(address) => Builder::address(address.as_str())?.build(),
             None => Connection::session(),
         }
+    }
+
+    /// A connection where an answer that takes longer than this is an error.
+    pub(super) fn connect_with(&self, patience: Duration) -> zbus::Result<Connection> {
+        let builder = match &self.address {
+            Some(address) => Builder::address(address.as_str())?,
+            None => Builder::session()?,
+        };
+        builder.method_timeout(patience).build()
     }
 }
 

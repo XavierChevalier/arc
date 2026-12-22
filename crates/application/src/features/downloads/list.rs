@@ -2,9 +2,10 @@
 
 use super::DownloadCommand;
 use crate::core::Context;
-use crate::effect::SystemRequest;
+use crate::effect::{Effect, SystemRequest};
 use crate::features::tabs;
 use crate::ports::engine::EngineRequest;
+use crate::ports::storage::DocumentKey;
 use crate::state::{Question, State, WindowKind};
 use solstice_domain::ids::{DownloadId, TabId};
 use solstice_domain::library::{Download, DownloadStatus};
@@ -38,7 +39,10 @@ pub(super) fn handle(ctx: &mut Context<'_>, command: &DownloadCommand) {
             }
         }
         C::Remove(id) => remove(ctx, *id),
-        C::ClearFinished => ctx.state.downloads.retain(Download::is_unfinished),
+        C::ClearFinished => {
+            ctx.state.downloads.retain(Download::is_unfinished);
+            ctx.effect(Effect::ForgetPrevious(DocumentKey::Downloads));
+        }
     }
 }
 
@@ -80,6 +84,7 @@ fn remove(ctx: &mut Context<'_>, id: DownloadId) {
         ctx.state.transfers.lasting.remove(&id);
     }
     ctx.state.downloads.retain(|download| download.id != id);
+    ctx.effect(Effect::ForgetPrevious(DocumentKey::Downloads));
 }
 
 /// Asks for the address again. The new offer goes through the same questions as any other.

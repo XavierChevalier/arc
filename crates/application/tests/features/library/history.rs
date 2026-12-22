@@ -263,6 +263,24 @@ fn everything_goes_history_cookies_and_cache() {
 }
 
 #[test]
+fn the_engine_also_forgets_the_visits_when_the_whole_history_goes() {
+    let mut browser = loaded();
+    browser.send(HistoryCommand::Clear(Clearing {
+        site_data: false,
+        cache: false,
+        ..everything()
+    }));
+    browser.send(Command::Confirm(true));
+    let forget = Effect::Engine(EngineRequest::ClearData {
+        profile: profile(&browser),
+        origin: None,
+        cookies: false,
+        cache: false,
+    });
+    assert!(browser.take_effects().contains(&forget));
+}
+
+#[test]
 fn the_last_hour_alone_can_be_forgotten() {
     let mut browser = Browser::new();
     browser.send(HistoryCommand::Clear(Clearing {

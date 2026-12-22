@@ -12,13 +12,15 @@ use serde::de::DeserializeOwned;
 use solstice_application::ports::storage::{
     DocumentKey, Documents, Loaded, SaveFailure, StorageError,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-/// The value is encoded on the writing thread too: a large workspace takes a while.
 enum Change {
+    /// The value is encoded on the writing thread too: a large workspace takes a while.
     Save(Box<dyn FnOnce(&DocumentFiles) -> Encoded + Send>),
+    /// Already encoded: it could not be written the first time.
+    Write(Vec<u8>),
     Delete,
 }
 
@@ -26,6 +28,13 @@ enum Change {
 struct Queue {
     /// At most one change per document: a newer one replaces it.
     pending: BTreeMap<DocumentKey, Change>,
+    /// Documents whose backup must not outlive their next change.
+    forgetting: BTreeSet<DocumentKey>,
+    /// Changes the disk refused, waiting for another attempt. Never about a document that has a
+    /// newer change pending.
+    stuck: BTreeMap<DocumentKey, Change>,
+    /// Documents that failed since they were last written: each one is reported once.
+    failing: BTreeSet<DocumentKey>,
     failures: Vec<SaveFailure>,
 }
 
@@ -52,16 +61,44 @@ impl JsonDocuments {
         })
     }
 
-    /// The saves that failed since the last call, without waiting for those under way.
+    /// The documents that began to fail since the last call, without waiting for the saves under
+    /// way.
     pub fn failures(&self) -> Vec<SaveFailure> {
         std::mem::take(&mut self.queue.lock().failures)
     }
 
-    fn enqueue(&self, key: DocumentKey, change: Change) {
-        if self.queue.lock().pending.insert(key, change).is_some() {
-            // A job is already on its way and will pick up the new value.
-            return;
+    /// Writes again what the disk refused: it may have room by now, and the user may never touch
+    /// these documents again. Does not wait.
+    pub fn retry(&self) {
+        let mut queue = self.queue.lock();
+        let stuck = std::mem::take(&mut queue.stuck);
+        let again: BTreeSet<_> = stuck.keys().chain(&queue.forgetting).copied().collect();
+        queue.pending.extend(stuck);
+        drop(queue);
+        for key in again {
+            self.submit(key);
         }
+    }
+
+    /// Whether boards that could not be read are kept next to the others. What they refer to must
+    /// be kept too.
+    pub fn has_boards_aside(&self) -> Result<bool, StorageError> {
+        self.writer.flush();
+        self.files.has_boards_aside()
+    }
+
+    fn enqueue(&self, key: DocumentKey, change: Change) {
+        let mut queue = self.queue.lock();
+        queue.stuck.remove(&key);
+        let is_on_its_way = queue.pending.insert(key, change).is_some();
+        drop(queue);
+        // The job already submitted will pick up the new value.
+        if !is_on_its_way {
+            self.submit(key);
+        }
+    }
+
+    fn submit(&self, key: DocumentKey) {
         let queue = self.queue.clone();
         self.writer.submit(move |files| queue.apply(key, files));
     }
@@ -86,12 +123,18 @@ impl Documents for JsonDocuments {
         self.enqueue(key, Change::Delete);
     }
 
+    fn forget_previous(&self, key: DocumentKey) {
+        self.queue.lock().forgetting.insert(key);
+        self.submit(key);
+    }
+
     fn keys(&self) -> Result<Vec<DocumentKey>, StorageError> {
         self.writer.flush();
         self.files.keys()
     }
 
     fn flush(&self) -> Vec<SaveFailure> {
+        self.retry();
         self.writer.flush();
         self.failures()
     }
@@ -117,16 +160,43 @@ impl SharedQueue {
 
     fn apply(&self, key: DocumentKey, files: &DocumentFiles) {
         // The lock is released before the slow part.
-        let Some(change) = self.lock().pending.remove(&key) else {
-            return;
-        };
-        let result = match change {
-            Change::Save(encode) => encode(files).and_then(|bytes| files.write(key, &bytes)),
-            Change::Delete => files.delete(key),
-        };
-        if let Err(error) = result {
-            tracing::error!(?key, %error, "a document was not saved");
-            self.lock().failures.push(SaveFailure { key, error });
+        let change = self.lock().pending.remove(&key);
+        let done = change.is_none_or(|change| self.perform(key, change, files));
+        if done && self.lock().forgetting.remove(&key) {
+            if let Err(error) = files.forget_previous(key) {
+                tracing::error!(?key, %error, "a backup still holds what was erased");
+                self.lock().forgetting.insert(key);
+            }
         }
+    }
+
+    /// Whether the change is on the disk.
+    fn perform(&self, key: DocumentKey, change: Change, files: &DocumentFiles) -> bool {
+        let bytes = match change {
+            Change::Save(encode) => encode(files).map(Some),
+            Change::Write(bytes) => Ok(Some(bytes)),
+            Change::Delete => Ok(None),
+        };
+        let (result, again) = match bytes {
+            Ok(Some(bytes)) => (files.write(key, &bytes), Some(Change::Write(bytes))),
+            Ok(None) => (files.delete(key), Some(Change::Delete)),
+            // Trying again would change nothing.
+            Err(error) => (Err(error), None),
+        };
+        let mut queue = self.lock();
+        let Err(error) = result else {
+            queue.failing.remove(&key);
+            return true;
+        };
+        if let Some(again) = again
+            && !queue.pending.contains_key(&key)
+        {
+            queue.stuck.insert(key, again);
+        }
+        if queue.failing.insert(key) {
+            tracing::error!(?key, %error, "a document was not saved");
+            queue.failures.push(SaveFailure { key, error });
+        }
+        false
     }
 }

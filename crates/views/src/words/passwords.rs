@@ -1,16 +1,21 @@
 //! The list of passwords, its vault, and what comes from another browser.
 
 use super::{Words, words};
+use solstice_application::features::import::ImportSource;
 use solstice_domain::importing::ImportFormat;
 use std::borrow::Cow;
 
 impl Words {
-    pub(crate) fn import_contents(self, format: ImportFormat) -> Cow<'static, str> {
-        match format {
-            ImportFormat::ChromiumBookmarks | ImportFormat::BookmarksHtml => {
+    pub(crate) fn import_contents(self, source: &ImportSource) -> Cow<'static, str> {
+        match (source.format, source.history.is_some()) {
+            (ImportFormat::ChromiumBookmarks | ImportFormat::BookmarksHtml, false) => {
                 self.import_bookmarks()
             }
-            ImportFormat::SidebarJson => self.import_sidebar(),
+            (ImportFormat::ChromiumBookmarks | ImportFormat::BookmarksHtml, true)
+            | (ImportFormat::FirefoxPlaces, _) => self.import_bookmarks_and_history(),
+            (ImportFormat::SidebarJson, false) => self.import_sidebar(),
+            (ImportFormat::SidebarJson, true) => self.import_sidebar_and_history(),
+            (ImportFormat::ChromiumHistory, _) => self.import_history(),
         }
     }
 
@@ -145,6 +150,11 @@ words! {
     import_look_again => "Look again" | "Chercher à nouveau";
     import_bookmarks => "Bookmarks" | "Signets";
     import_sidebar => "Spaces, pinned tabs and favourites" | "Espaces, onglets épinglés et favoris";
+    import_history => "History" | "Historique";
+    import_bookmarks_and_history => "Bookmarks and history" | "Signets et historique";
+    import_sidebar_and_history =>
+        "Spaces, pinned tabs, favourites and history"
+        | "Espaces, onglets épinglés, favoris et historique";
     import_action => "Import…" | "Importer…";
     import_action_from(name: &str) => "Import from {name}" | "Importer depuis {name}";
     import_from_file => "From a file" | "Depuis un fichier";

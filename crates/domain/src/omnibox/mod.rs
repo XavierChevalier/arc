@@ -7,6 +7,7 @@ mod calculator;
 mod candidates;
 mod completion;
 mod dedupe;
+mod discretion;
 mod fold;
 mod frecency;
 mod keyword;

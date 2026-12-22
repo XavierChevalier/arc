@@ -226,10 +226,18 @@ impl Vault {
         Ok(())
     }
 
+    /// Sites, names and sealed passwords leave the journal too. The change itself is done: failing
+    /// here does not undo it.
+    fn scrub(&self) {
+        if let Err(error) = database::scrub_journal(&self.connection) {
+            tracing::warn!(%error, "the journal of the passwords was not emptied");
+        }
+    }
+
     fn execute(&self, query: &str, id: i64) -> Result<usize, VaultError> {
-        self.connection
-            .execute(query, [id])
-            .map_err(|error| self.describe(error.into()))
+        let deleted = self.connection.execute(query, [id]);
+        self.scrub();
+        deleted.map_err(|error| self.describe(error.into()))
     }
 }
 
@@ -260,12 +268,16 @@ impl PasswordVault for Vault {
     }
 
     fn set_passphrase(&mut self, passphrase: &Secret) -> Result<(), VaultError> {
-        self.try_set_passphrase(passphrase)
-            .map_err(|f| self.describe(f))
+        let set = self.try_set_passphrase(passphrase);
+        // The key sealed with the former passphrase is there.
+        self.scrub();
+        set.map_err(|f| self.describe(f))
     }
 
     fn store(&mut self, credential: &NewCredential) -> Result<CredentialId, VaultError> {
-        self.try_store(credential).map_err(|f| self.describe(f))
+        let stored = self.try_store(credential);
+        self.scrub();
+        stored.map_err(|f| self.describe(f))
     }
 
     fn list(&self, profile: ProfileId) -> Result<Vec<CredentialSummary>, VaultError> {
@@ -298,7 +310,9 @@ impl PasswordVault for Vault {
     }
 
     fn reset(&mut self) -> Result<(), VaultError> {
-        self.try_reset().map_err(|f| self.describe(f))
+        let reset = self.try_reset();
+        self.scrub();
+        reset.map_err(|f| self.describe(f))
     }
 }
 

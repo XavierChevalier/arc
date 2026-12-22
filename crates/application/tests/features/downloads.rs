@@ -21,6 +21,7 @@ use solstice_application::features::toasts::{Message, Offer, ToastCommand};
 use solstice_application::features::windows::WindowCommand;
 use solstice_application::internal_page::{InternalPage, LibrarySection};
 use solstice_application::ports::engine::{EngineEvent, EngineRequest, TransferState};
+use solstice_application::ports::storage::DocumentKey;
 use solstice_application::ports::system::{AskId, FileDialogKind, SystemEvent};
 use solstice_application::state::{Overlay, Question};
 use solstice_application::{Documents, Event};

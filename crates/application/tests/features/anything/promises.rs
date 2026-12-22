@@ -2,6 +2,7 @@
 
 use super::world::{SECRET, World};
 use solstice_application::Effect;
+use solstice_application::effect::SystemRequest;
 use solstice_application::ports::engine::StorageKind;
 use solstice_application::state::{SavedWindow, State, Window, WindowKind};
 use solstice_domain::ids::TabId;
@@ -15,6 +16,9 @@ pub(super) fn broken(world: &mut World) -> Vec<String> {
     for effect in world.listen() {
         if matches!(effect, Effect::History(_)) && has_secret(&effect) {
             broken.push(format!("the history learns {effect:?}"));
+        }
+        if matches!(effect, Effect::System(SystemRequest::Fetch { .. })) && has_secret(&effect) {
+            broken.push(format!("a private window has {effect:?} fetched"));
         }
     }
     let state = world.browser.state();

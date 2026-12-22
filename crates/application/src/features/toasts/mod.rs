@@ -65,6 +65,9 @@ pub enum Message {
     BookmarksImported {
         tabs: usize,
     },
+    HistoryImported {
+        pages: usize,
+    },
     BookmarksExported {
         path: PathBuf,
     },
@@ -107,6 +110,10 @@ pub enum Problem {
     NotSaved(StorageError),
     /// A damaged document was replaced by its previous version.
     Recovered,
+    /// Pages of the history are still there, or did not come; the text says why.
+    HistoryUnchanged(String),
+    /// Another browser gave its bookmarks, and not its history.
+    HistoryLeftBehind,
     System(String),
 }
 
