@@ -19,6 +19,18 @@ const TITLES: [&str; 6] = [
     "NOTICE",
     "UNLICENSE",
 ];
+/// Texts for the libraries that forgot theirs, by preference.
+const STANDARD: [(&str, &str); 3] = [
+    (
+        "Apache-2.0",
+        include_str!("../../packaging/licences/Apache-2.0.txt"),
+    ),
+    ("MIT", include_str!("../../packaging/licences/MIT.txt")),
+    (
+        "MPL-2.0",
+        include_str!("../../packaging/licences/MPL-2.0.txt"),
+    ),
+];
 const RULE: &str = "\n----------------------------------------------------------------------\n";
 
 /// A library of somebody else that ends up in the program.
@@ -140,12 +152,15 @@ fn all_files(directory: &Path) -> Result<Vec<String>> {
     files.map(|path| read(path)).collect()
 }
 
-/// Spaces at the ends of lines and kinds of line ends make no difference between two licences.
 fn read(path: &Path) -> Result<String> {
     let text = fs::read(path).map_err(Failure::at(path))?;
-    let text = String::from_utf8_lossy(&text);
+    Ok(tidy(&String::from_utf8_lossy(&text)))
+}
+
+/// Spaces at the ends of lines and kinds of line ends make no difference between two licences.
+fn tidy(text: &str) -> String {
     let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
-    Ok(lines.join("\n").trim_matches('\n').to_owned())
+    lines.join("\n").trim_matches('\n').to_owned()
 }
 
 /// A list of the libraries, then each text once with the libraries it covers.
@@ -157,25 +172,21 @@ fn write(libraries: &[(Library, Vec<String>)]) -> Result<String> {
          The interface is written in Geist and Geist Mono, whose licence comes first below.\n\n\
          Libraries:\n\n",
     );
-    let mut covered: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut covered: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (library, texts) in libraries {
-        let terms = library.terms.as_deref();
-        let terms = match (terms, texts.is_empty()) {
-            (Some(terms), false) => terms.to_owned(),
-            (Some(terms), true) => format!("{terms} (its sources come without the text)"),
-            (None, false) => "see its text below".to_owned(),
-            (None, true) => {
-                let title = library.title();
-                return Err(Failure::Refused(format!("{title} has no licence")));
-            }
-        };
+        let title = library.title();
+        let terms = library.terms.as_deref().unwrap_or("see its text below");
         let place = library.repository.as_deref().unwrap_or("crates.io");
-        line(
-            &mut document,
-            &format!("{} - {terms} - {place}", library.title()),
-        );
+        line(&mut document, &format!("{title} - {terms} - {place}"));
+        let standard;
+        let texts = if texts.is_empty() {
+            standard = [standard_text(library)?];
+            &standard
+        } else {
+            texts.as_slice()
+        };
         for text in texts {
-            covered.entry(text).or_default().push(library.title());
+            covered.entry(text.clone()).or_default().push(title.clone());
         }
     }
     document.push_str(RULE);
@@ -186,9 +197,25 @@ fn write(libraries: &[(Library, Vec<String>)]) -> Result<String> {
         document.push_str(RULE);
         line(&mut document, &titles.join(", "));
         line(&mut document, "");
-        line(&mut document, text);
+        line(&mut document, &text);
     }
     Ok(document)
+}
+
+/// The usual text of one of the licences that a library names.
+fn standard_text(library: &Library) -> Result<String> {
+    let terms = library.terms.as_deref().unwrap_or_default();
+    let named = |name: &str| {
+        let is_apart = |character: char| character.is_whitespace() || "()/".contains(character);
+        terms.split(is_apart).any(|term| term == name)
+    };
+    let found = STANDARD.iter().find(|(name, _)| named(name));
+    found.map(|(_, text)| tidy(text)).ok_or_else(|| {
+        Failure::Refused(format!(
+            "{} comes without the text of its licence ({terms})",
+            library.title()
+        ))
+    })
 }
 
 fn line(document: &mut String, text: &str) {
@@ -263,9 +290,23 @@ mod tests {
     }
 
     #[test]
-    fn a_library_without_any_licence_stops_everything() {
-        let error = write(&[(library("mystery", None), Vec::new())]).unwrap_err();
-        assert!(error.to_string().contains("mystery"));
+    fn a_library_that_forgot_its_text_gets_the_usual_one() {
+        let document = write(&[
+            (library("both", Some("MIT/Apache-2.0")), Vec::new()),
+            (library("one", Some("MIT")), Vec::new()),
+        ])
+        .unwrap();
+        let after = |title: &str| document.rsplit_once(title).unwrap().1.trim_start();
+        assert!(after("both 1.0.0\n").starts_with("Apache License"));
+        assert!(after("one 1.0.0\n").starts_with("MIT License"));
+    }
+
+    #[test]
+    fn a_library_whose_licence_is_unknown_stops_everything() {
+        for terms in [None, Some("Proprietary"), Some("MIT-0")] {
+            let error = write(&[(library("mystery", terms), Vec::new())]).unwrap_err();
+            assert!(error.to_string().contains("mystery"), "{terms:?}");
+        }
     }
 
     #[test]
