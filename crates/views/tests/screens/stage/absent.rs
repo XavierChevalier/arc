@@ -1,11 +1,10 @@
 //! What a pane says when its page is not there.
 
-use super::situations::{STORY, in_french, on_page, reading, two_panes, window_of};
+use super::situations::{STORY, in_french, on_page, on_stage, reading, two_panes, window_of};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
 use solstice_application::features::command_bar::CommandBarCommand;
-use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::windows::WindowCommand;
 use solstice_domain::ids::TabId;
 use solstice_domain::omnibox::CommandBarMode;
@@ -27,7 +26,7 @@ fn failed(name: &str, url: &str) -> (Screen, TabId) {
 }
 
 fn title(screen: &Screen) -> String {
-    screen.find(role(Role::Heading)).name
+    screen.find(on_stage(role(Role::Heading))).name
 }
 
 #[test]
@@ -83,12 +82,12 @@ fn a_missing_file_has_no_host_to_blame() {
 #[test]
 fn a_page_that_failed_can_be_tried_again() {
     let (mut screen, tab) = failed("ERR_CONNECTION_REFUSED", STORY);
+    assert!(screen.frame().surfaces.is_empty(), "nothing shows behind");
     screen.click(button("Try again"));
     let reload = PageCommand::Reload {
         ignore_cache: false,
     };
     assert_eq!(screen.messages(), [Command::Page(tab, reload)]);
-    assert!(screen.frame().surfaces.is_empty(), "nothing shows behind");
 }
 
 #[test]
@@ -106,15 +105,19 @@ fn a_page_that_crashed_can_be_tried_again() {
 }
 
 #[test]
-fn a_page_put_aside_comes_back_on_demand() {
+fn a_tab_saved_with_no_page_in_it_can_be_corrected() {
     let (mut browser, tab) = reading();
     browser.arrange(|state| {
+        let saved = state.workspace.set_url(tab, "javascript:alert(1)");
+        saved.unwrap();
         state.pages.remove(&tab);
     });
     let mut screen = screen(browser);
-    screen.click(button("Show the page"));
-    let wake = TabCommand::Activate(tab.into());
-    assert_eq!(screen.messages(), [Command::from(wake)]);
+    assert_eq!(title(&screen), "This address does not lead to a page");
+    assert!(screen.exists("javascript:alert(1)"));
+    screen.click(on_stage(button("Edit address")));
+    let edit = CommandBarCommand::Open(CommandBarMode::EditAddress);
+    assert_eq!(screen.messages(), [Command::from(edit)]);
 }
 
 #[test]

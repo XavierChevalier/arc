@@ -41,7 +41,7 @@ fn line(view: &View<'_>, permission: PermissionKind) -> Element {
     let picto = icon(pictogram(permission)).square(18.0).shrink(0.0);
     row()
         .align(Align::Start)
-        .gap(12.0)
+        .gap(20.0)
         .padding_left(8.0)
         .child(picto.color(tokens.colors.accent).decorative())
         .child(lettering::body(tokens, view.words.permission_wish(permission)).fill_space())

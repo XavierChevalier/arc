@@ -1,6 +1,6 @@
 //! The bar above the card.
 
-use super::situations::{on_page, on_window, reading, window_of};
+use super::situations::{on_page, on_stage, on_window, reading, window_of};
 use crate::support::{Screen, screen};
 use solstice_application::Command;
 use solstice_application::features::browsing::PageCommand;
@@ -15,7 +15,7 @@ use solstice_domain::shortcuts::Platform;
 use solstice_domain::workspace::NewSpace;
 use solstice_testkit::browser::Browser;
 use solstice_ui::prelude::Role;
-use solstice_ui::testing::{button, role};
+use solstice_ui::testing::{button, key, role};
 
 fn with_toolbar() -> (Browser, TabId) {
     let (mut browser, tab) = reading();
@@ -39,8 +39,8 @@ fn last(screen: &Screen) -> Option<&Command> {
 
 #[test]
 fn the_toolbar_is_there_only_when_asked_for() {
-    assert!(!screen(reading().0).exists(role(Role::Toolbar)));
-    assert!(screen(with_toolbar().0).exists(role(Role::Toolbar)));
+    assert!(!screen(reading().0).exists(on_stage(role(Role::Toolbar))));
+    assert!(screen(with_toolbar().0).exists(on_stage(role(Role::Toolbar))));
 }
 
 #[test]
@@ -48,8 +48,8 @@ fn going_back_and_forward_needs_somewhere_to_go() {
     let (mut browser, tab) = with_toolbar();
     on_page(&mut browser, tab, |page| page.can_go_back = true);
     let mut screen = screen(browser);
-    assert!(screen.find(button("Forward")).disabled);
-    screen.click(button("Back"));
+    assert!(screen.find(on_stage(button("Forward"))).disabled);
+    screen.click(on_stage(button("Back")));
     assert_eq!(last(&screen), Some(&Command::Page(tab, PageCommand::Back)));
 }
 
@@ -57,14 +57,14 @@ fn going_back_and_forward_needs_somewhere_to_go() {
 fn the_reload_button_stops_a_page_that_loads() {
     let (browser, tab) = with_toolbar();
     let mut screen = screen(browser);
-    screen.click(button("Reload"));
+    screen.click(on_stage(button("Reload")));
     let reload = PageCommand::Reload {
         ignore_cache: false,
     };
     assert_eq!(last(&screen), Some(&Command::Page(tab, reload)));
     screen.set(|browser| on_page(browser, tab, |page| page.loading = true));
-    assert!(!screen.exists(button("Reload")));
-    screen.click(button("Stop loading"));
+    assert!(!screen.exists(on_stage(button("Reload"))));
+    screen.click(on_stage(button("Stop loading")));
     assert_eq!(last(&screen), Some(&Command::Page(tab, PageCommand::Stop)));
 }
 
@@ -139,7 +139,7 @@ fn a_mini_window_can_choose_another_space() {
 }
 
 #[test]
-fn a_mini_window_moves_and_closes_by_its_toolbar() {
+fn a_mini_window_moves_by_its_toolbar() {
     let (browser, _) = mini_window();
     let id = browser.window_id();
     let mut screen = window_of(browser, id);
@@ -149,9 +149,19 @@ fn a_mini_window_moves_and_closes_by_its_toolbar() {
     screen.move_pointer(empty, bar.y + bar.height / 2.0);
     screen.press_button(solstice_ui::PointerButton::Primary);
     assert_eq!(last(&screen), Some(&WindowCommand::StartMoving.into()));
-    screen.release_button(solstice_ui::PointerButton::Primary);
-    screen.click(button("Close window"));
-    assert_eq!(last(&screen), Some(&WindowCommand::Close.into()));
+}
+
+#[test]
+fn the_buttons_of_a_mini_window_cover_nothing_of_its_toolbar() {
+    let (browser, _) = mini_window();
+    let screen = screen(browser);
+    let own = screen.bounds(key("window-controls"));
+    let bar = screen.bounds(role(Role::Toolbar));
+    assert!(own.x > bar.x && own.x + own.width <= bar.x + bar.width);
+    for control in screen.find_all(role(Role::Button).within(role(Role::Toolbar))) {
+        let end = control.bounds.x + control.bounds.width;
+        assert!(end <= own.x, "{} is covered", control.name);
+    }
 }
 
 #[test]
@@ -161,13 +171,12 @@ fn on_a_mac_the_buttons_of_the_system_have_their_room() {
     let screen = screen(browser);
     let start = screen.bounds(role(Role::Toolbar)).x;
     assert!(screen.bounds(button("Back")).x - start > 60.0);
-    assert!(!screen.exists(button("Close window")));
 }
 
 #[test]
 fn the_tooltip_of_a_button_teaches_its_keys() {
     let mut screen = screen(with_toolbar().0);
-    screen.hover(button("Reload"));
+    screen.hover(on_stage(button("Reload")));
     screen.advance(1_000.0);
     let words = screen.tooltip().unwrap();
     assert!(

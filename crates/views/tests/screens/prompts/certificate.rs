@@ -1,6 +1,6 @@
 //! A site that cannot prove who it is.
 
-use super::{REQUEST, answers, asked, title};
+use super::{REQUEST, asked, given, title};
 use crate::stage::situations::{ask, in_french, reading};
 use crate::support::screen;
 use solstice_application::features::prompts::{Answer, PageQuestion};
@@ -64,19 +64,20 @@ fn each_kind_of_doubt_has_its_words() {
 
 #[test]
 fn going_on_takes_one_more_step() {
-    let (mut screen, id) = asked(expired());
-    assert!(!screen.exists(button("Open anyway, without protection")));
-    screen.click(button("Details"));
-    screen.settle();
-    for detail in [
-        "Example Trust Services",
-        "1 September 2020",
-        "ERR_CERT_DATE_INVALID",
-    ] {
-        assert!(screen.exists(detail), "{detail}");
-    }
-    screen.click(button("Open anyway, without protection"));
-    assert_eq!(screen.messages(), answers(id, [Answer::Accept]));
+    let answer = given(expired(), |screen| {
+        assert!(!screen.exists(button("Open anyway, without protection")));
+        screen.click(button("Details"));
+        screen.settle();
+        for detail in [
+            "Example Trust Services",
+            "1 September 2020",
+            "ERR_CERT_DATE_INVALID",
+        ] {
+            assert!(screen.exists(detail), "{detail}");
+        }
+        screen.click(button("Open anyway, without protection"));
+    });
+    assert_eq!(answer, Answer::Accept);
 }
 
 #[test]

@@ -22,6 +22,8 @@ use std::borrow::Cow;
 
 /// Room for the three buttons macOS keeps in the corner of a window.
 const SYSTEM_BUTTONS: f32 = 66.0;
+/// Room for those that the frame of a mini window draws over the end of the bar.
+const OWN_BUTTONS: f32 = 78.0;
 
 pub(super) fn view(view: &View<'_>, area: Area) -> Element {
     let tab = view.state.active_tab(view.window);
@@ -43,7 +45,9 @@ pub(super) fn view(view: &View<'_>, area: Area) -> Element {
             .on_double_click(WindowCommand::ToggleMaximized.into())
             .child(spacer())
             .children(tab.map(|_| destination(view)))
-            .children((!on_mac).then(|| close_window(view)))
+            .when(!on_mac && !view.window.fullscreen, |bar| {
+                bar.padding_right(OWN_BUTTONS)
+            })
     } else {
         bar
     };
@@ -231,10 +235,4 @@ fn destination(view: &View<'_>) -> Element {
         .gap(1.0)
         .children(keep)
         .children(others)
-}
-
-fn close_window(view: &View<'_>) -> Element {
-    icon_button(view.tokens(), "close", view.words.window_close())
-        .margin_left(2.0)
-        .on_click(WindowCommand::Close.into())
 }

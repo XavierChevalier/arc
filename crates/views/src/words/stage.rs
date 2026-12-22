@@ -15,7 +15,6 @@ words! {
     /// On the button of a mini window that moves its page to a space.
     page_keep_in(space: &str) => "Keep in {space}" | "Garder dans {space}";
     page_choose_space => "Choose another space" | "Choisir un autre espace";
-    window_close => "Close window" | "Fermer la fenêtre";
 
     // Panes.
     pane_named(title: &str) => "Pane: {title}" | "Volet : {title}";
@@ -37,9 +36,7 @@ words! {
     clear_sky_mini => "Where to?" | "Où allons-nous ?";
 
     // The page is not here.
-    tab_asleep => "This page is resting" | "Cette page est au repos";
-    tab_asleep_hint => "It was put aside to free memory. It comes back where you left it." | "Elle a été mise de côté pour libérer de la mémoire. Vous la retrouverez telle quelle.";
-    tab_wake => "Show the page" | "Afficher la page";
+    tab_unreadable_hint => "Solstice only opens pages and files. This tab was saved or received with something else." | "Solstice n’ouvre que des pages et des fichiers. Cet onglet a été enregistré ou reçu avec autre chose.";
     tab_elsewhere => "This page is in another window" | "Cette page est dans une autre fenêtre";
     tab_elsewhere_hint => "A page can only be in one place at a time." | "Une page ne peut être qu’à un seul endroit à la fois.";
     tab_bring_here => "Bring it here" | "L’afficher ici";

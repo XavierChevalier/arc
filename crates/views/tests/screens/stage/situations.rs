@@ -16,10 +16,16 @@ use solstice_domain::settings::LanguagePreference;
 use solstice_domain::web_address::connection_security;
 use solstice_domain::workspace::SplitSide;
 use solstice_testkit::browser::{Browser, WINDOW};
-use solstice_ui::testing::Harness;
+use solstice_ui::prelude::Role;
+use solstice_ui::testing::{Harness, Query, role};
 use solstice_views::NoImages;
 
 pub(crate) const STORY: &str = "https://example.com/stories/lisbon";
+
+/// On the card or in the bar above it: the sidebar has buttons of the same name.
+pub(crate) fn on_stage(query: impl Into<Query>) -> Query {
+    query.into().within(role(Role::Main))
+}
 
 /// A browser with one page on screen.
 pub(crate) fn reading() -> (Browser, TabId) {

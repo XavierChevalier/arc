@@ -6,7 +6,7 @@
     reason = "a test that goes wrong should stop at once"
 )]
 
-use super::situations::{STORY, on_page, on_window, reading, split, two_panes};
+use super::situations::{STORY, on_page, on_stage, on_window, reading, split, two_panes};
 use crate::support::{Screen, screen};
 use proptest::prelude::*;
 use solstice_application::Command;
@@ -95,7 +95,7 @@ fn dragging_a_divider_gives_room_to_a_pane() {
 #[test]
 fn a_double_click_on_a_divider_evens_its_two_panes_only() {
     let mut screen = screen(with_ratios(&[0.2, 0.4, 0.4]));
-    let divider = screen.find_all(role(Role::Splitter))[0].bounds;
+    let divider = screen.find_all(on_stage(role(Role::Splitter)))[0].bounds;
     screen.click_at(divider.x + 4.0, divider.y + 100.0);
     screen.click_at(divider.x + 4.0, divider.y + 100.0);
     let asked = position_asked(&screen);
@@ -109,14 +109,14 @@ fn the_keyboard_moves_a_divider_too() {
     screen.press_key(Key::ArrowRight);
     let wider = position_asked(&screen);
     screen.press_key(Key::ArrowLeft);
-    assert!(position_asked(&screen) < 0.5 && wider > 0.5);
+    let back = position_asked(&screen);
+    assert!(wider > 0.5 && (back - 0.5).abs() < 0.01, "{wider}, {back}");
 }
 
 #[test]
 fn the_bar_of_a_pane_moves_turns_detaches_and_closes_it() {
     let (browser, tabs) = two_panes();
     let split = browser.state().workspace.split_of(tabs[0]).unwrap().id;
-    let mut screen = screen(browser);
     let title = "Three days in Lisbon";
     let expected: [(&str, Command); 4] = [
         (
@@ -138,6 +138,7 @@ fn the_bar_of_a_pane_moves_turns_detaches_and_closes_it() {
         ("Close", TabCommand::Close(tabs[0].into()).into()),
     ];
     for (action, command) in expected {
+        let mut screen = screen(two_panes().0);
         press(&mut screen, title, action);
         assert_eq!(screen.messages().last(), Some(&command), "{action}");
     }
@@ -170,8 +171,8 @@ fn the_bar_stays_folded_until_the_pointer_comes() {
 #[test]
 fn a_page_alone_has_no_bar() {
     let screen = screen(reading().0);
-    assert!(!screen.exists(role(Role::Toolbar)));
-    assert!(!screen.exists(role(Role::Splitter)));
+    assert!(!screen.exists(on_stage(role(Role::Toolbar))));
+    assert!(!screen.exists(on_stage(role(Role::Splitter))));
 }
 
 #[test]
@@ -213,8 +214,8 @@ fn a_page_that_covers_the_window_is_alone_in_it() {
         [page.rect.width, page.rect.height],
         [WINDOW.width, WINDOW.height]
     );
-    assert!(!screen.exists(role(Role::Toolbar)));
-    assert!(!screen.exists(role(Role::Splitter)));
+    assert!(!screen.exists(on_stage(role(Role::Toolbar))));
+    assert!(!screen.exists(on_stage(role(Role::Splitter))));
 }
 
 proptest! {
@@ -222,7 +223,7 @@ proptest! {
     #[test]
     fn a_divider_stays_between_its_neighbours(first in 0.2_f32..0.4, second in 0.2_f32..0.4, by in -900.0_f32..900.0) {
         let mut screen = screen(with_ratios(&[first, second, 1.0 - first - second]));
-        let divider = screen.find_all(role(Role::Splitter))[0].bounds;
+        let divider = screen.find_all(on_stage(role(Role::Splitter)))[0].bounds;
         let [x, y] = [divider.x + divider.width / 2.0, divider.y + 60.0];
         screen.move_pointer(x, y);
         screen.press_button(solstice_ui::PointerButton::Primary);

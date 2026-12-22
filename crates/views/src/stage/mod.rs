@@ -30,6 +30,7 @@ pub(crate) fn view(view: &View<'_>) -> Element {
     let page_menu = window.page_menu.as_ref();
     column()
         .key("stage")
+        .role(Role::Main)
         .absolute()
         .inset(0.0)
         .children(toolbar)

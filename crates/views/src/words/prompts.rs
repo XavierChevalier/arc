@@ -102,13 +102,14 @@ words! {
 
     // Dialogs of pages.
     ask_dialog_ok => "OK" | "OK";
+    ask_silence => "Show no more messages" | "Ne plus afficher de messages";
     ask_dialog_answer => "Your answer" | "Votre réponse";
     ask_unknown_site => "This page" | "Cette page";
 
     // Passwords.
     ask_save_password => "Save this password?" | "Enregistrer ce mot de passe ?";
     ask_update_password => "Update this password?" | "Mettre à jour ce mot de passe ?";
-    ask_save_password_hint => "It stays on this computer, in the keyring of the system." | "Il reste sur cet ordinateur, dans le trousseau du système.";
+    ask_save_password_hint => "It stays on this computer, encrypted." | "Il reste sur cet ordinateur, chiffré.";
     ask_no_user_name => "No user name" | "Sans nom d’utilisateur";
     ask_save_action => "Save" | "Enregistrer";
     ask_update_action => "Update" | "Mettre à jour";

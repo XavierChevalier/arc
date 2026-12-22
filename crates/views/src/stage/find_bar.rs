@@ -7,10 +7,12 @@ use solstice_application::features::find::FindCommand;
 use solstice_domain::ids::TabId;
 use solstice_domain::page::FindState;
 use solstice_ui::controls::{icon_button, panel};
-use solstice_ui::motion;
+use solstice_ui::motion::{self, Motion};
 use solstice_ui::prelude::*;
 
 const WIDTH: f32 = 330.0;
+/// Until the page has answered to the first letter, nothing is found either: that must not flash.
+const SOFTLY: Motion = Motion::Tween { millis: 450.0 };
 const SHIFT: Modifiers = Modifiers {
     shift: true,
     ..Modifiers::NONE
@@ -82,18 +84,27 @@ fn field(view: &View<'_>, find: &FindState) -> Element {
 /// Said aloud, since the page moves without a word.
 fn count(view: &View<'_>, find: &FindState) -> Element {
     let tokens = view.tokens();
-    let (words, color) = if find.query.is_empty() {
-        ("".into(), tokens.colors.text_muted)
+    let words = if find.query.is_empty() {
+        "".into()
     } else if find.found_nothing() {
-        (view.words.find_nothing(), tokens.colors.danger)
+        view.words.find_nothing()
     } else {
-        let count = view.words.find_count(find.current, find.total);
-        (count, tokens.colors.text_muted)
+        view.words.find_count(find.current, find.total)
     };
-    lettering::written(words, tokens.fonts.body, color)
+    let shown = lettering::muted(tokens, words.clone())
         .single_line()
+        .decorative();
+    let shown = if find.found_nothing() {
+        let shown = shown.color(tokens.colors.danger).key("nothing");
+        shown.enter(Presence::fade(), SOFTLY)
+    } else {
+        shown.key("count")
+    };
+    row()
         .shrink(0.0)
         .padding_x(6.0)
         .role(Role::Status)
         .live()
+        .label(words)
+        .child(shown)
 }
