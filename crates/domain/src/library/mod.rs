@@ -8,7 +8,7 @@ mod units;
 
 pub use danger::{Danger, Platform, danger_of};
 pub use file_name::{sanitize_file_name, unique_file_name};
-pub use history::{Arrival, CivilDate, DayGroup, DayLabel, Weekday, group_by_day, recordable_url};
+pub use history::{Arrival, CivilDate, DayGroup, DayLabel, Weekday, day_of, group_by_day, recordable_url};
 pub use transfer::{TransferMeter, overall_progress};
 pub use units::{UnitLanguage, human_duration, human_size, human_speed};
 

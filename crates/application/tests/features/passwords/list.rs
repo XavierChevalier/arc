@@ -8,6 +8,7 @@ use solstice_application::features::tabs::TabCommand;
 use solstice_application::features::toasts::Message;
 use solstice_application::ports::storage::{RandomBytes, VaultError};
 use solstice_application::state::{Overlay, Question};
+use solstice_domain::credentials::PasswordRecipe;
 use solstice_domain::page::Disposition;
 use solstice_domain::time::SECOND;
 
@@ -123,6 +124,34 @@ fn a_new_password_is_made_of_random_bytes_and_copied() {
 }
 
 #[test]
+fn a_change_of_recipe_makes_the_password_on_screen_again_without_copying_it() {
+    let mut browser = list();
+    let short = PasswordRecipe {
+        length: 12,
+        symbols: false,
+        ..PasswordRecipe::default()
+    };
+    browser.send(PasswordCommand::ChangeRecipe(short));
+    assert_eq!(vault_requests(&mut browser), [], "nothing is on screen yet");
+    browser.send(PasswordCommand::Generate);
+    draw(&mut browser, 512);
+    browser.take_effects();
+    let shorter = PasswordRecipe {
+        length: 10,
+        ..short
+    };
+    browser.send(PasswordCommand::ChangeRecipe(shorter));
+    draw(&mut browser, 512);
+    let made = browser.state().vault.generated.clone().unwrap();
+    assert_eq!(made.reveal().chars().count(), 10);
+    assert!(made.reveal().chars().all(char::is_alphanumeric));
+    assert!(browser.take_system_requests().is_empty());
+    browser.send(PasswordCommand::CopyGenerated);
+    let requests = browser.take_system_requests();
+    assert_eq!(requests, [SystemRequest::CopySecret(made)]);
+}
+
+#[test]
 fn too_few_random_bytes_make_no_password() {
     let mut browser = list();
     browser.send(PasswordCommand::Generate);
@@ -209,4 +238,41 @@ fn a_list_out_of_date_is_asked_again() {
     let mut browser = list();
     browser.storage(StorageEvent::VaultRefused(VaultError::NotFound));
     assert_eq!(vault_requests(&mut browser), [VaultRequest::Refresh]);
+}
+
+#[test]
+fn a_passphrase_being_typed_goes_away_once_the_vault_has_it() {
+    let mut browser = list();
+    let known = browser.state().vault.credentials.clone();
+    let typed = |browser: &Browser| browser.state().vault.passphrase.clone();
+    let passphrase = Secret::new("sunrise over the lake");
+    browser.send(PasswordCommand::TypePassphrase(passphrase.clone()));
+    browser.send(PasswordCommand::ShowPassphrase(true));
+    browser.send(PasswordCommand::TypePassphrase(Secret::new("too short")));
+    browser.send(PasswordCommand::SetPassphrase(Secret::new("too short")));
+    browser.storage(StorageEvent::VaultRefused(VaultError::WeakPassphrase));
+    let form = typed(&browser).unwrap();
+    assert!(form.is_visible, "it can be corrected");
+    assert_eq!(form.text, Secret::new("too short"));
+    browser.send(PasswordCommand::TypePassphrase(passphrase.clone()));
+    assert_eq!(browser.state().vault.problem, None);
+    browser.send(PasswordCommand::SetPassphrase(passphrase));
+    vault_is(&mut browser, VaultState::Ready, known);
+    assert_eq!(typed(&browser), None);
+    assert!(browser.state().vault.has_passphrase);
+}
+
+#[test]
+fn a_passphrase_being_typed_does_not_outlive_its_page() {
+    for leave in [
+        |browser: &mut Browser| browser.send(PasswordCommand::CancelPassphrase),
+        |browser: &mut Browser| {
+            browser.open("https://news.example/");
+        },
+    ] {
+        let mut browser = list();
+        browser.send(PasswordCommand::TypePassphrase(Secret::new("sunrise")));
+        leave(&mut browser);
+        assert_eq!(browser.state().vault.passphrase, None);
+    }
 }

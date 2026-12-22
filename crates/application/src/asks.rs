@@ -3,6 +3,7 @@
 pub(crate) use crate::ports::system::AskId;
 
 use crate::ports::engine::RequestId;
+use solstice_domain::credentials::PasswordRecipe;
 use solstice_domain::ids::{BoardId, CredentialId, DownloadId, FolderId, TabId, WindowId};
 use std::collections::BTreeMap;
 
@@ -39,7 +40,12 @@ pub(crate) enum Purpose {
     CopyPassword(CredentialId),
     /// Whether the password just sent by a page is the one already saved.
     ComparePassword(TabId),
-    GeneratePassword,
+    GeneratePassword {
+        /// The wishes may change before the answer comes.
+        recipe: PasswordRecipe,
+        /// To the clipboard, at once.
+        copy: bool,
+    },
 }
 
 #[derive(Clone, Debug, Default)]

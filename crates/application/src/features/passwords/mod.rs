@@ -2,10 +2,12 @@
 //! or the row the user asked to see.
 
 mod forms;
+mod passphrase;
 mod saving;
 mod showing;
 
 pub use forms::suggestions;
+pub use passphrase::{PassphraseForm, PassphraseProblem};
 pub(crate) use saving::{never_save, save};
 pub(crate) use showing::{settle, tick};
 
@@ -20,7 +22,7 @@ use crate::ports::storage::{VaultError, VaultState};
 use crate::reply::Reply;
 use crate::state::Question;
 use saving::{Login, Saving};
-use solstice_domain::credentials::{CredentialSummary, NeverSaveSite};
+use solstice_domain::credentials::{CredentialSummary, NeverSaveSite, PasswordRecipe};
 use solstice_domain::ids::{CredentialId, ProfileId, TabId};
 use solstice_domain::time::Timestamp;
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +33,10 @@ pub enum PasswordCommand {
     Unlock(Secret),
     Lock,
     SetPassphrase(Secret),
+    /// What the passphrase becomes while the user types it. Opens the form if needed.
+    TypePassphrase(Secret),
+    ShowPassphrase(bool),
+    CancelPassphrase,
     /// Shows one password; hides the others.
     Reveal(CredentialId),
     Hide,
@@ -43,6 +49,9 @@ pub enum PasswordCommand {
     },
     /// Offers a new strong password, copied to the clipboard.
     Generate,
+    /// How passwords are made from now on; the one on screen is made again.
+    ChangeRecipe(PasswordRecipe),
+    CopyGenerated,
     AllowSaving(NeverSaveSite),
     /// Erases everything. Asks for confirmation.
     Reset,
@@ -61,6 +70,9 @@ pub struct Vault {
     pub generated: Option<Secret>,
     /// A passphrase opens the vault, rather than the keychain of the system: it can be locked.
     pub has_passphrase: bool,
+    pub recipe: PasswordRecipe,
+    /// Being typed.
+    pub passphrase: Option<PassphraseForm>,
     /// The last passphrase was wrong or too short.
     pub problem: Option<PassphraseProblem>,
     /// Pages with a login form on screen.
@@ -74,12 +86,6 @@ pub struct Vault {
     changes_passphrase: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum PassphraseProblem {
-    Wrong,
-    TooShort,
-}
-
 impl Default for Vault {
     fn default() -> Self {
         Self {
@@ -87,6 +93,8 @@ impl Default for Vault {
             query: String::new(),
             credentials: Vec::new(),
             revealed: None,
+            recipe: PasswordRecipe::default(),
+            passphrase: None,
             problem: None,
             generated: None,
             has_passphrase: false,
@@ -129,12 +137,21 @@ pub(crate) fn handle(ctx: &mut Context<'_>, command: PasswordCommand) {
             vault.changes_passphrase = true;
             ctx.effect(Effect::Vault(VaultRequest::SetPassphrase(passphrase)));
         }
+        C::TypePassphrase(text) => vault.type_passphrase(text),
+        C::ShowPassphrase(is_visible) => vault.show_passphrase(is_visible),
+        C::CancelPassphrase => vault.forget_passphrase(),
         C::Reveal(id) => showing::ask(ctx, id, Purpose::ShowPassword(id)),
         C::Hide => vault.hide(),
         C::Copy(id) => showing::ask(ctx, id, Purpose::CopyPassword(id)),
         C::Delete(id) => ctx.effect(Effect::Vault(VaultRequest::Delete(id))),
         C::Fill { tab, credential } => forms::fill(ctx, tab, credential),
-        C::Generate => showing::generate(ctx),
+        C::Generate => showing::generate(ctx, true),
+        C::ChangeRecipe(recipe) => showing::change_recipe(ctx, recipe),
+        C::CopyGenerated => {
+            if let Some(password) = vault.generated.clone() {
+                showing::copy(ctx, password);
+            }
+        }
         C::AllowSaving(NeverSaveSite { profile, origin }) => {
             ctx.state.never_save.remove(profile, &origin);
         }
@@ -183,7 +200,9 @@ pub(crate) fn on_reply(ctx: &mut Context<'_>, purpose: &Purpose, reply: Reply) {
         (Purpose::ComparePassword(tab), Reply::SamePassword(same)) => {
             saving::compared(ctx, *tab, same);
         }
-        (Purpose::GeneratePassword, Reply::RandomBytes(bytes)) => showing::made(ctx, &bytes),
+        (Purpose::GeneratePassword { recipe, copy }, Reply::RandomBytes(bytes)) => {
+            showing::made(ctx, recipe, &bytes, *copy);
+        }
         _ => {}
     }
 }
@@ -204,10 +223,10 @@ pub(crate) fn changed(
         VaultState::Ready => vault.has_passphrase || vault.changes_passphrase,
         VaultState::NoKeychain | VaultState::KeyLost => false,
     };
-    vault.changes_passphrase = false;
-    if state == VaultState::Ready {
-        vault.problem = None;
+    if opened || vault.changes_passphrase {
+        vault.forget_passphrase();
     }
+    vault.changes_passphrase = false;
     let is_known = |id| vault.credentials.iter().any(|known| known.id == id);
     let still_there = vault.revealed.as_ref().is_some_and(|(id, _)| is_known(*id));
     if state != VaultState::Ready || vault.revealed.is_some() && !still_there {
@@ -227,7 +246,10 @@ pub(crate) fn refused(ctx: &mut Context<'_>, error: &VaultError) {
     vault.compared.clear();
     vault.forget_sent();
     match error {
-        VaultError::WrongPassphrase => vault.problem = Some(PassphraseProblem::Wrong),
+        VaultError::WrongPassphrase => {
+            vault.forget_passphrase();
+            vault.problem = Some(PassphraseProblem::Wrong);
+        }
         VaultError::WeakPassphrase => vault.problem = Some(PassphraseProblem::TooShort),
         VaultError::Locked => is_locked(ctx),
         // The list was out of date: the vault sends the right one.

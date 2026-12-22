@@ -205,7 +205,7 @@ fn reply(ctx: &mut Context<'_>, ask: AskId, reply: Reply) {
         | Purpose::ShowPassword(_)
         | Purpose::CopyPassword(_)
         | Purpose::ComparePassword(_)
-        | Purpose::GeneratePassword => passwords::on_reply(ctx, &purpose, reply),
+        | Purpose::GeneratePassword { .. } => passwords::on_reply(ctx, &purpose, reply),
     }
 }
 

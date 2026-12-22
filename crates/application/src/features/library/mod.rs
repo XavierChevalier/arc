@@ -56,7 +56,7 @@ pub struct HistoryList {
     pub entries: Vec<HistoryEntry>,
     pub loading: bool,
     /// Where the next page starts; `None` when everything is loaded.
-    pub(crate) next: Option<HistoryCursor>,
+    pub next: Option<HistoryCursor>,
     pub(crate) ask: Option<AskId>,
 }
 

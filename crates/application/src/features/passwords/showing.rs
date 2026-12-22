@@ -46,19 +46,35 @@ pub(super) fn copy(ctx: &mut Context<'_>, password: Secret) {
 }
 
 /// The core has no randomness of its own.
-pub(super) fn generate(ctx: &mut Context<'_>) {
-    let ask = ctx.ask(Purpose::GeneratePassword);
-    let count = PasswordRecipe::default().random_bytes_needed();
+pub(super) fn generate(ctx: &mut Context<'_>, copy: bool) {
+    let recipe = ctx.state.vault.recipe;
+    let ask = ctx.ask(Purpose::GeneratePassword { recipe, copy });
+    let count = recipe.random_bytes_needed();
     ctx.effect(Effect::Vault(VaultRequest::DrawRandomBytes { ask, count }));
 }
 
-pub(super) fn made(ctx: &mut Context<'_>, bytes: &RandomBytes) {
-    match generate_password(&PasswordRecipe::default(), bytes.as_slice()) {
+pub(super) fn change_recipe(ctx: &mut Context<'_>, recipe: PasswordRecipe) {
+    ctx.state.vault.recipe = recipe;
+    if ctx.state.vault.generated.is_some() {
+        // Not copied: the clipboard would change at each step of a slider.
+        generate(ctx, false);
+    }
+}
+
+pub(super) fn made(
+    ctx: &mut Context<'_>,
+    recipe: &PasswordRecipe,
+    bytes: &RandomBytes,
+    copied: bool,
+) {
+    match generate_password(recipe, bytes.as_slice()) {
         Ok(password) => {
             let password = Secret::new(password);
             ctx.state.vault.generated = Some(password.clone());
             ctx.state.vault.hides_at = Some(ctx.now.plus(SHOWN_FOR));
-            copy(ctx, password);
+            if copied {
+                copy(ctx, password);
+            }
         }
         // The system gave fewer bytes than asked.
         Err(error) => ctx.say(Message::Problem(Problem::System(error.to_string()))),
@@ -78,8 +94,10 @@ pub(crate) fn settle(ctx: &mut Context<'_>) {
     let (pages, vault) = (&state.pages, &mut state.vault);
     vault.compared.retain(|tab, _| pages.contains_key(tab));
     vault.login_forms.retain(|tab| pages.contains_key(tab));
-    if state.vault.hides_at.is_some() && !is_on_screen(state) {
+    let holds_secrets = vault.hides_at.is_some() || vault.passphrase.is_some();
+    if holds_secrets && !is_on_screen(state) {
         state.vault.hide();
+        state.vault.forget_passphrase();
     }
 }
 
