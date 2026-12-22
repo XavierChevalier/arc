@@ -120,6 +120,11 @@ fn the_desktop_entry_starts_the_program_and_shows_its_icon() {
         let icon = format!("share/icons/hicolor/{size}/apps/{}.png", entry["Icon"]);
         assert!(contents.contains_key(Path::new(&icon)), "{icon}");
     }
+    let symbolic = format!(
+        "share/icons/hicolor/symbolic/apps/{}-symbolic.svg",
+        entry["Icon"]
+    );
+    assert!(contents.contains_key(Path::new(&symbolic)));
     // Desktops recognise the windows by this name, which is the one they are given.
     assert_eq!(entry["StartupWMClass"], PROGRAM);
 }

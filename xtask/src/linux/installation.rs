@@ -10,6 +10,8 @@ use std::path::Path;
 
 pub(super) const DESKTOP_ENTRY: &str = include_str!("../../../packaging/linux/solstice.desktop");
 const METAINFO: &str = include_str!("../../../packaging/linux/metainfo.xml");
+/// One colour, which desktops choose: for places where a picture would be too much.
+const MARK: &str = include_str!("../../../assets/brand/mark.svg");
 const COPYRIGHT: &str = include_str!("../../../packaging/linux/copyright");
 
 /// What an installation is made of.
@@ -109,6 +111,10 @@ fn presentation(tree: &mut Tree, parts: Parts<'_>) -> Result<()> {
     tree.bytes(
         format!("share/icons/hicolor/scalable/apps/{PROGRAM}.svg"),
         Icon::svg(),
+    );
+    tree.bytes(
+        format!("share/icons/hicolor/symbolic/apps/{PROGRAM}-symbolic.svg"),
+        MARK,
     );
     Ok(())
 }

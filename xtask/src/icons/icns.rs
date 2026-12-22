@@ -79,7 +79,17 @@ mod tests {
             .filter(|(_, content)| !content.starts_with(b"ARGB"))
             .map(|(name, content)| (name, image::load_from_memory(content).unwrap().width()))
             .collect();
-        let expected: Vec<_> = PNG.iter().map(|(name, side)| (&name[..], *side)).collect();
+        // The last four are for screens with twice as many pixels: 16, 32, 128 and 256 points.
+        let expected: [(&[u8], u32); 8] = [
+            (b"ic07", 128),
+            (b"ic08", 256),
+            (b"ic09", 512),
+            (b"ic10", 1024),
+            (b"ic11", 32),
+            (b"ic12", 64),
+            (b"ic13", 256),
+            (b"ic14", 512),
+        ];
         assert_eq!(sides, expected);
     }
 
