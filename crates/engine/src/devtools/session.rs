@@ -65,6 +65,12 @@ impl State {
     pub(super) fn sessions(&self) -> impl Iterator<Item = &Session> {
         self.sessions.iter()
     }
+
+    /// The number of the next command.
+    pub(super) fn next(&mut self) -> i32 {
+        self.last = self.last.wrapping_add(1).max(1);
+        self.last
+    }
 }
 
 impl DevTools {
@@ -183,17 +189,6 @@ impl Page {
         }
     }
 
-    /// A page opened by another one may keep its globals when it leaves its first, empty document.
-    /// Chromium then does not run our scripts again. They notice, but only once the document is
-    /// complete, which would show.
-    pub(crate) fn move_scripts_in(self: &Arc<Self>) {
-        let documents: Vec<_> = lock(&self.tools.state).worlds.all().cloned().collect();
-        for document in documents {
-            self.run(&document, &scripts::ask("moveIn", &[]));
-        }
-        self.refresh_script(Slot::Tweaks);
-    }
-
     /// Replaces a script everywhere in the page after it changed.
     pub(crate) fn refresh_script(self: &Arc<Self>, slot: Slot) {
         let sessions = lock(&self.tools.state).sessions.clone();
@@ -253,18 +248,6 @@ impl Page {
         });
     }
 
-    /// Who answers for a frame, once its document is there.
-    pub(crate) fn session_of(&self, frame: &str) -> Option<Session> {
-        let state = lock(&self.tools.state);
-        let mut documents = state
-            .worlds
-            .all()
-            .filter(|document| document.frame == frame);
-        documents
-            .next_back()
-            .map(|document| document.session.clone())
-    }
-
     /// Sends a command whose answer does not matter.
     pub(crate) fn tell(self: &Arc<Self>, session: &Session, command: &Command) {
         let method = command.method;
@@ -283,8 +266,7 @@ impl Page {
     ) {
         let id = {
             let mut state = lock(&self.tools.state);
-            state.last = state.last.wrapping_add(1).max(1);
-            let id = state.last;
+            let id = state.next();
             state.waiting.insert(id, Box::new(then));
             id
         };

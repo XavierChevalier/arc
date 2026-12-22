@@ -1,8 +1,8 @@
 //! What the application can ask our script to do.
 
-use super::protocol::evaluate;
+use super::protocol::{Command, evaluate};
 use super::scripts;
-use super::worlds::Document;
+use super::worlds::{Document, Session};
 use crate::locks::lock;
 use crate::page::Page;
 use serde_json::Value;
@@ -21,6 +21,13 @@ impl Page {
             documents,
             scripts::ask("fill", &[username, password.reveal()]),
         );
+    }
+
+    /// Presses or releases a key, in its turn among the usual events. False when nobody listens.
+    pub(crate) fn strike(&self, key: Value) -> bool {
+        let id = lock(&self.tools.state).next();
+        let command = Command::new("Input.dispatchKeyEvent", key);
+        self.transmit(&command.encode(id, &Session::Page))
     }
 
     pub(crate) fn toggle_playback(self: &Arc<Self>) {

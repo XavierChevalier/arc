@@ -1,8 +1,10 @@
 //! Chromium wants a key stroke as a press, the characters it types, then a release.
 
 use super::input::flags;
+use super::layouts::foreign;
 use cef::sys::cef_event_flags_t as Flag;
 use cef::{KeyEvent, KeyEventType};
+use serde_json::Value;
 use solstice_application::ports::engine::{Buttons, KeyInput, Modifiers};
 
 #[derive(Debug, Default)]
@@ -10,6 +12,8 @@ pub(crate) struct Stroke {
     pub(crate) events: Vec<KeyEvent>,
     /// Text a single character event cannot carry, to be inserted as a whole.
     pub(crate) insert: Option<String>,
+    /// The same, for the developer tools, when these events would name the wrong key.
+    pub(crate) foreign: Option<Value>,
 }
 
 pub(crate) fn stroke(input: &KeyInput) -> Stroke {
@@ -25,6 +29,7 @@ pub(crate) fn stroke(input: &KeyInput) -> Stroke {
     };
     if !input.pressed {
         return Stroke {
+            foreign: foreign(input, ""),
             events: vec![KeyEvent {
                 type_: KeyEventType::KEYUP,
                 ..base
@@ -48,6 +53,7 @@ pub(crate) fn stroke(input: &KeyInput) -> Stroke {
             ..base.clone()
         }],
         insert: None,
+        foreign: foreign(input, &typed).filter(|_| second.is_none()),
     };
     match (first, second) {
         (Some(unit), None) => stroke.events.push(KeyEvent {
@@ -93,6 +99,7 @@ mod tests {
             virtual_key: 0x41,
             native_key: 38,
             text: text.map(str::to_owned),
+            written: None,
             modifiers,
         }
     }
