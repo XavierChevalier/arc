@@ -8,7 +8,7 @@ use crate::core::Context;
 use crate::ports::engine::EngineEvent;
 use crate::reply::Reply;
 use crate::state::{State, Window};
-use solstice_domain::ids::{TabId, TweakId};
+use solstice_domain::ids::{TabId, TweakId, WindowId};
 use solstice_domain::tweaks::{ImportedTweak, Tweak};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -67,8 +67,10 @@ pub struct TweakEditor {
 }
 
 /// Tweaks received from someone, waiting for the user to look at them.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TweakImport {
+    /// Where the question is asked.
+    pub window: WindowId,
     pub tweaks: Vec<ImportedTweak>,
 }
 

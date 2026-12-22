@@ -30,13 +30,16 @@ pub(super) fn receive(ctx: &mut Context<'_>, reply: Reply) {
         return;
     };
     match import_tweaks(&text, &mut ctx.state.ids) {
-        Ok(tweaks) => ctx.state.tweak_import = Some(TweakImport { tweaks }),
+        Ok(tweaks) => {
+            let window = ctx.window;
+            ctx.state.tweak_import = Some(TweakImport { window, tweaks });
+        }
         Err(_) => ctx.say(Message::Problem(Problem::NotATweak)),
     }
 }
 
 pub(super) fn accept(ctx: &mut Context<'_>, with_scripts: bool) {
-    let Some(TweakImport { tweaks }) = ctx.state.tweak_import.take() else {
+    let Some(TweakImport { tweaks, .. }) = ctx.state.tweak_import.take() else {
         return;
     };
     let count = tweaks.len();

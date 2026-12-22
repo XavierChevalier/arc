@@ -10,6 +10,7 @@ enum Msg {
     Middle,
     Menu(Point, Size),
     Press,
+    PressAt(Point),
     Outside,
     Enter(&'static str),
     Leave(&'static str),
@@ -137,6 +138,15 @@ fn each_button_has_its_message() {
     assert_eq!(screen.take_messages(), [menu]);
     screen.press_button(PointerButton::Primary);
     assert_eq!(screen.messages(), [Msg::Press]);
+}
+
+#[test]
+fn a_press_says_where_before_the_button_is_released() {
+    let mut screen =
+        Harness::of(|| column().child(cell("A").on_press_with(|press| Msg::PressAt(press.position))));
+    screen.move_pointer(30.0, 12.0);
+    screen.press_button(PointerButton::Primary);
+    assert_eq!(screen.messages(), [Msg::PressAt(Point::new(30.0, 12.0))]);
 }
 
 #[test]

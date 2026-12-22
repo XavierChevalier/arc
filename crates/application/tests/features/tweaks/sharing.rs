@@ -61,8 +61,9 @@ fn received_tweaks_wait_for_the_user_and_show_their_script() {
     let mut browser = Browser::new();
     import(&mut browser, Some(&shared()));
     assert!(browser.state().tweaks.is_empty());
-    let waiting = &browser.state().tweak_import.as_ref().unwrap().tweaks;
-    assert_eq!(waiting[0].withheld_script.as_deref(), Some("steal()"));
+    let waiting = browser.state().tweak_import.as_ref().unwrap();
+    assert_eq!(waiting.window, browser.window_id());
+    assert_eq!(waiting.tweaks[0].withheld_script.as_deref(), Some("steal()"));
 }
 
 #[test]
