@@ -1,6 +1,7 @@
 //! The behaviour of the browser, feature by feature, through the public API of the core.
 
 mod actions;
+mod anything;
 mod boards;
 mod browsing;
 mod capture;

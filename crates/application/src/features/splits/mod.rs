@@ -2,6 +2,7 @@
 
 use crate::core::Context;
 use crate::features::{tabs, windows};
+use crate::state::WindowKind;
 use solstice_domain::ids::{ItemId, SplitId, TabId};
 use solstice_domain::workspace::{
     Destination, MAX_PANES, Section, SplitSide, Workspace, WorkspaceError,
@@ -75,10 +76,11 @@ fn change(
 
 /// The keyboard went to a pane, or the user chose it.
 pub(crate) fn focus(ctx: &mut Context<'_>, tab: TabId) {
-    let is_on_screen = ctx
-        .window()
-        .is_some_and(|window| ctx.state.active_panes(window).contains(&tab));
-    if is_on_screen && let Some(window) = ctx.window_mut() {
+    let is_pane = ctx.window().is_some_and(|window| {
+        // The page of a mini window belongs to no space.
+        window.kind != WindowKind::Mini && ctx.state.active_panes(window).contains(&tab)
+    });
+    if is_pane && let Some(window) = ctx.window_mut() {
         window.active.insert(window.space, tab);
     }
 }
