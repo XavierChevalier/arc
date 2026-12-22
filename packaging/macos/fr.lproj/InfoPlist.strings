@@ -1,0 +1,8 @@
+/* The words of Info.plist. */
+"NSCameraUsageDescription" = "Les sites que vous autorisez peuvent utiliser la caméra.";
+"NSMicrophoneUsageDescription" = "Les sites que vous autorisez peuvent utiliser le micro.";
+"NSLocationUsageDescription" = "Les sites que vous autorisez peuvent savoir où vous êtes.";
+"NSLocationWhenInUseUsageDescription" = "Les sites que vous autorisez peuvent savoir où vous êtes.";
+"NSBluetoothAlwaysUsageDescription" = "Les sites que vous autorisez peuvent utiliser des appareils Bluetooth, comme un téléphone qui contient une clé d’accès.";
+"NSLocalNetworkUsageDescription" = "Nécessaire pour ouvrir les pages servies par les appareils de votre réseau.";
+"NSAudioCaptureUsageDescription" = "Les sites que vous autorisez peuvent enregistrer le son de ce Mac quand vous partagez votre écran.";
