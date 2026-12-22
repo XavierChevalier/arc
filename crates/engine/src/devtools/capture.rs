@@ -86,13 +86,21 @@ impl Page {
             Some(picture) => {
                 done.push(picture);
                 page.keep_posing();
-                page.shoot(clips, done);
+                page.once_put_back(|page| page.shoot(clips, done));
             }
             None => {
                 page.stop_posing();
                 page.deliver(Vec::new());
             }
         });
+    }
+
+    /// Chromium answers with a picture, then puts back the scroll bars it had hidden. The next
+    /// picture, if asked for at once, would find them hidden and leave them so. The page itself
+    /// answers this question: that takes long enough for everything to be in its place.
+    fn once_put_back(self: &Arc<Self>, then: impl FnOnce(&Arc<Self>) + Send + 'static) {
+        let question = Command::new("Page.getLayoutMetrics", json!({}));
+        self.ask(&Session::Page, &question, |page, _| then(page));
     }
 
     fn keep_posing(&self) {
