@@ -68,7 +68,7 @@ fn card(view: &View<'_>, note: &Note, size: Size) -> Card {
 fn sheet(view: &View<'_>, note: &Note, size: Size) -> Element {
     let colors = view.tokens().colors;
     let mut lines = Vec::new();
-    write_lines(&markdown::parse(&note.body), &mut lines);
+    write_lines(&markdown::parse(beginning(&note.body)), &mut lines);
     // The title is already under the card.
     if lines
         .first()
@@ -114,6 +114,12 @@ fn sheet(view: &View<'_>, note: &Note, size: Size) -> Element {
         .decorative()
         .children(lines)
         .child(end)
+}
+
+/// More than a card can show: long notes are not read through for a glance.
+fn beginning(body: &str) -> &str {
+    const ENOUGH: usize = 1_500;
+    &body[..body.floor_char_boundary(ENOUGH)]
 }
 
 /// In front of the first line of an item.
