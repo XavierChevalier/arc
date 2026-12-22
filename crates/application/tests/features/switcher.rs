@@ -182,3 +182,15 @@ fn the_only_tab_can_be_reached_when_it_is_not_on_screen() {
     browser.send(SwitcherCommand::Commit);
     assert_eq!(browser.active_tab(), Some(tab));
 }
+
+#[test]
+fn there_is_nowhere_to_go_from_the_only_tab_once_the_switcher_shows_it() {
+    let mut browser = Browser::new();
+    browser.open("https://example.com/");
+    new_window(&mut browser);
+    browser.send(SwitcherCommand::Next);
+    for action in [ids::SWITCH_TAB, ids::SWITCH_TAB_BACK] {
+        let can_switch = is_available(browser.state(), browser.window(), action);
+        assert!(!can_switch, "{action}");
+    }
+}

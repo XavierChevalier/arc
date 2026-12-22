@@ -60,7 +60,11 @@ fn step(ctx: &mut Context<'_>, forward: bool) {
     switcher.selected = (switcher.selected + step) % count;
 }
 
-pub(crate) fn can_open(state: &State, window: &Window) -> bool {
+/// Whether a step leads to another tab, from the switcher or from the page.
+pub(crate) fn can_step(state: &State, window: &Window) -> bool {
+    if let Some(switcher) = window.switcher() {
+        return switcher.tabs.len() > 1;
+    }
     let tabs = recent_tabs(state, window);
     first_elsewhere(state, window, &tabs) < tabs.len()
 }

@@ -93,8 +93,12 @@ fn around(here: &Situation<'_>, id: &str) -> Option<Command> {
         }
         ids::NEXT_TAB => activate(workspace.next_tab(space, tab)),
         ids::PREVIOUS_TAB => activate(workspace.previous_tab(space, tab)),
-        ids::SWITCH_TAB => has_several_tabs(here).then(|| SwitcherCommand::Next.into()),
-        ids::SWITCH_TAB_BACK => has_several_tabs(here).then(|| SwitcherCommand::Previous.into()),
+        ids::SWITCH_TAB => {
+            switcher::can_step(here.state, here.window).then(|| SwitcherCommand::Next.into())
+        }
+        ids::SWITCH_TAB_BACK => {
+            switcher::can_step(here.state, here.window).then(|| SwitcherCommand::Previous.into())
+        }
         ids::CLEAR_TODAY => {
             let on_screen = tabs::on_screen(here.state);
             let kept: Vec<_> = on_screen.map(|item| workspace.row_of(item)).collect();
@@ -105,10 +109,6 @@ fn around(here: &Situation<'_>, id: &str) -> Option<Command> {
         ids::TIDY_TITLES => tidy_titles(&here.state.settings),
         _ => None,
     }
-}
-
-fn has_several_tabs(here: &Situation<'_>) -> bool {
-    switcher::can_open(here.state, here.window)
 }
 
 /// Titles are tidied for good, or not at all: once they are, there is nothing left to do.
